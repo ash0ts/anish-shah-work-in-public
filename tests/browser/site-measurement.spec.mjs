@@ -25,7 +25,7 @@ test.beforeAll(async () => {
       NODE_ENV: "production", DEPLOYMENT_TIER: "production", PUBLIC_CONTENT_MODE: "d1_kv_required",
       SITE_URL: origin, PRODUCTION_SITE_URL: origin, RELEASE_VERSION: "2.6.1", RELEASE_SHA: "b".repeat(40),
       SIMULATION_EXPERIENCE_MODE: "disabled", SIMULATION_AI_MODE: "authored-only", TRAVEL_ATLAS_MODE: "disabled",
-      RATE_LIMIT_SALT: "synthetic-measurement-test-salt-not-a-secret",
+      RATE_LIMIT_SALT: "example-measurement-rate-limit-salt",
       FIXTURES: { public: fixtureRow() },
     },
     serviceBindings: {

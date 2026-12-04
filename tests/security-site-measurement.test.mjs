@@ -4,10 +4,25 @@ import { tsImport } from "tsx/esm/api";
 
 const { collectSiteMeasurement } = await tsImport("../worker/site-measurement.ts", import.meta.url);
 const { securedResponse } = await tsImport("../worker/security-headers.ts", import.meta.url);
+const { authenticateRequest, isProtectedOwnerPath } = await tsImport("../worker/access.ts", import.meta.url);
 const { measurementPage, measurementEntrySource, parseSiteMeasurement } = await tsImport("../lib/site-measurement.ts", import.meta.url);
 const origin = "https://anish-shah-is.online";
 const endpoint = `${origin}/api/site-measurement`;
 const entry = { event: "entry", group: "project", source: "github" };
+
+test("the production pause switch is not reachable as an anonymous visitor", async () => {
+  const pathname = "/api/studio/site-measurement";
+  assert.equal(isProtectedOwnerPath(pathname), true);
+  const request = new Request(origin + pathname, {
+    method: "PUT", headers: { origin, "content-type": "application/json" },
+    body: '{"enabled":true}',
+  });
+  const access = await authenticateRequest(request, { AUTH_MODE: "cloudflare_access" }, {
+    pathname, directProduction: true, sitesRuntime: false, deploymentTier: "production",
+  });
+  assert.equal(access.status, "denied");
+  assert.equal(request.bodyUsed, false);
+});
 
 function fixture(options = {}) {
   const points = [];
@@ -15,7 +30,7 @@ function fixture(options = {}) {
   let enabled = true;
   const env = {
     DEPLOYMENT_TIER: "production", NODE_ENV: "production", SITE_URL: origin,
-    RATE_LIMIT_SALT: "synthetic-measurement-key-not-a-production-secret",
+    RATE_LIMIT_SALT: "example-measurement-rate-limit-key",
     SITE_MEASUREMENT_RATE_LIMITER: { async limit({ key }) {
       saltedKeys.push(key);
       return { success: !options.limit };
