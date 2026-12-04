@@ -39,12 +39,23 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => { await worker?.dispose(); });
+test.afterEach(async ({ page }) => {
+  // Complete pending synthetic responses before Playwright disposes the
+  // request context. The context-level network guard remains in place.
+  await page.unrouteAll({ behavior: "wait" });
+});
 
-async function installFixture(context, baseURL) {
+async function installFixture(context, page, baseURL) {
   const requests = [];
+  const previewOrigin = new URL(baseURL).origin;
+  await context.route("**/*", (route) =>
+    new URL(route.request().url()).origin === previewOrigin
+      ? route.continue()
+      : route.abort(),
+  );
   // Real browser request headers against the built Worker, but neither a DNS
   // connection to production nor a real Analytics Engine write is possible.
-  await context.route("**/*", async (route) => {
+  await page.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin !== origin) return route.abort();
@@ -68,7 +79,7 @@ async function installFixture(context, baseURL) {
 }
 
 test("opted-in public browser requests omit URLs, referrers and cookies and respect route transitions", async ({ context, page, baseURL }) => {
-  const requests = await installFixture(context, baseURL);
+  const requests = await installFixture(context, page, baseURL);
   points.length = 0;
   await context.addCookies([{ name: "ownerfixture", value: "not-a-secret", url: origin }]);
   await page.goto(origin + "/privacy");
@@ -112,7 +123,7 @@ test("opted-in public browser requests omit URLs, referrers and cookies and resp
 });
 
 test("Global Privacy Control overrides a stored yes and synthetic previews contain no collector", async ({ context, page, baseURL }) => {
-  const requests = await installFixture(context, baseURL);
+  const requests = await installFixture(context, page, baseURL);
   await page.addInitScript((key) => {
     localStorage.setItem(key, "on");
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true });
@@ -120,7 +131,7 @@ test("Global Privacy Control overrides a stored yes and synthetic previews conta
   await page.goto(origin + "/privacy");
   await expect(page.locator("#site-measurement").getByRole("checkbox", { name: "Measurements off (privacy signal)" })).toBeDisabled();
   expect(requests).toHaveLength(0);
-  await context.unroute("**/*");
+  await page.unrouteAll({ behavior: "wait" });
   const preview = await page.goto(baseURL + "/privacy");
   expect(preview.headers()["cache-control"]).toContain("no-transform");
   await expect(page.locator("[data-public-measurement]")).toHaveCount(0);
