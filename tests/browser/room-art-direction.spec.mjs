@@ -17,13 +17,27 @@ for (const width of [320, 390, 768, 944, 1024, 1440, 1920]) {
     await expect(room.locator("[data-room-blockout]")).toHaveCount(0);
     await expect(room.locator("[data-room-art-preview]")).toHaveCount(0);
     await expect(room.locator("[data-room-object-control]")).toHaveCount(0);
-    const widthRatio = await room.locator("[data-room-poster-stage]").evaluate(el => el.clientWidth / innerWidth);
+    const widthRatio = await room.locator("[data-room-poster-stage]").evaluate(el =>
+      el.clientWidth / document.documentElement.clientWidth);
     expect(widthRatio).toBeGreaterThanOrEqual(0.9);
     const toolbar = room.locator("[data-room-view-controls]");
     await expect(toolbar.locator("button")).toHaveCount(5);
-    const controls = await toolbar.locator("button").evaluateAll(elements =>
-      elements.map(el => [el.offsetWidth, el.offsetHeight, el.offsetTop]));
-    expect(controls.every(([w, h, top]) => w >= 44 && h >= 44 && top === controls[0][2])).toBe(true);
+    const expectOneRow = async () => {
+      const controls = await toolbar.locator("button").evaluateAll(elements =>
+        elements.map(el => [el.offsetWidth, el.offsetHeight, el.offsetTop]));
+      expect(controls.every(([w, h, top]) => w >= 44 && h >= 44 && top === controls[0][2])).toBe(true);
+    };
+    await expectOneRow();
+    if (width === 320) {
+      // Some platforms overlay scrollbars instead of reserving layout width.
+      // Exercise the classic-scrollbar width on those platforms as well.
+      await room.evaluate(el => {
+        const scrollbarWidth = innerWidth - document.documentElement.clientWidth;
+        el.style.insetInlineEnd = `${Math.max(0, 15 - scrollbarWidth)}px`;
+      });
+      await expectOneRow();
+      await room.evaluate(el => el.style.removeProperty("inset-inline-end"));
+    }
     await expect(page.locator('a[href="/simulation"]')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     expect(requests.filter(path => /\/api\/(?:connectors|connector-artwork|travel|simulation)/.test(path))).toEqual([]);

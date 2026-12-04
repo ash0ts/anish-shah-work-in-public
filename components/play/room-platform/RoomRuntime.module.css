@@ -191,7 +191,9 @@
 }
 
 @media (max-width: 350px) {
+  .runtime { padding-inline: .375rem; }
   .controls { column-gap: .125rem; }
+  .controls button { padding-inline: .25rem; }
   .objectCards { grid-template-columns: minmax(0, 1fr); }
 }
 
