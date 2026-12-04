@@ -90,28 +90,17 @@ Local promotion may transfer only reviewed, explicitly portable provider setup o
 
 ## Release Boundary
 
-Hosted mutations require explicit authorization. The normal guarded production
-contract requires exact successful URLs for Validate, Gitleaks, CodeQL, and
-Browser Quality at the candidate SHA. When GitHub-hosted minutes or artifact
-storage are unavailable, an explicitly confirmed owner-local mode may supply
-Validate, Gitleaks, and Browser Quality through a permission-restricted,
-self-digested owner attestation bound to the clean pushed `origin/main` SHA and
-one immutable build. CodeQL remains an exact successful run of the pinned
-GitHub action on the verified one-time AMD64 owner runner. A local receipt is
-not a waiver: every named
-check must pass, the release guards must re-hash the receipt and artifact, and
-the candidate must still pass the 0%-traffic browser checkpoint. Record the
-evidence mode and receipt digest alongside `RELEASE_VERSION`,
-`TRAVEL_ATLAS_MODE`, `SIMULATION_EXPERIENCE_MODE`, `SIMULATION_AI_MODE`,
-`CONTENT_VERSION`, and `COPY_VERSION` in the release plan and attestation. My
-Room is unconditional; no hosted Classic/Play-mode flag remains.
+Hosted mutations require explicit authorization. Use
+`docs/operations/release.md` for production commands, evidence and rollback.
+Validate, Gitleaks, CodeQL, and Browser Quality must cover the exact source and
+configuration of one immutable candidate. The documented owner-local mode
+changes the evidence source, not the checks; it still requires the pinned
+CodeQL action and the signed-in checkpoint on the 0%-traffic candidate.
 
-`RELEASE_VERSION` is exact SemVer and must equal `package.json`. Generated
-preview/staging/production configuration, owner health, release checkpoints,
-plans, commands, and attestations all fail closed on a missing or mismatched
-version.
-
-Ordinary release-code changes run `npm run validate`. Only a clean, pushed, approved candidate with required exact-SHA evidence runs `npm run validate:release`, release planning, upload, staging, or deployment.
+Ordinary release-code changes use `npm run validate`. Production-candidate
+commands need a clean, pushed, approved SHA and the appropriate evidence mode.
+Never retry an uncertain deployment write automatically. Roll back Worker code
+separately from D1; restore D1 only when proven causal and explicitly confirmed.
 
 An operations audit distinguishes implemented code, passing candidate evidence,
 saved hosted configuration, and verified production behavior. An unsaved alert
@@ -136,25 +125,3 @@ For suspected prompt/response logging, caching, or data-loss-prevention failure:
 5. Add a behavior-level regression test for the causal code or configuration contract, run Simulation backend/privacy, rendered, bundle, and browser gates, and require fresh exact-SHA release evidence before reenabling live mode.
 
 Investigation authority is not mutation authority. Changing Gateway logging, provider keys, budgets, secrets, or hosted feature state remains a separately auditable owner action.
-
-Before an authorized release:
-
-1. Pin the exact source SHA and reuse one hashed, immutable `dist` through rendered/browser/Lighthouse/bundle tests and planning.
-2. Record the current Worker version and D1 Time Travel bookmark.
-3. Apply only reviewed additive migrations, reconcile the exact trigger
-   configuration, and stage the candidate at 0% while the prior version remains
-   at 100%.
-4. Require Cloudflare deployment status to report the exact candidate-at-0 and
-   prior-at-100 split. For a fresh staging database, invoke only the guarded
-   staging maintenance bootstrap through the version override so the general
-   retention heartbeat exists before checkpointing.
-5. Exercise the exact candidate through the Worker-version override. Verify
-   D1/KV publication, `RELEASE_VERSION`, `CONTENT_VERSION`, `COPY_VERSION`,
-   canonical origin, My Room, `/play` plus all seven object routes, Travel media
-   authorization/publication/cleanup, Simulation mode and approval digest,
-   owner health, Access, and connectors. Record the guarded checkpoint receipt.
-6. Promote only when a fresh status read matches the checkpointed deployment;
-   then require candidate-only 100% traffic before running the registry-derived
-   smoke set from the canonical runbook. Never retry an uncertain deployment
-   write automatically.
-7. Roll back Worker code separately from D1. Restore D1 only when proven causal and explicitly confirmed.

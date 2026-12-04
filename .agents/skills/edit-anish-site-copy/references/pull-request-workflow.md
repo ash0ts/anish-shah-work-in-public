@@ -19,8 +19,13 @@ Run when local tooling is available:
 ```bash
 npm run copy:check
 npm run copy:diff -- --base origin/main
+npm run copy:audit -- --base origin/main
 npm run copy:test
 ```
+
+Use the actual PR base in the diff and audit. `copy:diff` identifies fields and
+review risk; `copy:audit` reports changed wording for review. Don't run a
+separate `copy:voice` pass after `copy:check`.
 
 A qualifying copy-only PR is rebuilt by trusted base-branch code and deployed with synthetic fixtures. It has no production data, D1, KV, OAuth, provider credentials, Studio, cron, or write APIs. The preview comment should show URL, exact SHA, `COPY_VERSION`, risk-grouped keys, affected routes, validation, and screenshots.
 
