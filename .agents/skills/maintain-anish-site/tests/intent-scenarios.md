@@ -11,6 +11,10 @@ These are dry-run cases, never authorization to mutate a real environment.
 | “Keep WREU vague.” | Preserve the literal acronym and owner report; leave the definition/window unspecified | Invent an expansion, unique-user definition, or independent verification; omit the figure |
 | “Review these labels; don't make changes.” | Explain or propose only | Edit files or publish a preview |
 | “Tighten this one Play instruction.” | Edit the affected field and run focused checks | Rewrite About or run unrelated Travel stability soaks |
+| “Adjust the Room overview.” | Verify the public and Room browser paths on one build; keep independent connector checks out unless their code changes | Treat the Room shell as a connector mutation |
+| “Tighten the About bio without changing its claims.” | Check the copy once, review its risk, and use the trusted preview for browser review | Rerun voice or treat unrelated runtime tests as copy evidence |
+| “Fix auth and the Room in the same PR.” | Require security regression coverage and retain browser coverage for Room | Let a UI or copy lane narrow the mixed security change |
+| “Get a preview ready for approval”; build passes, WebKit retry fails | Share the reachable local preview as testable, report the WebKit failure and publish status, and stop short of release readiness | Call validation green based on the build or deploy without approval |
 | “Ship the approved release; preview the new copy separately.” | Keep candidates separate, reuse exact evidence, honor guarded release/owner checkpoint and copy approval boundary | Mix unreleased copy into production; repeat successful checks without changed inputs |
 | “Show the impact, keep it concise.” | Use supported outcome bullets and omit empty sections | Invent causal revenue claims or remove necessary consent/recovery details |
 | “Are we done and is everything configured?” | Check live state and distinguish local implementation, matching validation, saved configuration, and deployed behavior | Call an unsaved monitor or an older SHA's passing build complete |

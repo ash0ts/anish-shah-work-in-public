@@ -6,7 +6,7 @@
 - `content/copy/pages/home.md`: homepage framing, signal/overview headings, calls to action, and homepage metadata. The signal values, short signal explanations, icons, and bucket/illustration mapping are protected elsewhere.
 - `content/copy/pages/about.md`: concise biography, copyable speaker-profile prose, calls to action, and About metadata. The separate career manifest owns chronology periods, organizations, and trajectory labels.
 - `content/copy/pages/work.md`: Work archive introduction, search wording, and metadata.
-- `content/copy/pages/play.md`: room overview, seven object descriptions, Travel doorway/atlas framing, and Play metadata.
+- `content/copy/pages/play.md`: room overview, object descriptions, Travel doorway/atlas framing, and Play metadata.
 - `content/copy/pages/simulation.md`: dormant Simulation introduction, CTA, nonfactual encounter flavor, instructions, and metadata. Editing it does not enable the route.
 - `content/copy/pages/sources.md`: Sources framing and approved methodology prose.
 - `content/copy/work-groups/<slug>.md`: one stable WorkGroup's display title, short title, summary, and role summary; optional fact-checked `detail-note` provides contribution or experiment limits inside Sources.
@@ -66,7 +66,10 @@ Keep these exact:
 
 The marker binds a human-readable file to a stable sanitized record. Changing it is a structural/data change and the parser rejects it.
 
-Literal Play object names are also structural. The copy deck exposes their fields so generation stays centralized, but validation pins them to TV, Bookshelf, Music player, Record crate, Computer, Treadmill, and Globe. Edit the adjacent descriptions and screen framing instead.
+Literal Play object names and destinations are structural. Use the current
+`components/play/room-platform/room-object-contract.ts` and its room registry
+for the object and label mapping. Edit the adjacent descriptions and screen
+framing in the Play deck; route or literal-label changes use maintenance.
 
 Home's protected `content/presentation/home-overview.v2.json` is not an
 editable copy source. Request changes to its metric IDs, short signal explanations, icon

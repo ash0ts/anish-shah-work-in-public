@@ -3,6 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { classifyCiChanges } from "../../../../scripts/lib/ci-change-classifier.mjs";
 import { verifyAttestedArtifacts } from "./content-attestation-policy.mjs";
 import { scanSensitiveContent } from "./sensitive-content.mjs";
 
@@ -12,7 +13,7 @@ const HELP = `Usage: node check-change.mjs [--plan | --run | --full] [--base <gi
   --run    Run checks selected from changed paths.
   --full   Run the complete repository validation gate.
   --base   Include committed changes from the merge-base with this ref through HEAD.
-  --path   Classify an explicit safe fixture path instead of reading git state.
+  --path   Print a fixture plan without reading changed paths from Git. Plan only.
 `;
 
 function fail(message) {
@@ -74,6 +75,9 @@ if (!root) fail("Run this helper inside the anish-site Git repository.");
 if (baseRef !== null && fixturePaths.length > 0) {
   fail("Use either --base or --path fixtures, not both.");
 }
+if (mode !== "plan" && fixturePaths.length > 0) {
+  fail("--path is for fixture plans only; run checks against the actual Git diff.");
+}
 
 const baseCommit =
   baseRef === null
@@ -84,6 +88,9 @@ const baseCommit =
         "--end-of-options",
         `${baseRef}^{commit}`,
       ]).stdout.trim();
+const mergeBase = baseCommit
+  ? runGit(["merge-base", baseCommit, "HEAD"]).stdout.trim()
+  : null;
 
 function normalizeRelativePath(value) {
   const normalized = path.posix.normalize(value.replaceAll("\\", "/"));
@@ -324,27 +331,24 @@ function addCheck(command) {
   if (!checks.includes(command)) checks.push(command);
 }
 
-const contentChanged = paths.some((value) =>
-  matchesAny(value, [
-    /^content\/(?:curation|presentation|public|schema|reports)\//,
-    /^scripts\/build-content\.mjs$/,
-    /^scripts\/content\//,
-    /^lib\/(?:content|content-selectors|server\/public-content)/,
-    /^types\/content/,
-  ]),
-);
-const copyChanged = paths.some((value) =>
-  matchesAny(value, [
-    /^content\/copy\//,
-    /^lib\/(?:copy|copy-contract|copy-ownership|copy-voice-contract)\.ts$/,
-    /^lib\/server\/(?:copy-ownership|root-metadata)\.ts$/,
-    /^scripts\/(?:generate-copy-deck|copy-deck-diff|copy-only-lane|copy-voice-check|check-public-language-ownership|capture-copy-preview)\.mjs$/,
-    /^scripts\/lib\/(?:copy-deck|copy-only-lane|copy-voice|public-language-ownership)\.mjs$/,
-    /^tests\/(?:copy-(?:deck|only-lane|voice)|public-language-ownership)\.test\.mjs$/,
-    /^types\/copy\.ts$/,
-    /^\.agents\/skills\/edit-anish-site-copy\//,
-  ]),
-);
+const contentPaths = [
+  /^content\/(?:curation|presentation|public|schema|reports)\//,
+  /^scripts\/build-content\.mjs$/,
+  /^scripts\/content\//,
+  /^lib\/(?:content|content-selectors|server\/public-content)/,
+  /^types\/content/,
+];
+const contentChanged = paths.some((value) => matchesAny(value, contentPaths));
+const copyPaths = [
+  /^content\/copy\/(?!README\.md$)/,
+  /^lib\/(?:copy|copy-contract|copy-ownership|copy-voice-contract)\.ts$/,
+  /^lib\/server\/(?:copy-ownership|root-metadata)\.ts$/,
+  /^scripts\/(?:generate-copy-deck|copy-deck-diff|copy-only-lane|copy-voice-check|check-public-language-ownership|capture-copy-preview)\.mjs$/,
+  /^scripts\/lib\/(?:copy-deck|copy-only-lane|copy-voice|public-language-ownership)\.mjs$/,
+  /^tests\/(?:copy-(?:deck|only-lane|voice)|public-language-ownership)\.test\.mjs$/,
+  /^types\/copy\.ts$/,
+];
+const copyChanged = paths.some((value) => matchesAny(value, copyPaths));
 const docsChanged = paths.some((value) =>
   matchesAny(value, [
     /^README\.md$/,
@@ -352,6 +356,10 @@ const docsChanged = paths.some((value) =>
     /^SECURITY\.md$/,
     /^docs\//,
     /^content\/README\.md$/,
+    /^content\/copy\/README\.md$/,
+    /^releases\/README\.md$/,
+    /^\.github\/(?:runner\/README\.md|pull_request_template\.md|PULL_REQUEST_TEMPLATE\/copy-change\.md)$/,
+    /^\.agents\/skills\/.*\.md$/,
   ]),
 );
 const localDxChanged = paths.some((value) =>
@@ -389,7 +397,7 @@ const connectorChanged = paths.some((value) =>
   matchesAny(value, [
     /^app\/api\/(?:studio\/)?connectors\//,
     /^app\/studio\/(?:ConnectorControls|connectors\/)/,
-    /^components\/(?:SpotifyStream|play\/|spotify\/)/,
+    /^components\/(?:SpotifyStream|PersonalStreams|spotify\/|play\/(?:CollectionStream|DiscogsStream|MovementStream|StreamChrome|StreamPresentation)(?:\.|\/))/,
     /^lib\/server\/(?:connectors|http\/(?:connector|myanimelist|spotify|discogs)|strava-config|play-promotion)/,
     /^drizzle\//,
   ]),
@@ -482,8 +490,8 @@ const securityOrReleaseChanged = paths.some((value) =>
     /^scripts\/deployable-artifact-manifest\.mjs$/,
     /^scripts\/lib\/release(?:-[a-z0-9]+)*-contract\.mjs$/,
     /^scripts\/lib\/deployable-artifact-contract\.mjs$/,
-    /^releases\//,
-    /^\.github\//,
+    /^releases\/(?!README\.md$)/,
+    /^\.github\/(?!runner\/README\.md$|pull_request_template\.md$|PULL_REQUEST_TEMPLATE\/copy-change\.md$)/,
   ]),
 );
 const dependencyChanged = paths.some((value) =>
@@ -494,28 +502,39 @@ const skillChanged =
   paths.some(
     (value) => value === "AGENTS.md" || value.startsWith(".agents/skills/"),
   );
-const responsivePlayChanged = paths.some((value) =>
-  matchesAny(value, [
-    /^components\/(?:SpotifyStream|spotify\/|play\/)/,
-    /^app\/play\//,
-  ]),
-);
-const roomRuntimeChanged = paths.some((value) =>
-  matchesAny(value, [
-    /^components\/play\/(?:room-3d|room-platform|pocket-room)\//,
-    /^app\/play\/(?:page|layout)\.tsx$/,
-    /^tests\/browser\/room-(?:quality|review)\.spec\.mjs$/,
-  ]),
-);
 const releaseChanged = paths.some((value) =>
   matchesAny(value, [
-    /^releases\//,
+    /^releases\/(?!README\.md$)/,
     /^scripts\/(?:check-codeql-sarif|check-dependency-audit|prepare-cloudflare-release|publication-bootstrap-snippet|public-content-attestation|release-command|release-preflight|run-browser-quality|run-lighthouse-quality|scan-release-bundle|write-release-plan|write-release-attestation)\.mjs$/,
     /^scripts\/deployable-artifact-manifest\.mjs$/,
     /^scripts\/lib\/release(?:-[a-z0-9]+)*-contract\.mjs$/,
     /^scripts\/lib\/deployable-artifact-contract\.mjs$/,
   ]),
 );
+
+// Use the PR Gate's classifier for runtime risk and browser scopes. Known local
+// tooling and content inputs keep their specific checks; they are not unknown
+// runtime changes. Keep the actual PR lane visible even when local checks differ.
+const ciPlan = paths.length ? classifyCiChanges(paths) : null;
+const runtimePaths = paths.filter((value) => !matchesAny(value, [
+  /^\.agents\/skills\/maintain-anish-site\/(?:scripts\/check-change\.mjs|tests\/check-change\.test\.mjs)$/,
+  /^\.env\.example$/,
+  /^scripts\/(?:setup-local|doctor|check-docs|validate-repository-skills)\.mjs$/,
+  /^scripts\/lib\/(?:local-dx|docs-check)\.mjs$/,
+  /^tests\/(?:local-dx|docs-check|repository-skills)\.test\.mjs$/,
+  /^content\/(?:curation|public|schema|reports)\//,
+  /^scripts\/content\//,
+  /^scripts\/build-content\.mjs$/,
+  /^types\/content/,
+  ...copyPaths,
+]));
+const runtimePlan = runtimePaths.length ? classifyCiChanges(runtimePaths) : null;
+const fullValidation = mode === "full" || dependencyChanged || releaseChanged ||
+  securityOrReleaseChanged || runtimePlan?.areas.includes("full");
+const browserScopes = new Set(ciPlan?.browserScopes);
+if (travelChanged) browserScopes.add("travel");
+if (simulationChanged) browserScopes.add("simulation");
+if (copyChanged && ciPlan?.lane !== "copy") browserScopes.add("public");
 
 if (contentChanged) domains.add("canonical-content");
 if (copyChanged) domains.add("copy-deck");
@@ -553,22 +572,24 @@ if (contentChanged) {
 }
 if (copyChanged) {
   addCheck("npm run copy:check");
-  addCheck("npm run copy:voice");
   addCheck("npm run copy:test");
   addCheck(
-    baseRef === null
+    mergeBase === null
       ? "npm run copy:diff"
-      : `npm run copy:diff -- --base ${baseCommit}`,
+      : `npm run copy:diff -- --base ${mergeBase}`,
   );
   addCheck(
-    baseRef === null
+    mergeBase === null
       ? "npm run copy:audit"
-      : `npm run copy:audit -- --base ${baseCommit}`,
+      : `npm run copy:audit -- --base ${mergeBase}`,
   );
   addCheck("npm run typecheck");
-  addCheck("npm run build");
-  addCheck("npm run test:rendered");
-  addCheck("npm run browser:public:existing");
+  if (ciPlan?.lane !== "copy") {
+    addCheck("npm run build");
+    addCheck("npm run test:rendered");
+  } else {
+    notes.push("Use the trusted copy preview for affected-route rendering and browser review.");
+  }
   notes.push(
     "Review copy:audit against the intended base and owner-check every FACT-CHECK field before merge.",
   );
@@ -609,7 +630,6 @@ if (travelChanged) {
   addCheck("npm run test:rendered");
   addCheck("npm run db:local:migrate:clean");
   addCheck("npm run build");
-  addCheck("npm run browser:travel:existing");
 }
 if (simulationChanged) {
   addCheck("npm run typecheck");
@@ -617,7 +637,6 @@ if (simulationChanged) {
   addCheck("npm run test:rendered");
   addCheck("npm run build");
   addCheck("npm run bundle:scan");
-  addCheck("npm run browser:simulation:existing");
   notes.push(
     "For Simulation incidents, verify AI Gateway prompt/response logging and caching are disabled before changing hosted configuration; preserve only sanitized incident evidence and follow the owner-authorized deletion/containment runbook.",
   );
@@ -629,44 +648,11 @@ if (securityOrReleaseChanged) {
   addCheck("npm run bundle:scan");
   addCheck("npm run security:audit");
 }
-if (dependencyChanged) {
-  checks.length = 0;
-  addCheck("npm run validate");
-  if (copyChanged) {
-    addCheck(
-      baseRef === null
-        ? "npm run copy:diff"
-        : `npm run copy:diff -- --base ${baseCommit}`,
-    );
-    addCheck("npm run browser:public:existing");
-  } else if (responsivePlayChanged) {
-    addCheck("npm run browser:public:existing");
-    if (roomRuntimeChanged) addCheck("npm run browser:room:existing");
-  }
-}
 if (skillChanged) {
   notes.push("Validate changed skills with skill-creator's quick_validate.py before handoff.");
-  addCheck("npm run skill:validate");
   addCheck("npm run test:maintenance-skill");
 }
-if (responsivePlayChanged) {
-  addCheck("npm run browser:public:existing");
-  if (roomRuntimeChanged) addCheck("npm run browser:room:existing");
-}
 if (releaseChanged) {
-  checks.length = 0;
-  addCheck("npm run validate");
-  if (copyChanged) {
-    addCheck(
-      baseRef === null
-        ? "npm run copy:diff"
-        : `npm run copy:diff -- --base ${baseCommit}`,
-    );
-    addCheck("npm run browser:public:existing");
-  } else if (responsivePlayChanged) {
-    addCheck("npm run browser:public:existing");
-    if (roomRuntimeChanged) addCheck("npm run browser:room:existing");
-  }
   notes.push(
     "This validates release-code changes only. Run validate:release separately only for a clean, pushed, explicitly approved production candidate with exact-SHA workflow evidence.",
   );
@@ -675,10 +661,33 @@ if (releaseChanged) {
   );
 }
 
-if (mode === "full") {
-  checks.length = 0;
-  addCheck("npm run validate");
+if (fullValidation) {
+  // validate owns one build, the scan/rendered receipts, and these nested gates.
+  // Keep unbundled verification and risk reviews; never discard coverage.
+  const included = new Set([
+    "build", "bundle:scan", "content:attest", "copy:check", "copy:test",
+    "db:local:migrate:clean", "docs:check", "lint", "security:audit",
+    "test:backend", "test:content", "test:local-dx", "test:maintenance-skill",
+    "test:rendered", "travel:geography:check", "typecheck",
+  ].map((command) => `npm run ${command}`));
+  const additional = checks.filter((check) => !included.has(check));
+  checks.splice(0, checks.length, "npm run validate", ...additional);
+}
+
+if (mode === "full" || dependencyChanged || runtimePlan?.areas.includes("full")) {
   addCheck("npm run browser:release:existing");
+  // The conservative release suite does not automatically include dormant
+  // Simulation. Keep its explicit regression scope when its source changed.
+  if (browserScopes.has("simulation")) addCheck("npm run browser:simulation:existing");
+} else if (browserScopes.size) {
+  if (!fullValidation) addCheck("npm run build"); // Browser-only edits still need a build.
+  const commands = {
+    public: "browser:public:existing",
+    "room-smoke": "browser:room:existing",
+    simulation: "browser:simulation:existing",
+    travel: "browser:travel:existing",
+  };
+  for (const scope of browserScopes) addCheck(`npm run ${commands[scope]}`);
 }
 
 console.log("Maintenance change plan");
@@ -686,6 +695,7 @@ console.log(`Repository: ${root}`);
 console.log(`Paths: ${paths.length}`);
 for (const value of paths) console.log(`  - ${value}`);
 console.log(`Base: ${baseRef === null ? "working tree" : `${baseRef} (${baseCommit})`}`);
+console.log(`PR Gate path lane: ${ciPlan?.lane ?? "none"}`);
 console.log("Domains:");
 if (domains.size) {
   for (const domain of [...domains].sort()) console.log(`  - ${domain}`);

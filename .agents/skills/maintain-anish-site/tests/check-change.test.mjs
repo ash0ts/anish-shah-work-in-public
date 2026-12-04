@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import test from "node:test";
 
+import { classifyCiChanges } from "../../../../scripts/lib/ci-change-classifier.mjs";
 import { verifyAttestedArtifacts } from "../scripts/content-attestation-policy.mjs";
 import { scanSensitiveContent } from "../scripts/sensitive-content.mjs";
 
@@ -119,7 +120,7 @@ test("owner OAuth and write routes require a security regression test", () => {
     "tests/content-spotify-oauth.test.mjs",
   );
   assert.equal(covered.status, 0, output(covered));
-  assert.match(covered.stdout, /npm run test:backend/);
+  assert.match(covered.stdout, /npm run validate/);
 });
 
 test("responsive Spotify changes require the browser quality gate", () => {
@@ -139,17 +140,19 @@ test("responsive Discogs changes require connector and browser gates", () => {
   assert.match(result.stdout, /npm run browser:public:existing/);
 });
 
-test("copy-deck edits select copy validation and browser review", () => {
-  const result = plan("content/copy/pages/home.md");
+test("plain About copy uses the copy lane and does not repeat voice or start a full browser run", () => {
+  const result = plan("content/copy/pages/about.md");
   assert.equal(result.status, 0, output(result));
+  assert.match(result.stdout, /PR Gate path lane: copy/);
   assert.match(result.stdout, /- copy-deck/);
   assert.match(result.stdout, /npm run copy:check/);
-  assert.match(result.stdout, /npm run copy:voice/);
+  assert.doesNotMatch(result.stdout, /npm run copy:voice/);
   assert.match(result.stdout, /npm run copy:test/);
   assert.match(result.stdout, /npm run copy:diff/);
   assert.match(result.stdout, /npm run copy:audit/);
   assert.match(result.stdout, /owner-check every FACT-CHECK field/);
-  assert.match(result.stdout, /npm run browser:public:existing/);
+  assert.match(result.stdout, /trusted copy preview/);
+  assert.doesNotMatch(result.stdout, /npm run (?:build|browser:|test:backend)/);
 });
 
 test("voice contracts and the copy skill select voice, audit, fact-check, and skill gates", () => {
@@ -158,9 +161,10 @@ test("voice contracts and the copy skill select voice, audit, fact-check, and sk
     ".agents/skills/edit-anish-site-copy/SKILL.md",
   );
   assert.equal(result.status, 0, output(result));
-  assert.match(result.stdout, /npm run copy:voice/);
+  assert.match(result.stdout, /npm run copy:check/);
   assert.match(result.stdout, /npm run copy:audit/);
-  assert.match(result.stdout, /npm run skill:validate/);
+  assert.match(result.stdout, /npm run test:maintenance-skill/);
+  assert.doesNotMatch(result.stdout, /npm run (?:copy:voice|skill:validate)/);
   assert.match(result.stdout, /owner-check every FACT-CHECK field/);
 });
 
@@ -174,7 +178,7 @@ test("public-language ownership guard changes select copy validation", () => {
     assert.equal(result.status, 0, `${pathName}\n${output(result)}`);
     assert.match(result.stdout, /- copy-deck/);
     assert.match(result.stdout, /npm run copy:check/);
-    assert.match(result.stdout, /npm run copy:voice/);
+    assert.doesNotMatch(result.stdout, /npm run copy:voice/);
     assert.match(result.stdout, /npm run copy:test/);
     assert.match(result.stdout, /npm run copy:audit/);
   }
@@ -185,7 +189,8 @@ test("mixed dependency and copy changes retain copy diff and browser gates", () 
   assert.equal(result.status, 0, output(result));
   assert.match(result.stdout, /npm run validate/);
   assert.match(result.stdout, /npm run copy:diff/);
-  assert.match(result.stdout, /npm run browser:public:existing/);
+  assert.match(result.stdout, /npm run browser:release:existing/);
+  assert.doesNotMatch(result.stdout, /npm run (?:build|copy:check|bundle:scan)\b/);
 });
 
 test("mixed dependency and documentation changes retain documentation coverage", () => {
@@ -199,7 +204,7 @@ test("local DX, documentation tooling, and skill tooling are classified", () => 
   for (const [pathName, expected] of [
     ["scripts/setup-local.mjs", /npm run test:local-dx/],
     ["scripts/lib/docs-check.mjs", /npm run docs:check/],
-    ["scripts/validate-repository-skills.mjs", /npm run skill:validate/],
+    ["scripts/validate-repository-skills.mjs", /npm run test:maintenance-skill/],
   ]) {
     const result = plan(pathName);
     assert.equal(result.status, 0, `${pathName}\n${output(result)}`);
@@ -269,8 +274,10 @@ test("Travel media mutations require behavior-level security coverage", () => {
   );
   assert.equal(covered.status, 0, output(covered));
   assert.match(covered.stdout, /- travel/);
-  assert.match(covered.stdout, /npm run test:backend/);
-  assert.match(covered.stdout, /npm run browser:travel:existing/);
+  // The security test path selects the full lane, which includes backend
+  // tests and the conservative release browser gate's Travel coverage.
+  assert.match(covered.stdout, /npm run validate\b/);
+  assert.match(covered.stdout, /npm run browser:release:existing/);
 });
 
 test("Simulation server and test changes select privacy, rendered, bundle, and browser gates", () => {
@@ -324,12 +331,80 @@ test("closed room registry changes require parity coverage", () => {
   assert.match(covered.stdout, /npm run browser:room:existing/);
 });
 
-test("ordinary documentation changes remain documentation-only", () => {
-  const result = plan("docs/testing.md");
+test("the Room overview shares the CI browser plan without connector tests", () => {
+  const pathName = "components/play/room-platform/RoomOverview.tsx";
+  const coverage = classifyCiChanges([pathName]);
+  const result = plan(pathName);
   assert.equal(result.status, 0, output(result));
-  assert.match(result.stdout, /- documentation/);
-  assert.match(result.stdout, /Checks:\n  - npm run docs:check\n/);
-  assert.doesNotMatch(result.stdout, /npm run build|npm run test:backend/);
+  assert.deepEqual(coverage.browserScopes, ["public", "room-smoke"]);
+  assert.match(result.stdout, new RegExp(`PR Gate path lane: ${coverage.lane}`));
+  assert.match(result.stdout, /npm run browser:public:existing/);
+  assert.match(result.stdout, /npm run browser:room:existing/);
+  assert.equal(result.stdout.match(/npm run build\b/g)?.length, 1);
+  assert.doesNotMatch(result.stdout, /- connectors\b|npm run (?:test:backend|test:content|validate)\b/);
+});
+
+test("mixed Room and security changes retain the security guard plus one broad build and browser gate", () => {
+  const paths = ["components/play/room-platform/RoomOverview.tsx", "worker/access.ts"];
+  assert.equal(plan(...paths).status, 1);
+  const result = plan(...paths, "tests/cloudflare-access.test.mjs");
+  assert.equal(result.status, 0, output(result));
+  assert.match(result.stdout, /PR Gate path lane: full/);
+  assert.match(result.stdout, /npm run validate\b/);
+  assert.match(result.stdout, /npm run browser:release:existing/);
+  assert.doesNotMatch(result.stdout, /npm run (?:build|test:backend|bundle:scan|browser:room:existing)\b/);
+});
+
+test("unknown and shared-runtime paths cannot disappear beside a recognized edit", () => {
+  for (const value of ["scripts/new-harness.mjs", "lib/auth/new-boundary.ts", "app/globals.css"]) {
+    const result = plan("content/copy/pages/about.md", value);
+    assert.equal(result.status, 0, output(result));
+    assert.match(result.stdout, /npm run validate\b/);
+    assert.match(result.stdout, /npm run browser:release:existing/);
+  }
+});
+
+test("fixture paths cannot run or stand in for PR validation", () => {
+  const result = spawnSync(process.execPath, [helper, "--run", "--path", "docs/testing.md"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 2);
+  assert.match(output(result), /fixture plans only/);
+});
+
+test("a browser failure stops execution even after the build passed", () => {
+  const directory = mkdtempSync(path.join(tmpdir(), "anish-skill-browser-failure-"));
+  try {
+    const fixture = "components/play/room-platform/RoomOverview.tsx";
+    mkdirSync(path.dirname(path.join(directory, fixture)), { recursive: true });
+    writeFileSync(path.join(directory, fixture), "// Fixture\n");
+    git(directory, "init", "--quiet");
+    const bin = path.join(directory, ".git");
+    // Isolated command stub: no browser/hosted action is performed.
+    writeFileSync(path.join(bin, "npm"), '#!/bin/sh\nif [ "$2" = browser:public:existing ]; then exit 23; fi\n', { mode: 0o755 });
+    const result = spawnSync(process.execPath, [helper, "--run"], {
+      cwd: directory,
+      encoding: "utf8",
+      env: { ...process.env, PATH: [bin, process.env.PATH].join(path.delimiter) },
+    });
+    assert.equal(result.status, 23, output(result));
+    const execution = result.stdout.split("\n").filter((line) => line.startsWith("> "));
+    assert.ok(execution.includes("> npm run build"));
+    assert.equal(execution.at(-1), "> npm run browser:public:existing");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("ordinary documentation changes remain documentation-only", () => {
+  for (const pathName of ["docs/testing.md", "releases/README.md", "content/copy/README.md"]) {
+    const result = plan(pathName);
+    assert.equal(result.status, 0, output(result));
+    assert.match(result.stdout, /- documentation/);
+    assert.match(result.stdout, /Checks:\n  - npm run docs:check\n/);
+    assert.doesNotMatch(result.stdout, /npm run (?:validate|build|test:backend)/);
+  }
 });
 test("Access and authentication changes fail classification without coverage", () => {
   const missingTest = plan("worker/access.ts");
@@ -341,8 +416,7 @@ test("Access and authentication changes fail classification without coverage", (
 
   const covered = plan("worker/access.ts", "tests/cloudflare-access.test.mjs");
   assert.equal(covered.status, 0, output(covered));
-  assert.match(covered.stdout, /npm run test:backend/);
-  assert.match(covered.stdout, /npm run bundle:scan/);
+  assert.match(covered.stdout, /npm run validate/);
 });
 
 test("known tokens and private-source references are rejected", () => {
