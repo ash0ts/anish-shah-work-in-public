@@ -12,6 +12,8 @@ import { authenticateRequest, isSitesRuntime } from "./access";
 import { publicationAvailabilityResponse } from "./publication-fallback";
 import { withPublicationRequest } from "../lib/server/publication-request-context";
 import { publicRequestPolicyResponse } from "./public-request-policy";
+import { SITE_MEASUREMENT_PATH } from "../lib/site-measurement";
+import { collectSiteMeasurement } from "./site-measurement";
 import {
   rateLimitSetupResponse,
   requiresConfiguredRateLimit,
@@ -131,6 +133,10 @@ const worker = {
       if (originFailure) return finalize(originFailure);
       const publicRequestFailure = publicRequestPolicyResponse(request, pathname);
       if (publicRequestFailure) return finalize(publicRequestFailure);
+
+      if (pathname === SITE_MEASUREMENT_PATH || pathname === `${SITE_MEASUREMENT_PATH}/`) {
+        return finalize(await collectSiteMeasurement(request, env));
+      }
 
       const authentication = await authenticateRequest(request, env, {
         pathname,

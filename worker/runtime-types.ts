@@ -10,6 +10,10 @@ export interface WorkerEnv {
   SIMULATION_RATE_LIMITER?: RateLimitBinding;
   TRAVEL_MEDIA_RATE_LIMITER?: RateLimitBinding;
   WORK_RATE_LIMITER?: RateLimitBinding;
+  SITE_MEASUREMENT_RATE_LIMITER?: RateLimitBinding;
+  SITE_MEASUREMENT?: {
+    writeDataPoint(data: { blobs: string[]; doubles: number[]; indexes: string[] }): void;
+  };
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: Record<string, unknown>): {

@@ -28,6 +28,7 @@ import {
   workThemeFacetLabel,
 } from "@/lib/work-facets";
 import { workArchiveRecordsFrom } from "@/lib/work-index";
+import { visibleDiscoveryLinks } from "@/lib/work-discovery";
 import { requestCspNonce } from "@/lib/server/csp";
 import {
   absoluteSiteUrl,
@@ -224,6 +225,7 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
     ? workFacetsForRecord(archiveRecord).theme.slice(0, 3)
     : [];
   const additionalItems = items.filter((item) => item.id !== primary.id);
+  const relatedProjects = visibleDiscoveryLinks(bundle, "related", group.slug);
   const relatedContextItems = [
     ...new Map(
       [...group.programEntityIds, ...group.contextEntityIds]
@@ -294,7 +296,7 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
   );
 
   return (
-    <main id="main" className={`site-main ${styles.page}`}>
+    <main id="main" className={`site-main ${styles.page}`} data-public-project>
       <SupportingDisclosureBehavior />
       <script
         nonce={nonce}
@@ -497,7 +499,7 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
         </section>
       ) : null}
 
-      {relatedContextItems.length ? (
+      {relatedContextItems.length || relatedProjects.length ? (
         <section
           className={styles.appearances}
           aria-labelledby="related-context-title"
@@ -511,9 +513,12 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
               <strong aria-level={2} id="related-context-title" role="heading">
                 {SITE_COPY.work["detail-related"]}
               </strong>
-              <i aria-hidden="true">{relatedContextItems.length}</i>
+              <i aria-hidden="true">{relatedContextItems.length + relatedProjects.length}</i>
             </summary>
             <ol>
+              {relatedProjects.map(({ href, title }) => (
+                <li key={href}><Link href={href} prefetch={false}>{title}</Link></li>
+              ))}
               {relatedContextItems.map((item) => (
                 <li id={item.id} key={item.id}>
                   <div className={styles.formMeta}>
@@ -659,6 +664,7 @@ function PublicArtifactLink({
     <a
       className={primary ? styles.primaryArtifact : styles.artifactLink}
       href={url.url}
+      data-measure-artifact
       rel="noreferrer"
       target="_blank"
     >

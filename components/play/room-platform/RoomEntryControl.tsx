@@ -27,7 +27,9 @@ export function RoomEntryControl({ directory = false, href = "/play" }: { direct
       {SITE_COPY.play["room-open-control"]}
     </Link>;
   }
-  return <span className={styles.entryStatus} role="status">
+  return <span className={styles.entryStatus} role="status"
+    data-room-measurement-fallback={!directory && !capability.reasons.includes("checking") &&
+      (!capability.eligible || Boolean(room.fallbackReason)) ? "" : undefined}>
     {capability.reasons.includes("checking") || room.entered
       ? SITE_COPY.play["room-opening-status"]
       : SITE_COPY.play["room-fallback-body"]}

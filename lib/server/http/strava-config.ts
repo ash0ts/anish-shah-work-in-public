@@ -5,8 +5,10 @@ import {
 } from "@/lib/server/owner-auth";
 import { readBoundedJsonBody } from "@/lib/server/request-security";
 import {
+  confirmStravaEmbedVisible,
   deleteStravaPublicConfig,
   getStravaPortableConfig,
+  getStravaOwnerDiagnostics,
   getStravaPublicConfig,
   saveStravaPublicConfig,
   verifyStoredStravaPublicConfig,
@@ -16,9 +18,10 @@ export async function stravaConfigGet(): Promise<Response> {
   const authorization = await authorizeOwnerApi();
   if (!authorization.ok) return authorization.response;
   try {
-    const [portable, published] = await Promise.all([
+    const [portable, published, diagnostics] = await Promise.all([
       getStravaPortableConfig(),
       getStravaPublicConfig(undefined, { bypassPublicationApproval: true }),
+      getStravaOwnerDiagnostics(),
     ]);
     if (!portable || published.status !== "ready") {
       return Response.json(
@@ -33,7 +36,7 @@ export async function stravaConfigGet(): Promise<Response> {
         payload: {
           ...portable,
           embedStatus: published.config.embedStatus,
-          checkedAt: published.config.embed?.checkedAt ?? null,
+          ...diagnostics,
           updatedAt: published.config.updatedAt,
         },
       },
@@ -68,6 +71,8 @@ export async function stravaConfigPut(request: Request): Promise<Response> {
     const result = await saveStravaPublicConfig(
       parsed.value,
       authorization.user.email,
+      undefined,
+      new URL(request.url).origin,
     );
     if ("ok" in result && !result.ok) {
       return Response.json(
@@ -110,6 +115,8 @@ export async function stravaVerifyPost(request: Request): Promise<Response> {
   try {
     const result = await verifyStoredStravaPublicConfig(
       authorization.user.email,
+      undefined,
+      new URL(request.url).origin,
     );
     const error =
       result.status === "not_configured"
@@ -139,4 +146,22 @@ export async function stravaVerifyPost(request: Request): Promise<Response> {
       { status: 503, headers: { "cache-control": "private, no-store" } },
     );
   }
+}
+
+export async function stravaVerifyPatch(request: Request): Promise<Response> {
+  const authorization = await authorizeWrite(request);
+  if (!authorization.ok) return authorization.response;
+  const headers = { "cache-control": "private, no-store" };
+  if (request.headers.get("origin") !== new URL(request.url).origin) return new Response(null, { status: 403, headers });
+  const payload = await readBoundedJsonBody(request, { maxBytes: 128 });
+  if (!payload.ok) return payload.response;
+  const value = payload.value as { checkedAt?: unknown } | null;
+  if (!value || typeof value.checkedAt !== "string" || Object.keys(value).length !== 1) {
+    return new Response(null, { status: 400, headers });
+  }
+  const status = await confirmStravaEmbedVisible(value.checkedAt);
+  return Response.json({ status }, {
+    status: status === "confirmed" ? 200 : status === "verify_first" ? 409 : 503,
+    headers,
+  });
 }

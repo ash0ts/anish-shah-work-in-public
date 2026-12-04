@@ -1044,6 +1044,13 @@ test("public Cloudflare release config is generated without embedding secrets", 
   assert.match(prepare, /CLOUDFLARE_PUBLICATION_CACHE_ID/);
   assert.match(prepare, /binding:\s*"PUBLICATION_CACHE"/);
   assert.match(prepare, /binding:\s*"TRAVEL_MEDIA"/);
+  const { PRODUCTION_MEASUREMENT_BINDING, PRODUCTION_RATE_LIMITS } =
+    await import("../scripts/lib/release-config-contract.mjs");
+  const productionLimits = new Map(PRODUCTION_RATE_LIMITS);
+  assert.match(prepare, /config\.ratelimits = PRODUCTION_RATE_LIMITS\.map\(/);
+  assert.match(prepare, /config\.analytics_engine_datasets = \[PRODUCTION_MEASUREMENT_BINDING\]/);
+  assert.deepEqual(PRODUCTION_MEASUREMENT_BINDING, { binding: "SITE_MEASUREMENT", dataset: "portfolio_measurement_v1" });
+  assert.deepEqual(productionLimits.get("SITE_MEASUREMENT_RATE_LIMITER"), { namespaceId: "88001008", limit: 60 });
   for (const binding of [
     "OWNER_RATE_LIMITER",
     "ARTWORK_RATE_LIMITER",
@@ -1052,7 +1059,7 @@ test("public Cloudflare release config is generated without embedding secrets", 
     "SIMULATION_RATE_LIMITER",
     "TRAVEL_MEDIA_RATE_LIMITER",
   ]) {
-    assert.match(prepare, new RegExp(`name:\\s*"${binding}"`));
+    assert.ok(productionLimits.has(binding), binding);
   }
   assert.match(prepare, /invocation_logs:\s*false/);
   assert.match(prepare, /RELEASE_SHA:\s*releaseSha/);

@@ -42,6 +42,12 @@ Sources
 ## footer-privacy
 Privacy
 
+## measurement-choice
+Share site measurements
+
+## measurement-gpc
+Measurements off (privacy signal)
+
 ## skip-link
 Skip to content
 

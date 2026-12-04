@@ -1,10 +1,14 @@
 import { createHash } from "node:crypto";
 import { matchingReleaseVersion } from "./release-version.mjs";
+import { SITE_MEASUREMENT_DATASET } from "../../lib/site-measurement.ts";
 
 export const PUBLIC_SITE_ORIGIN = "https://anish-shah-is.online";
 export const PUBLIC_CLOUDFLARE_ACCOUNT_ID =
   "690e6286eb53a6df1bd0080633caf91f";
 export const PRODUCTION_TRAVEL_MEDIA_BUCKET = "anish-shah-travel-media";
+export const PRODUCTION_MEASUREMENT_BINDING = Object.freeze({
+  binding: "SITE_MEASUREMENT", dataset: SITE_MEASUREMENT_DATASET,
+});
 
 export const PRODUCTION_RESOURCE_FINGERPRINTS = Object.freeze({
   databaseIdSha256:
@@ -16,6 +20,7 @@ export const PRODUCTION_RESOURCE_FINGERPRINTS = Object.freeze({
 });
 
 export const PRODUCTION_RATE_LIMITS = Object.freeze([
+  ["SITE_MEASUREMENT_RATE_LIMITER", { namespaceId: "88001008", limit: 60 }],
   ["WORK_RATE_LIMITER", { namespaceId: "88001007", limit: 120 }],
   ["OWNER_RATE_LIMITER", { namespaceId: "88001001", limit: 30 }],
   ["ARTWORK_RATE_LIMITER", { namespaceId: "88001002", limit: 120 }],
@@ -27,6 +32,7 @@ export const PRODUCTION_RATE_LIMITS = Object.freeze([
 const RATE_LIMITS = new Map(PRODUCTION_RATE_LIMITS);
 const PUBLIC_CONFIG_KEYS = Object.freeze([
   "account_id",
+  "analytics_engine_datasets",
   "assets",
   "compatibility_date",
   "compatibility_flags",
@@ -303,6 +309,7 @@ export function assertPublicReleaseConfig(config, expected) {
     travelMedia?.bucket_name !== PRODUCTION_TRAVEL_MEDIA_BUCKET ||
     images?.binding !== "IMAGES" ||
     Object.keys(images).length !== 1 ||
+    JSON.stringify(config?.analytics_engine_datasets) !== JSON.stringify([PRODUCTION_MEASUREMENT_BINDING]) ||
     !exactRateLimits ||
     JSON.stringify(config?.limits) !== JSON.stringify({ cpu_ms: 5_000 }) ||
     !exactVars ||

@@ -1264,7 +1264,7 @@ test("staging and preview responses are private and unindexable", () => {
       "/work",
       tier,
     );
-    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.equal(response.headers.get("cache-control"), "private, no-store, no-transform");
     assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
     assert.match(response.headers.get("x-robots-tag") ?? "", /noimageindex/);
   }

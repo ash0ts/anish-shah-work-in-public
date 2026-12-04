@@ -58,6 +58,13 @@ transformations but owns no durable record or publication state.
 
 ## Request lifecycle
 
+Optional visitor measurement uses its own early Worker route. It accepts a
+closed payload of public page groups, source labels, action names and bounded
+numbers. Local consent and Global Privacy Control decide whether the browser
+can send. A production-only binding writes accepted events while the owner has
+measurement enabled. Preview, private routes and filtered views are outside
+this boundary; report queries live in the [observability runbook](../operations/observability.md).
+
 `worker/index.ts` wraps every application request before it reaches Vinext. The
 order is intentional: reject untrusted shape and environment mistakes before
 parsing a write or invoking application code.
@@ -424,6 +431,12 @@ Studio save validates and stores the public profile and optional official feed;
 **Verify now** is a separate owner-triggered frameability check. Public reads
 never recheck Strava remotely, and verification is not required to retain its
 profile-link fallback.
+
+The `lib/server/strava-config.ts` facade keeps its callers stable while
+`lib/server/strava/` separates parsing, framing-policy evaluation, bounded
+verification, persistence, and exact public projection. Only save/Verify calls
+the provider. Owner diagnostics describe headers, not visual success; the
+consent-gated browser path remains the final feed check.
 
 This design favors privacy, predictable provider load, and inspectable owner
 intent over minute-by-minute freshness. It also makes stale and unavailable

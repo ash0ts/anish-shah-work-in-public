@@ -179,8 +179,10 @@ function validReleaseConfigFixture() {
         { binding: "TRAVEL_MEDIA", bucket_name: "anish-shah-travel-media" },
       ],
       images: { binding: "IMAGES" },
+      analytics_engine_datasets: [{ binding: "SITE_MEASUREMENT", dataset: "portfolio_measurement_v1" }],
       limits: { cpu_ms: 5_000 },
       ratelimits: [
+        ["SITE_MEASUREMENT_RATE_LIMITER", "88001008", 60],
         ["WORK_RATE_LIMITER", "88001007", 120],
         ["OWNER_RATE_LIMITER", "88001001", 30],
         ["ARTWORK_RATE_LIMITER", "88001002", 120],

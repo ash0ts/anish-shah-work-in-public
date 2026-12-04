@@ -7,6 +7,7 @@ register("./content-connector-loader.mjs", import.meta.url);
 
 const {
   applyStravaPortableConfig,
+  confirmStravaEmbedVisible,
   deleteStravaPublicConfig,
   getStravaPortableConfig,
   getStravaPublicConfig,
@@ -324,13 +325,14 @@ test("Strava stores a checked feed but publishes only a same-origin-safe project
       ),
   );
   assert.equal(saved.status, "saved");
-  assert.equal(saved.embedStatus, "available");
+  assert.equal(saved.embedStatus, "unavailable");
 
   const stored = JSON.parse(
     database.settings.get("connector.strava.public_embed"),
   );
   assert.deepEqual(Object.keys(stored).sort(), [
     "checkedAt",
+    "diagnostic",
     "embedKind",
     "embedStatus",
     "embedUrl",
@@ -348,12 +350,19 @@ test("Strava stores a checked feed but publishes only a same-origin-safe project
     reason: "visibility_withheld",
   });
   assert.equal((await approveStrava(database)).status, "saved");
+  const awaitingReview = await getApprovedStravaPublicConfig(database);
+  assert.equal(awaitingReview.config.embedStatus, "unavailable");
+  assert.equal(awaitingReview.config.embed, null);
+  assert.equal(await confirmStravaEmbedVisible("2026-08-01T00:00:00.000Z", database), "verify_first");
+  assert.equal(await confirmStravaEmbedVisible(saved.checkedAt, database), "confirmed");
   const published = await getApprovedStravaPublicConfig(database);
   assert.equal(published.status, "ready");
   assert.equal(published.config.profileUrl, PROFILE_URL);
   assert.equal(published.config.embedStatus, "available");
   assert.equal(published.config.embed.embedUrl, PROFILE_FEED);
   assert.equal(JSON.stringify(published).includes("owner@example.com"), false);
+  assert.equal(JSON.stringify(published).includes("diagnostic"), false);
+  assert.equal(stored.diagnostic.visuallyVerified, false);
 });
 
 test("Strava reuses a same-widget health check for twelve hours", async () => {
@@ -415,6 +424,7 @@ test("public Strava reads use stored health without provider requests or writes"
       embedStatus: "available",
       checkedAt: staleAt,
       updatedAt,
+      diagnostic: { schemaVersion: 1, result: "headers_permit", policy: "none", httpStatus: 200, visuallyVerified: true },
     }),
   );
   let calls = 0;

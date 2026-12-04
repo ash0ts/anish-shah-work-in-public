@@ -25,6 +25,7 @@ export const AUTHORITY_MAP_DOCUMENTS = Object.freeze([
   "docs/operations/rollback.md",
   "docs/operations/incidents.md",
   "docs/operations/observability.md",
+  "docs/operations/search-discovery.md",
   "content/README.md",
   "content/copy/README.md",
   ".github/runner/README.md",

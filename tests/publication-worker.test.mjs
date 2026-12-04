@@ -1,30 +1,13 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { Miniflare, Log, LogLevel } from "miniflare";
-import bundle from "../content/public/anish-content.public.v1.json" with { type: "json" };
+import { fixtureRow } from "./fixtures/publication-records.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const origin = "https://anish-shah-is.online";
 
-function fixtureRow(hidden = false) {
-  const records = [
-    ...bundle.items.map((item) => ({ ...item, recordType: item.type })),
-    ...bundle.workGroups.map((group) => ({ ...group, recordType: "work_group" })),
-    ...bundle.metrics.filter((metric) => "displayValue" in metric).map((metric) => ({ ...metric, recordType: "metric", title: `${metric.displayValue} ${metric.label}`, summary: metric.qualifier })),
-    ...bundle.narratives.map((narrative) => ({ ...narrative, recordType: "narrative", summary: narrative.body })),
-  ].filter((record) => record.publicationState === "public" && (!hidden || record.slug !== "wandb-mcp-server")).map((record, index) => ({
-    id: record.id, recordType: record.recordType, slug: record.slug ?? null,
-    title: record.title, summary: record.summary ?? "", approvedPublicWording: "", caveat: "",
-    featured: false, sortOrder: index, verificationState: record.verificationState ?? "verified",
-    evidenceAccess: "public_web", publicPayload: {},
-  }));
-  const canonical = { schemaVersion: "1.1", baseContentVersion: bundle.contentVersion, records };
-  const contentHash = createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
-  return { contentHash, snapshotJson: JSON.stringify({ ...canonical, contentHash, publishedAt: "2026-11-15T00:00:00.000Z" }) };
-}
 
 test("the built Worker shares availability, metadata, and SSR publication work without cross-request reuse", { timeout: 30_000 }, async () => {
   const serverRoot = path.join(root, "dist/server");
@@ -50,7 +33,7 @@ test("the built Worker shares availability, metadata, and SSR publication work w
     headers: { "cf-connecting-ip": "203.0.113.4", "x-fixture-state": state },
   });
   try {
-    const routes = ["/", "/about", "/work", "/work?bucket=products-open-source&topic=agent-systems&year=2026", "/work/wandb-mcp-server", "/sitemap.xml"];
+    const routes = ["/", "/about", "/work", "/work?bucket=products-open-source", "/work?bucket=products-open-source&topic=agent-systems&year=2026", "/work/wandb-mcp-server", "/sitemap.xml"];
     for (const route of routes) {
       const response = await request(route);
       assert.equal(response.status, 200, `${route}: ${await response.clone().text()}`);
