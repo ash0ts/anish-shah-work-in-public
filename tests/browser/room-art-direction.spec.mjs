@@ -18,22 +18,26 @@ for (const width of [320, 390, 768, 944, 1024, 1440, 1920]) {
     await expect(room.locator("[data-room-art-preview]")).toHaveCount(0);
     await expect(room.locator("[data-room-object-control]")).toHaveCount(0);
     const widthRatio = await room.locator("[data-room-poster-stage]").evaluate(el =>
-      el.clientWidth / document.documentElement.clientWidth);
+      el.clientWidth / el.closest("[data-room-runtime]").clientWidth);
     expect(widthRatio).toBeGreaterThanOrEqual(0.9);
     const toolbar = room.locator("[data-room-view-controls]");
     await expect(toolbar.locator("button")).toHaveCount(5);
     const expectOneRow = async () => {
       const controls = await toolbar.locator("button").evaluateAll(elements =>
         elements.map(el => [el.offsetWidth, el.offsetHeight, el.offsetTop]));
-      expect(controls.every(([w, h, top]) => w >= 44 && h >= 44 && top === controls[0][2])).toBe(true);
+      expect(controls.every(([w, h, top]) => w >= 44 && h >= 44 && top === controls[0][2]),
+        JSON.stringify({ dimensionsAndRow: controls })).toBe(true);
+      expect(await toolbar.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     };
     await expectOneRow();
     if (width === 320) {
       // Some platforms overlay scrollbars instead of reserving layout width.
       // Exercise the classic-scrollbar width on those platforms as well.
       await room.evaluate(el => {
-        const scrollbarWidth = innerWidth - document.documentElement.clientWidth;
-        el.style.insetInlineEnd = `${Math.max(0, 15 - scrollbarWidth)}px`;
+        // The root's clientWidth can include its stable scrollbar gutter
+        // even when the fixed Room itself is already narrower.
+        const reserve = Math.max(0, el.clientWidth - (innerWidth - 15));
+        if (reserve) el.style.insetInlineEnd = `${reserve}px`;
       });
       await expectOneRow();
       await room.evaluate(el => el.style.removeProperty("inset-inline-end"));

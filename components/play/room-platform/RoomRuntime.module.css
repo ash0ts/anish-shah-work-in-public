@@ -192,8 +192,13 @@
 
 @media (max-width: 350px) {
   .runtime { padding-inline: .375rem; }
-  .controls { column-gap: .125rem; }
-  .controls button { padding-inline: .25rem; }
+  .controls {
+    display: grid;
+    grid-template-columns: 44px 28px 44px 44px 64px 44px;
+    column-gap: .125rem;
+  }
+  .controls button { padding-inline: 0; }
+  .zoomValue { min-width: 0; }
   .objectCards { grid-template-columns: minmax(0, 1fr); }
 }
 
