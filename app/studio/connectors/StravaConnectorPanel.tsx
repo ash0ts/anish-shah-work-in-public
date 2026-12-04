@@ -11,6 +11,8 @@ import { ConnectorPermissionControl } from "./ConnectorPermissionControl";
 import { formatTimestamp, responseJson } from "./helpers";
 import type { ApiResult, Environment } from "./model";
 import { studioConnectorActionLabel } from "./action-label";
+import { stravaDiagnosticLabel } from "./strava-diagnostic-label";
+import type { StravaDiagnostic } from "@/lib/server/strava/types";
 
 type StravaState =
   | { phase: "loading" }
@@ -23,6 +25,7 @@ type StravaState =
       embedStatus: "available" | "unavailable";
       checkedAt: string | null;
       updatedAt: string | null;
+      diagnostic?: StravaDiagnostic | null;
     };
 
 type Props = {
@@ -58,9 +61,10 @@ export function StravaConnectorControls({
   const [embed, setEmbed] = useState("");
   const [showForm, setShowForm] = useState(!view.configured);
   const [pending, setPending] = useState<
-    "save" | "verify" | "disconnect" | null
+    "save" | "verify" | "confirm" | "disconnect" | null
   >(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [previewCheck, setPreviewCheck] = useState<string | null>(null);
 
   const approvalEntry = approvalOverview.providers.find(
     (entry) => entry.provider === "strava",
@@ -80,6 +84,7 @@ export function StravaConnectorControls({
             embedStatus?: "available" | "unavailable";
             checkedAt?: string | null;
             updatedAt?: string;
+            diagnostic?: StravaDiagnostic | null;
           };
         };
         if (!active) return;
@@ -91,6 +96,7 @@ export function StravaConnectorControls({
             embedStatus: result.payload.embedStatus ?? "unavailable",
             checkedAt: result.payload.checkedAt ?? null,
             updatedAt: result.payload.updatedAt ?? null,
+            diagnostic: result.payload.diagnostic,
           });
           setProfileUrl(result.payload.profileUrl);
           setEmbed(result.payload.embedUrl ?? "");
@@ -133,6 +139,7 @@ export function StravaConnectorControls({
       return;
     }
     setPending("save");
+    setPreviewCheck(null);
     setMessage(null);
     try {
       const response = await fetch("/api/studio/connectors/strava/config", {
@@ -157,6 +164,7 @@ export function StravaConnectorControls({
           result.embedStatus === "available" ? "available" : "unavailable",
         checkedAt: result.checkedAt ?? null,
         updatedAt: result.updatedAt ?? null,
+        diagnostic: result.diagnostic,
       });
       setProfileUrl(String(result.profileUrl));
       setEmbed(typeof result.embedUrl === "string" ? result.embedUrl : "");
@@ -186,6 +194,7 @@ export function StravaConnectorControls({
       return;
     }
     setPending("verify");
+    setPreviewCheck(null);
     setMessage(null);
     try {
       const response = await fetch("/api/studio/connectors/strava/verify", {
@@ -208,19 +217,41 @@ export function StravaConnectorControls({
                   ? "available"
                   : "unavailable",
               checkedAt: result.checkedAt ?? null,
+              diagnostic: result.diagnostic,
             }
           : current,
       );
-      setMessage(
-        result.embedStatus === "available"
-          ? "The feed passed the manual anonymous frame check."
-          : "The feed could not be framed. Visitors receive the profile link instead.",
-      );
+      setMessage(stravaDiagnosticLabel(result.diagnostic));
       await refreshComposedView();
     } catch {
       setMessage(
         "The feed could not be verified. The saved profile fallback is unchanged; try again later.",
       );
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function confirmFeed(): Promise<void> {
+    if (state.phase !== "ready" || !previewCheck || state.checkedAt !== previewCheck) return;
+    setPending("confirm");
+    setMessage(null);
+    try {
+      const response = await fetch("/api/studio/connectors/strava/verify", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ checkedAt: previewCheck }),
+      });
+      if (!response.ok) {
+        setMessage("Could not enable the feed. Verify the saved embed again.");
+        return;
+      }
+      setState({ ...state, embedStatus: "available", diagnostic: state.diagnostic ? { ...state.diagnostic, visuallyVerified: true } : null });
+      setPreviewCheck(null);
+      setMessage("Feed confirmed. Visitors still choose whether to load it.");
+      await refreshComposedView();
+    } catch {
+      setMessage("Could not confirm the feed. Reload Studio to check its status.");
     } finally {
       setPending(null);
     }
@@ -434,8 +465,35 @@ export function StravaConnectorControls({
                 </div>
               ) : null}
 
+              {expanded && state.embedUrl && state.checkedAt && state.diagnostic?.result === "headers_permit" &&
+                state.embedStatus !== "available" ? (
+                <div className={styles.actionRow}>
+                  {previewCheck === state.checkedAt ? <>
+                    <iframe
+                      title="Strava feed preview"
+                      src={state.embedUrl}
+                      width={320}
+                      height={300}
+                      style={{ maxWidth: "100%", border: 0 }}
+                      sandbox="allow-scripts allow-same-origin allow-popups"
+                      referrerPolicy="no-referrer"
+                    />
+                    <button type="button" disabled={pending !== null} onClick={() => void confirmFeed()}>
+                      The feed loaded
+                    </button>
+                    <button type="button" onClick={() => setPreviewCheck(null)}>Close preview</button>
+                  </> : <button type="button" disabled={pending !== null} onClick={() => setPreviewCheck(state.checkedAt)}>
+                    Load Strava preview
+                  </button>}
+                </div>
+              ) : null}
+
               <details className={styles.connectorAdvanced}>
                 <summary>Advanced / recovery</summary>
+                {state.embedUrl ? <p className={styles.recoveryText}>
+                  {stravaDiagnosticLabel(state.diagnostic)}
+                  {" "}A successful HTTP response is not visual verification.
+                </p> : null}
                 <div className={styles.currentConfig}>
                   <span>Saved profile</span>
                   <code>{state.profileUrl}</code>
