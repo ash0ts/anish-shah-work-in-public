@@ -169,8 +169,15 @@
 .objectCards [data-room-object-control="rig"] .glyph { color: #d6ff63; }
 
 .directoryAction,
-.audioControl,
-.simulationButton { margin-top: .75rem; }
+.audioControl { margin-top: .75rem; }
+.simulationButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline-start: auto;
+  color: #eee4cf;
+  font: 700 .75rem/1.2 var(--font-mono), monospace;
+}
 .viewHint { margin: 0 0 .65rem; color: #b8c4cf; font-size: .88rem; }
 .viewActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
 

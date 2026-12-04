@@ -882,9 +882,13 @@ test("Discogs remains lazy until the Record crate route is selected", async ({ p
     }
   });
   await page.goto("/play", { waitUntil: "networkidle" });
-  await expectRoomReady(page, { context: "opening Collect without preloading its provider" });
+  const room = await expectRoomReady(page, { context: "opening Collect without preloading its provider" });
   expect(connectorRequests).toHaveLength(0);
-  await page.locator('[data-room-object-control="collect"]').click();
+  await room.getByRole("button", { name: "Objects", exact: true }).click();
+  const objects = room.getByRole("dialog", { name: "Objects", exact: true });
+  await expect(objects).toBeVisible();
+  expect(connectorRequests).toHaveLength(0);
+  await objects.locator('[data-room-object-control="collect"]').click();
   await expect(page).toHaveURL(/\/play\/collect$/);
   await expect(
     page.getByRole("region", { name: "Discogs physical catalog" }),

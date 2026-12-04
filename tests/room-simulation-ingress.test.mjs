@@ -22,8 +22,9 @@ test("the simulation ingress is gated and lazy-isolated from disabled Play", asy
   assert.match(layout, /simulationEnabled=\{simulationExperienceVisible\(\)\}/);
   assert.match(page, /simulationEnabled=\{simulationExperienceVisible\(\)\}/);
   assert.match(overview, /\{simulationEnabled \? \(/);
-  assert.match(panels, /lazy\(\(\) =>[\s\S]*import\("\.\/RevealSimulationControl"\)/);
-  assert.match(panels, /\{room\.simulationEnabled \?/);
+  assert.match(runtime, /lazy\(\(\) =>[\s\S]*import\("\.\/RevealSimulationControl"\)/);
+  assert.match(runtime, /\{room\.simulationEnabled \?/);
+  assert.doesNotMatch(panels, /RevealSimulationControl/);
   assert.doesNotMatch(provider, /data-simulation-reveal-overlay|memoryWafer/);
   assert.match(control, /<Link/);
   assert.match(control, /href="\/simulation"/);
@@ -34,14 +35,14 @@ test("the simulation ingress is gated and lazy-isolated from disabled Play", asy
   assert.match(control, /event\.metaKey/);
   assert.match(control, /event\.ctrlKey/);
   assert.equal((overview.match(/<RevealSimulationControl/g) ?? []).length, 1);
-  assert.equal((panels.match(/<LazyRevealSimulationControl/g) ?? []).length, 1);
+  assert.equal((runtime.match(/<LazyRevealSimulationControl/g) ?? []).length, 1);
   assert.ok(
     overview.indexOf("<RevealSimulationControl") <
       overview.indexOf("data-room-static-stage"),
     "The overview link must sit outside the static room click area.",
   );
   assert.ok(
-    runtime.indexOf("<RoomControls") >
+    runtime.indexOf("<LazyRevealSimulationControl") <
       runtime.lastIndexOf("data-room-stage-shell"),
     "The live link must sit outside the canvas click area.",
   );

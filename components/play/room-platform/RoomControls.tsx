@@ -1,6 +1,6 @@
 "use client";
 
-import { type MouseEvent, lazy, Suspense, useEffect, useLayoutEffect, useRef } from "react";
+import { type MouseEvent, useEffect, useLayoutEffect, useRef } from "react";
 import { ExperienceAudioControl, useExperienceAudio } from "@/components/experience-audio/ExperienceAudioProvider";
 import { SITE_COPY } from "@/lib/copy";
 import { RoomObjectGlyph } from "./RoomObjectGlyph";
@@ -10,9 +10,6 @@ import type { RoomObjectId } from "./room-types";
 import { ROOM_FIT_ZOOM, ROOM_ZOOM_STEPS, stepRoomZoom } from "./room-view";
 import styles from "./RoomRuntime.module.css";
 
-const LazyRevealSimulationControl = lazy(() =>
-  import("./RevealSimulationControl").then((module) => ({ default: module.RevealSimulationControl })),
-);
 const copy = SITE_COPY.play;
 
 export type RoomPanel = "objects" | "view" | null;
@@ -115,9 +112,6 @@ export function RoomControls({ panel, onPanelChange, onTurn }: {
           <button type="button" disabled={room.rotation.x >= 7} onClick={() => onTurn("down")}>{copy["room-tilt-down"]}</button>
         </div>
         <ExperienceAudioControl className={styles.audioControl} />
-        {room.simulationEnabled ? <Suspense fallback={null}>
-          <LazyRevealSimulationControl className={styles.simulationButton} />
-        </Suspense> : null}
       </>}
     </dialog> : null}
   </>;

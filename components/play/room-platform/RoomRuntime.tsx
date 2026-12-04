@@ -35,6 +35,12 @@ const LazyPocketRoomStage = lazy(() =>
   })),
 );
 
+const LazyRevealSimulationControl = lazy(() =>
+  import("./RevealSimulationControl").then((module) => ({
+    default: module.RevealSimulationControl,
+  })),
+);
+
 type PocketEntryPhase = "opening" | "placing" | "ready";
 const checkingCapability: RoomCapabilityResult = { eligible: false, tier: "static", reasons: ["checking"] };
 
@@ -282,6 +288,13 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
           {SITE_COPY.play[pocket ? "room-pocket-title" : "intro-title"]}
         </h1>
         <small className={styles.announcer} data-room-boot-status>{bootStatus}</small>
+        {/* The optional reveal owns its own modal and return focus. Nesting it
+            in View would keep its portal outside the interactive top layer. */}
+        {room.simulationEnabled ? (
+          <Suspense fallback={null}>
+            <LazyRevealSimulationControl className={styles.simulationButton} />
+          </Suspense>
+        ) : null}
       </div>
 
       <div aria-label={SITE_COPY.play["room-camera-label"]} className={styles.stageSlot}

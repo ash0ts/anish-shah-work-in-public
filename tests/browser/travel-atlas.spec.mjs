@@ -349,15 +349,17 @@ test.describe("Postcard Planet", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/play", { waitUntil: "networkidle" });
     const room = await expectRoomReady(page);
-    await expect(room.locator("[data-room-object-control]")).toHaveCount(8);
+    await room.getByRole("button", { name: "Objects", exact: true }).click();
+    const objects = room.getByRole("dialog", { name: "Objects", exact: true });
+    await expect(objects.locator("[data-room-object-control]")).toHaveCount(8);
     await expect(
-      room.locator('[data-room-object-control="travel"]'),
+      objects.locator('[data-room-object-control="travel"]'),
     ).toBeVisible();
     await expect(page.locator("[data-room-overview]")).toHaveAttribute("inert", "");
     expect(requests).toEqual([]);
     expect(travelStageScripts).toEqual([]);
 
-    await room.getByRole("button", { name: "Objects list" }).click();
+    await objects.getByRole("button", { name: "Use objects list", exact: true }).click();
     await expect(page).toHaveURL(/view=directory/);
     await expect(room).toHaveCount(0);
     const directory = page.locator("[data-room-overview]");
@@ -386,7 +388,7 @@ test.describe("Postcard Planet", () => {
     await page.mouse.move(point.x + 14, point.y + 2);
     await page.mouse.up();
     await expect(page).toHaveURL(/\/play$/);
-    await page.getByRole("button", { name: "Reset view" }).click();
+    await page.getByRole("button", { name: "Fit", exact: true }).click();
     await afterTwoFrames(page);
 
     const refreshedPoint = await findRoomObjectPoint(page, "travel");
@@ -581,8 +583,11 @@ test.describe("Postcard Planet", () => {
   test("a nested trip preserves the room-origin return path", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/play", { waitUntil: "networkidle" });
-    await expectRoomReady(page);
-    const travelControl = page.locator('[data-room-object-control="travel"]');
+    const room = await expectRoomReady(page);
+    const objectsTrigger = room.getByRole("button", { name: "Objects", exact: true });
+    await objectsTrigger.click();
+    const travelControl = room.getByRole("dialog", { name: "Objects", exact: true })
+      .locator('[data-room-object-control="travel"]');
     await travelControl.click();
     await expect(page).toHaveURL(/\/play\/travel$/);
     await settleMatchCut(page);
@@ -597,9 +602,10 @@ test.describe("Postcard Planet", () => {
     );
     await page.keyboard.press("Escape");
     await expect(page).toHaveURL(/\/play$/);
-    await expect(page.locator('[data-room-object-control="travel"]')).toBeFocused({
-      timeout: 15_000,
-    });
+    await expectRoomReady(page);
+    await expect(objectsTrigger).toBeFocused();
+    await objectsTrigger.click();
+    await expect(travelControl).toBeFocused();
   });
 
   test("reduced motion and no-JavaScript retain the complete semantic atlas", async ({
