@@ -78,10 +78,10 @@ changes. Inspect real narrow and desktop layouts.
 
 ## Validate once and hand off
 
-Run `copy:check`, `copy:diff -- --base <ref>`, `copy:audit`, and `copy:test`.
-`copy:check` already runs voice validation; don't duplicate it. Add the affected
-rendered, metadata, accessibility, and browser checks selected by maintenance,
-reusing the candidate build.
+Use `copy:check` for the edit loop; it already checks voice. For handoff, use
+the [PR workflow](references/pull-request-workflow.md) for the full copy diff,
+risk review, and trusted preview. Changes to code or contracts use maintenance's
+affected-route checks on one build instead.
 
 Report changed routes, factual provenance, exact results, preview, and remaining
 review action. The maintenance skill's `tests/intent-scenarios.md` captures

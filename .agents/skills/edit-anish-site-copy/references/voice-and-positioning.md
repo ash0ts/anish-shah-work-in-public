@@ -67,7 +67,9 @@ reason to sand every surface into the same sentence shape.
 - Evidence records: **sources**.
 - “Public forms” appears only where the methodology genuinely needs that term.
 
-Doorway object names in Play are fixed: TV, Bookshelf, Music player, Record crate, Computer, Treadmill, and Globe. Put authored themes in screen headings or flavor copy, never in place of the literal doorway name. Category mappings and routes are structural.
+Put authored themes in screen headings or flavor copy, never in place of the
+literal doorway names in the current room registry. See
+[copy fields](copy-fields.md#fixed-syntax) for ownership.
 
 ## Editing test
 

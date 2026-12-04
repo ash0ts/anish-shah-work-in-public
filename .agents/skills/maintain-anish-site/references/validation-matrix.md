@@ -1,6 +1,8 @@
 # Validation Matrix
 
-Run from the repository root. Classify committed PR changes and local work together:
+Use `docs/testing.md` for test and preview commands. During iteration, run the
+smallest check that proves the change. For PR handoff, classify the full diff
+against its actual base, including committed and local work. Example for main:
 
 ```bash
 node .agents/skills/maintain-anish-site/scripts/check-change.mjs --plan --base origin/main
@@ -11,7 +13,8 @@ node .agents/skills/maintain-anish-site/scripts/check-change.mjs --run --base or
 
 | Changed area | Required checks |
 | --- | --- |
-| `content/copy`, copy contracts/parser/voice/runtime | `copy:check` (includes voice), `copy:diff`, `copy:audit`, `copy:test`, owner fact-check, typecheck, build, rendered and browser checks |
+| Plain text in approved copy fields | `copy:check` (includes voice), `copy:diff`, `copy:audit`, `copy:test`, typecheck, owner fact-check where needed, and trusted copy-preview review |
+| Copy contracts, parser, or runtime | Copy checks plus the affected engineering build, rendered and browser checks |
 | canonical curation/presentation/generator/types | content verification, attestation, content tests, typecheck; rendered/privacy checks when public |
 | public app/components/CSS/SEO | typecheck, lint, build, rendered tests; browser checks for responsive/interactive work |
 | connectors, Studio, OAuth | typecheck, content/backend/security tests, exact public projector and provider-failure coverage; prove zero provider data calls from public reads/callbacks/saves/cron, one attempt per Studio refresh, and last-known-good preservation |
@@ -21,11 +24,15 @@ node .agents/skills/maintain-anish-site/scripts/check-change.mjs --run --base or
 | Worker/auth/CSP/publication/security | backend/security tests, build, bundle scan, dependency audit |
 | D1 migrations | clean local migration plus relevant backend/content tests; never edit an applied migration |
 | README/docs | `npm run docs:check`; keep the authority map, local links/anchors, documented commands, and script paths current |
-| `.agents` or skill policy | `npm run skill:validate` and `npm run test:maintenance-skill` |
+| `.agents` or skill policy | `npm run test:maintenance-skill` (includes structural validation); exercise the applicable intent scenarios |
 | dependency/build/CI/cross-domain | full `npm run validate` and applicable browser gate |
 | release scripts/contracts | ordinary `npm run validate`; production-candidate execution remains separate and authorization-gated |
 
-The helper scans tracked and changed text for credentials, private sources, internal paths, and generated-content drift. It never deploys, migrates hosted state, rotates credentials, or mutates Git.
+The helper uses PR Gate's browser scope and runtime classification. Local
+source-specific checks supplement the CI lane. The plan still scans tracked
+and changed text for credentials, private sources, internal paths, and
+generated-content drift. Fixture `--path` is plan-only. The helper never
+deploys, migrates hosted state, rotates credentials, or mutates Git.
 
 ## CI Cost Boundaries
 
@@ -51,27 +58,8 @@ interaction soak and visual capture are separate manual investigations, selected
 when the changed behavior needs them; a Room, Travel, or harness path alone does
 not require repeating an unrelated soak. Preserve unique affected assertions.
 
-Disposable release runners use one-time labels and trusted `main` or
-`release/<semver>` refs. They must require the exact current ref head, carry no
-hosted secrets, reuse the Validate artifact, and be destroyed after one bounded
-job. The optional corporate CA is never baked into an image or repository.
-
-When Actions artifact capacity is unavailable, the explicit owner-local mode
-runs Validate, Gitleaks, and Browser Quality directly from one clean,
-owner-controlled worktree on the exact pushed `origin/main` head. It builds
-once, adds the reviewed non-secret
-production configuration, runs release-candidate scans, hashes the final
-deployable bytes before Browser Quality, and writes an ignored mode-`0600`
-receipt containing only safe tool/version, timing, result, SHA, and
-artifact-digest fields. CodeQL still runs the pinned GitHub action on one
-disposable AMD64 runner with result upload disabled, and the local release gate
-verifies that exact successful run. Treat the receipt as an owner attestation,
-not independent cryptographic proof. Release guards bind it to the canonical
-repository, exact pushed ref head, unchanged receipt bytes, and exact final
-artifact hash through planning, staging, promotion, and attestation. Operator
-procedure keeps the receipt and artifact in the same worktree even though the
-enforced identity is the repository/ref/SHA/artifact tuple, not a filesystem
-directory identifier.
+For capacity problems use the documented fallback in `.github/runner/README.md`
+and `docs/operations/release.md`. Capacity doesn't change evidence requirements.
 
 ## Broad-change validation
 
@@ -87,13 +75,9 @@ npm run browser:release:existing
 
 `validate` covers copy/content attestations, lint, clean local D1 migrations, both repository skills, typechecking, content/backend tests, one production build, bundle/privacy scans, rendered tests, and dependency policy. `browser:release:existing` reuses it for the fail-fast affected browser gate; use `browser:full:existing` or the manual stability workflow for exhaustive investigation. Release coverage uses the full deployed-to-candidate range, never only the last repair. See `docs/testing.md` for the unique assertion ownership inventory and receipt invalidation rules.
 
-Run `validate:release` only for a clean, pushed, approved production candidate
-using the normal four-workflow contract. The hybrid owner-local contract uses
-the single `release:evidence:local` command, whose Validate gate is
-`validate:release:local`; never run the standard command afterward. Either path
-must produce exact-SHA Validate, Gitleaks, CodeQL, and Browser Quality evidence
-and reuse one immutable deployable artifact. Neither path is an ordinary
-development check.
+Production validation is not an ordinary development check. Use the
+[release boundary](connectors-security-release.md#release-boundary) and
+`docs/operations/release.md` for the exact-SHA evidence mode.
 
 ## Manual Coverage
 

@@ -5,20 +5,19 @@ description: Implement, diagnose, validate, or release changes in the Anish Shah
 
 # Maintain Anish Site
 
-Implement the requested outcome using the site's existing architecture. A skill
-helps complete the task; it does not substitute a different product or add
-approval loops.
+## Choose the requested outcome
 
-## Start from current intent
+- **Review:** inspect and recommend; don't edit or publish.
+- **Implement:** make and verify the scoped change through its owning source.
+- **Preview:** serve the tested build with isolated synthetic data and share
+  the URL, version, and any failed or unchecked behavior.
+- **Release:** follow `docs/operations/release.md` only when authorized. Preview
+  approval, production promotion, and unrelated data/provider changes are distinct.
 
 - Read `AGENTS.md` and `git status`; preserve unrelated work and manual edits.
 - The latest explicit user instruction supersedes older plans and repository
   presentation defaults. Update source contracts and tests with the correction.
   Do not silently restore an earlier choice.
-- Distinguish review, implementation, preview, and release. A review does not
-  authorize writes; an implementation request does authorize its normal scoped
-  code/content changes. Release authorization does not authorize unrelated data,
-  credential, or provider changes.
 - Protected means change through the owning source with appropriate checks—not
   refuse an owner-authorized change. Do not hide requested figures because a
   definition is incomplete; preserve honest owner-reported provenance and leave
@@ -56,16 +55,18 @@ every plan or final answer.
 2. Implement the smallest coherent change. Preserve stable URLs, hidden-work
    filtering, factual boundaries, semantic HTML, and relevant accessibility.
    Add behavior-level coverage for repaired invariants.
-3. Classify committed and local changes:
+3. While iterating, run the smallest check that can catch the failure. For PR
+   handoff, classify the full diff (commits and local edits) against the actual
+   PR base. For a PR targeting main:
    `node .agents/skills/maintain-anish-site/scripts/check-change.mjs --plan --base origin/main`.
-   Run the selected affected checks with `--run`. A final handoff alone is not
-   a reason for `--full`; broad runtime/security/dependency changes may be.
-4. Build once per candidate; reuse exact artifact/configuration/suite-bound
-   evidence. `copy:check` already runs voice validation. Avoid nested duplicate
-   checks and unrelated Room/Travel soaks. Executed failures block completion;
-   unavailable capacity is not a test failure or a pass.
-5. Inspect affected narrow/desktop layouts and interaction/fallback states.
-   Report actual tests, unresolved limitations, preview location, and next action.
+   Run missing checks with `--run` or the listed commands. A fixture path or
+   a repair-only diff is not PR or release evidence.
+4. Use `docs/testing.md` for check scope and matching artifact receipts and
+   `docs/operations/previews.md` for preview setup. Reuse one build for affected
+   rendered and browser checks; don't substitute a rebuild for a failed test.
+5. Report what was implemented, tested (include per-browser failures or
+   unavailable capacity), served locally, pushed, and deployed as applicable.
+   A green build is not a passing browser check or a production release.
 
 ## Boundaries that remain real
 
@@ -82,28 +83,19 @@ every plan or final answer.
   stays unreachable; unrelated copy work cannot activate it.
 - Never rewrite applied migrations. Local, synthetic preview, staging, and
   production state stay isolated. No hosted mutation without the user's explicit
-  authorization for that operation.
+  authorization for that operation. Previews do not receive production data or
+  provider credentials.
 
 ## Releases
 
-Use coverage from the last deployed SHA through the candidate, including feature
-modes. Unknown/shared-runtime/security/dependency changes select full applicable
-coverage. Never use only the most recent CI repair.
+The release runbook owns the exact commands, evidence and runner fallbacks.
+Classify the entire last-deployed-to-candidate range, including feature mode
+changes. Reuse receipts only for the matching source, artifact, configuration,
+and suite. A runner outage is not a waiver.
 
-`checks:artifact` reuses matching scan/render receipts. `release:resume` collects
-the four exact-SHA identities and prepares local plans; it does not promote.
-Preserve the signed-in owner checkpoint, explicit content-publication review,
-0%-traffic candidate, guarded promotion, and rollback. Use the documented
-native/disposable runner fallback when capacity is unavailable; never manufacture
-evidence or repeat successful identical jobs unnecessarily.
-
-Keep independent operations moving when one gate needs owner input. Distinguish
-code complete, locally validated, hosted configuration saved, and production
-verified. A capacity failure is a reason to use the documented fallback, not
-to weaken checks or repeatedly dispatch the same unavailable runner. Diagnose
-a failing feature with focused traces before rerunning the complete candidate.
-Adding monitoring or using included paid-tier capacity does not authorize a
-new subscription, broader repository access, or automatic production deploys.
+`release:resume` prepares; it does not promote. Keep explicit publication
+review, the signed-in owner checkpoint on the 0%-traffic candidate, guarded
+promotion, and a recorded rollback. An executed failure remains blocking.
 
 For skill edits, run structural validation and review the realistic
 [intent scenarios](tests/intent-scenarios.md). These checks complement behavior
