@@ -8,6 +8,7 @@ import {
 import { hasPublicQuery, publicPageMetadata } from "@/lib/seo";
 import styles from "./sources.module.css";
 import { SITE_COPY } from "@/lib/copy";
+import { visibleDiscoveryLinks } from "@/lib/work-discovery";
 import { splitMetricHistory } from "@/lib/metric-history";
 import { SupportingDisclosureBehavior } from "@/components/SupportingDisclosureBehavior";
 import type { EvidenceSource, PublicImpactMetric } from "@/types/content";
@@ -179,6 +180,11 @@ export default async function SourcesPage({
         <header>
           <p className={styles.eyebrow}>{SITE_COPY.sources["claims-eyebrow"]}</p>
           <h2 id="claims-title">{metrics.length} claims, each with its limit.</h2>
+          <div className={styles.metricEvidence}>
+            {visibleDiscoveryLinks(bundle, "sources").map(({ href, title }) => (
+              <Link key={href} href={href} prefetch={false}>{title}</Link>
+            ))}
+          </div>
         </header>
         <div className={styles.themeGroups}>
           {groupedMetrics.map((theme) => {

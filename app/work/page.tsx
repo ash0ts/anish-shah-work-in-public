@@ -17,6 +17,7 @@ import {
   workArchiveHref,
   workOrganizationFilterLabel,
   workResultHeading,
+  WORK_ARCHIVE_PAGE_SIZE,
   type WorkSearchParams,
 } from "@/lib/work-archive-query";
 import {
@@ -25,7 +26,8 @@ import {
   workFacetsForRecord,
   workThemeFacetLabel,
 } from "@/lib/work-facets";
-import { workBuckets } from "@/lib/work-groups";
+import { workBucketPath, workBuckets } from "@/lib/work-groups";
+import { validWorkPage } from "@/lib/work-query-policy";
 import { workArchiveRecordsFrom, type WorkArchiveRecord } from "@/lib/work-index";
 import {
   contextualWorkOrganizationMarksFrom,
@@ -33,7 +35,7 @@ import {
   type ResolvedWorkOrganizationMark,
 } from "@/lib/work-organizations";
 import { getPublicContentView } from "@/lib/server/public-content";
-import { hasPublicQuery, publicPageMetadata } from "@/lib/seo";
+import { publicPageMetadata } from "@/lib/seo";
 import { WorkMobileFilters } from "./WorkMobileFilters";
 import { WorkTimeline } from "./WorkTimeline";
 import { SITE_COPY } from "@/lib/copy";
@@ -49,11 +51,36 @@ export async function generateMetadata({
   searchParams: Promise<WorkSearchParams>;
 }): Promise<Metadata> {
   const params = await searchParams;
+  const keys = Object.keys(params);
+  const bucket = workBuckets.find(({ id }) => id === params.bucket);
+  const page = params.page ?? "1";
+  if (
+    bucket &&
+    keys.every((key) => key === "bucket" || key === "page") &&
+    typeof page === "string" &&
+    validWorkPage(page)
+  ) {
+    const { bundle } = await getPublicContentView();
+    const visibleCount = workArchiveRecordsFrom(bundle).filter(
+      (record) => record.bucket === bucket.id,
+    ).length;
+    const pageNumber = Number(page);
+    const lastPage = Math.ceil(visibleCount / WORK_ARCHIVE_PAGE_SIZE);
+    if (pageNumber <= lastPage) {
+      return publicPageMetadata({
+        title: pageNumber === 1 ? bucket.title : `${bucket.title} · Page ${pageNumber}`,
+        description: pageNumber === 1
+          ? bucket.statement
+          : `${bucket.statement} Projects ${(pageNumber - 1) * WORK_ARCHIVE_PAGE_SIZE + 1}–${Math.min(pageNumber * WORK_ARCHIVE_PAGE_SIZE, visibleCount)} of ${visibleCount}.`,
+        path: workBucketPath(bucket.id, pageNumber),
+      });
+    }
+  }
   return publicPageMetadata({
     title: SITE_COPY.work["seo-title"],
     description: workDescription,
     path: "/work",
-    noindex: hasPublicQuery(params),
+    noindex: keys.length > 0,
   });
 }
 

@@ -5,6 +5,8 @@ import {
   PUBLIC_CLOUDFLARE_ACCOUNT_ID,
   PUBLIC_SITE_ORIGIN,
   PRODUCTION_TRAVEL_MEDIA_BUCKET,
+  PRODUCTION_MEASUREMENT_BINDING,
+  PRODUCTION_RATE_LIMITS,
 } from "./lib/release-config-contract.mjs";
 import { safeGeneratedWorkerBase } from "./lib/hosted-config-contract.mjs";
 import { matchingReleaseVersion, readPackageReleaseVersion } from "./lib/release-version.mjs";
@@ -174,44 +176,13 @@ config.r2_buckets = [
   },
 ];
 config.images = { binding: "IMAGES" };
+config.analytics_engine_datasets = [PRODUCTION_MEASUREMENT_BINDING];
 config.limits = { cpu_ms: 5_000 };
-config.ratelimits = [
-  {
-    name: "WORK_RATE_LIMITER",
-    namespace_id: "88001007",
-    simple: { limit: 120, period: 60 },
-  },
-  {
-    name: "OWNER_RATE_LIMITER",
-    namespace_id: "88001001",
-    simple: { limit: 30, period: 60 },
-  },
-  {
-    name: "ARTWORK_RATE_LIMITER",
-    namespace_id: "88001002",
-    simple: { limit: 120, period: 60 },
-  },
-  {
-    name: "PROMOTION_RATE_LIMITER",
-    namespace_id: "88001003",
-    simple: { limit: 6, period: 60 },
-  },
-  {
-    name: "OAUTH_CALLBACK_RATE_LIMITER",
-    namespace_id: "88001004",
-    simple: { limit: 20, period: 60 },
-  },
-  {
-    name: "SIMULATION_RATE_LIMITER",
-    namespace_id: "88001005",
-    simple: { limit: 12, period: 60 },
-  },
-  {
-    name: "TRAVEL_MEDIA_RATE_LIMITER",
-    namespace_id: "88001006",
-    simple: { limit: 180, period: 60 },
-  },
-];
+config.ratelimits = PRODUCTION_RATE_LIMITS.map(([name, { namespaceId, limit }]) => ({
+  name,
+  namespace_id: namespaceId,
+  simple: { limit, period: 60 },
+}));
 config.vars = {
   AUTH_MODE: "cloudflare_access",
   CF_ACCESS_AUD: audiences.join(","),

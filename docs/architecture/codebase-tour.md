@@ -58,6 +58,13 @@ transformations but owns no durable record or publication state.
 
 ## Request lifecycle
 
+Optional visitor measurement uses its own early Worker route. It accepts a
+closed payload of public page groups, source labels, action names and bounded
+numbers. Local consent and Global Privacy Control decide whether the browser
+can send. A production-only binding writes accepted events while the owner has
+measurement enabled. Preview, private routes and filtered views are outside
+this boundary; report queries live in the [observability runbook](../operations/observability.md).
+
 `worker/index.ts` wraps every application request before it reaches Vinext. The
 order is intentional: reject untrusted shape and environment mistakes before
 parsing a write or invoking application code.

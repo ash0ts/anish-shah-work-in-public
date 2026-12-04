@@ -261,7 +261,7 @@ async function runReleaseBrowserGate() {
   browserIdentity = await validationIdentity(root, "browser", browserCoverage);
   const files = [
     "tests/browser/release-critical.spec.mjs",
-    ...(scopes.includes("public") ? ["tests/browser/public-quality.spec.mjs", "tests/browser/balanced-portfolio.spec.mjs"] : []),
+    ...(scopes.includes("public") ? ["tests/browser/public-quality.spec.mjs", "tests/browser/balanced-portfolio.spec.mjs", "tests/browser/site-measurement.spec.mjs"] : []),
     ...(scopes.includes("objects") ? ["tests/browser/object-screens.spec.mjs"] : []),
     ...(scopes.includes("room") ? ["tests/browser/room-quality.spec.mjs", "tests/browser/room-art-direction.spec.mjs"] : []),
     ...(scopes.includes("travel") ? ["tests/browser/travel-atlas.spec.mjs"] : []),
@@ -388,7 +388,7 @@ if (
   runPlaywright({
     port: 4174,
     segment: "public",
-    arguments_: ["tests/browser/public-quality.spec.mjs", "tests/browser/balanced-portfolio.spec.mjs", "tests/browser/object-screens.spec.mjs"],
+    arguments_: ["tests/browser/public-quality.spec.mjs", "tests/browser/balanced-portfolio.spec.mjs", "tests/browser/site-measurement.spec.mjs", "tests/browser/object-screens.spec.mjs"],
   }) !== 0
 ) {
   failed = true;

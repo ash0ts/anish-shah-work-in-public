@@ -9,6 +9,7 @@ import {
 import { simulationExperienceMode } from "../lib/server/simulation/mode";
 import { getPublicContentView } from "../lib/server/public-content";
 import { workArchiveRecordsFrom } from "../lib/work-index";
+import { workBucketPath, workBuckets } from "../lib/work-groups";
 
 // Publication and Travel visibility are live owner decisions, not build-time
 // metadata. Never let the framework retain this response across requests.
@@ -52,9 +53,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.3,
     },
   ];
-  const workSlugs = new Set(
-    workArchiveRecordsFrom(bundle).map((work) => work.slug),
-  );
+  const works = workArchiveRecordsFrom(bundle);
+  const visibleBuckets = new Set(works.map(({ bucket }) => bucket));
+  const workCollections: MetadataRoute.Sitemap = workBuckets
+    .filter(({ id }) => visibleBuckets.has(id))
+    .map(({ id }) => ({ url: `${baseUrl}${workBucketPath(id)}` }));
+  const workSlugs = new Set(works.map((work) => work.slug));
   const workRoutes: MetadataRoute.Sitemap = [...workSlugs].map((slug) => ({
     url: `${baseUrl}/work/${encodeURIComponent(slug)}`,
     changeFrequency: "yearly",
@@ -95,6 +99,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...playRoutes,
     ...simulationRoutes,
     ...tripRoutes,
+    ...workCollections,
     ...workRoutes,
   ];
 }

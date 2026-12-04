@@ -162,6 +162,13 @@ export function securedResponse(
       "public, max-age=0, s-maxage=300, stale-while-revalidate=86400",
     );
   }
+  // Prevent edge script injection without changing the response's cache scope.
+  if (/^text\/html(?:;|$)/i.test(headers.get("content-type") ?? "")) {
+    const cache = headers.get("cache-control");
+    if (!cache?.split(",").some((directive) => directive.trim().toLowerCase() === "no-transform")) {
+      headers.set("cache-control", cache ? `${cache}, no-transform` : "no-transform");
+    }
+  }
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

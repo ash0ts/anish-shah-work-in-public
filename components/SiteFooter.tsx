@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { MeasurementChoice } from "@/components/measurement/PublicMeasurement";
 import { publicBundle } from "@/lib/content";
 import { SITE_COPY } from "@/lib/copy";
+import { runtimeSiteMeasurementConfigured } from "@/lib/server/runtime-env";
 import styles from "./SiteFooter.module.css";
 
 export function SiteFooter() {
@@ -41,6 +44,9 @@ export function SiteFooter() {
         <Link href="/privacy" prefetch={false}>
           {SITE_COPY.site["footer-privacy"]}
         </Link>
+        {runtimeSiteMeasurementConfigured() ? (
+          <Suspense fallback={null}><MeasurementChoice className={styles.measurement} /></Suspense>
+        ) : null}
       </nav>
     </footer>
   );

@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PublicMeasurement } from "@/components/measurement/PublicMeasurement";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { PreviewEnvironmentNotice } from "@/components/PreviewEnvironmentNotice";
 import { ExperienceAudioProvider } from "@/components/experience-audio/ExperienceAudioProvider";
 import { runtimeRootMetadata } from "@/lib/server/root-metadata";
+import { runtimeSiteMeasurementConfigured } from "@/lib/server/runtime-env";
 import { SITE_COPY } from "@/lib/copy";
 import "./globals.css";
 
@@ -52,6 +55,7 @@ export default function RootLayout({
           <div className="site-frame">
             {children}
             <SiteFooter />
+            {runtimeSiteMeasurementConfigured() ? <Suspense fallback={null}><PublicMeasurement /></Suspense> : null}
           </div>
         </ExperienceAudioProvider>
       </body>

@@ -58,7 +58,17 @@ function reviewedLiteral(file, literal, reason) {
 export const PUBLIC_LANGUAGE_LITERAL_ALLOWLIST = Object.freeze([
   reviewedLiteral(
     "app/privacy/page.tsx",
-    `No visitor-analytics beacon is enabled. Cloudflare processes network requests and may record request URLs and error metadata for security and operations. The application’s own events omit URLs, search terms, identities, and request bodies.`,
+    `Cloudflare counts network requests and may record request URLs and error metadata for security and operations. The site’s operational events omit URLs, search terms, identities, and request bodies.`,
+    PRIVACY_MESSAGE_REASON,
+  ),
+  reviewedLiteral(
+    "app/privacy/page.tsx",
+    `Off by default. If you opt in, this site counts entry sources, page and Room speed, and actions like opening a project or copying the speaker bio. These are event counts, not counts of people.`,
+    PRIVACY_MESSAGE_REASON,
+  ),
+  reviewedLiteral(
+    "app/privacy/page.tsx",
+    `The report uses page groups and source labels. It excludes private pages and filtered views and contains no full URLs, search terms, cookies, or visitor IDs. Cloudflare retains the events for three months. This browser saves only your choice, and Global Privacy Control keeps measurements off.`,
     PRIVACY_MESSAGE_REASON,
   ),
   reviewedLiteral(

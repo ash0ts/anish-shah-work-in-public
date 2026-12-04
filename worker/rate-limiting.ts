@@ -17,6 +17,7 @@ const OAUTH_CALLBACK_RATE_LIMIT = 20;
 const SIMULATION_API_RATE_LIMIT = 12;
 const TRAVEL_MEDIA_RATE_LIMIT = 180;
 const FILTERED_WORK_RATE_LIMIT = 120;
+const SITE_MEASUREMENT_RATE_LIMIT = 60;
 const RATE_WINDOW_MS = 60_000;
 const DISCOGS_PUBLIC_READ_PATH = "/api/connectors/discogs";
 const SIMULATION_API_PREFIX = "/api/simulation/";
@@ -176,6 +177,14 @@ export async function throttleFilteredWork(
   return rateLimitResponse(
     await consumeRateLimit(env.WORK_RATE_LIMITER, key, FILTERED_WORK_RATE_LIMIT, development),
     "Work search is temporarily limited. Try again shortly.",
+  );
+}
+
+export async function throttleSiteMeasurement(env: WorkerEnv, request: Request): Promise<Response | null> {
+  const key = await oneWayBucketKey(env, request, "site-measurement");
+  return rateLimitResponse(
+    await consumeRateLimit(env.SITE_MEASUREMENT_RATE_LIMITER, key, SITE_MEASUREMENT_RATE_LIMIT, false),
+    "Site measurements are temporarily limited.",
   );
 }
 
