@@ -25,13 +25,7 @@
         "status": "owned",
         "placement": "external",
         "modelConfirmed": false,
-        "provenance": "owner-confirmed",
         "catalogUrl": null,
-        "catalogQuery": "FGN Dark Odyssey 6-string Fishman Fluence Modern — verify manufacturer model code",
-        "noteKey": "rig-note-fgn-dark-odyssey",
-        "legacyIds": [
-          "fishman-fluence"
-        ],
         "instrument": {
           "strings": 6,
           "manufacturerCode": null,
@@ -50,11 +44,8 @@
         "status": "owned",
         "placement": "external",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
         "catalogUrl": "https://equipboard.com/items/fender-duo-sonic-electric-guitar",
         "catalogScope": "family",
-        "catalogQuery": "Fender Duo-Sonic — year and finish unconfirmed",
-        "noteKey": "rig-note-fender-duo-sonic",
         "instrument": {
           "strings": 6,
           "manufacturerCode": null,
@@ -73,10 +64,11 @@
         "status": "owned",
         "placement": "upper",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
         "catalogUrl": "https://equipboard.com/items/landlord-fx-lock-in-tuner-pedal",
-        "catalogQuery": "Landlord FX Lock In",
-        "noteKey": "rig-note-tuner-unconfirmed",
+        "power": {
+          "allocation": "P06",
+          "volts": 9
+        },
         "footprint": {
           "x": 438,
           "y": 154,
@@ -87,10 +79,6 @@
           "knobs": 0,
           "switches": 1,
           "dimensions": "provisional"
-        },
-        "power": {
-          "allocation": "P06",
-          "volts": 9
         }
       },
       {
@@ -101,10 +89,12 @@
         "status": "owned",
         "placement": "lower",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
         "catalogUrl": "https://equipboard.com/items/boss-ns-2-noise-suppressor-pedal",
-        "catalogQuery": "Boss NS-2 Noise Suppressor",
-        "noteKey": "rig-note-boss-ns2",
+        "loop": 8,
+        "power": {
+          "allocation": "P02",
+          "volts": 9
+        },
         "footprint": {
           "x": 270,
           "y": 202,
@@ -115,11 +105,6 @@
           "knobs": 3,
           "switches": 1,
           "dimensions": "published"
-        },
-        "loop": 8,
-        "power": {
-          "allocation": "P02",
-          "volts": 9
         }
       },
       {
@@ -130,10 +115,12 @@
         "status": "owned",
         "placement": "upper",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
         "catalogUrl": "https://equipboard.com/items/altero-kaede-kida-motifour-signature-overdrive-booster",
-        "catalogQuery": "Altero Custom Guitars × Kida Motif KAEDE",
-        "noteKey": "rig-note-kaede",
+        "loop": 5,
+        "power": {
+          "allocation": "Q3",
+          "volts": 9
+        },
         "footprint": {
           "x": 336,
           "y": 183,
@@ -144,11 +131,6 @@
           "knobs": 4,
           "switches": 1,
           "dimensions": "published"
-        },
-        "loop": 5,
-        "power": {
-          "allocation": "Q3",
-          "volts": 9
         }
       },
       {
@@ -159,10 +141,12 @@
         "status": "owned",
         "placement": "upper",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
         "catalogUrl": "https://equipboard.com/items/eventide-knife-drop",
-        "catalogQuery": "Eventide × Third Man Hardware Knife Drop",
-        "noteKey": "rig-note-knife-drop",
+        "loop": 2,
+        "power": {
+          "allocation": "P09",
+          "volts": 9
+        },
         "footprint": {
           "x": 20,
           "y": 195,
@@ -173,11 +157,6 @@
           "knobs": 3,
           "switches": 2,
           "dimensions": "published"
-        },
-        "loop": 2,
-        "power": {
-          "allocation": "P09",
-          "volts": 9
         }
       },
       {
@@ -188,10 +167,12 @@
         "status": "owned",
         "placement": "upper",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
         "catalogUrl": "https://equipboard.com/items/greer-lightspeed-organic-overdrive",
-        "catalogQuery": "Greer Amps Lightspeed Organic Overdrive",
-        "noteKey": "rig-note-greer-lightspeed",
+        "loop": 3,
+        "power": {
+          "allocation": "Q1",
+          "volts": 9
+        },
         "footprint": {
           "x": 148,
           "y": 182,
@@ -202,11 +183,6 @@
           "knobs": 3,
           "switches": 1,
           "dimensions": "published"
-        },
-        "loop": 3,
-        "power": {
-          "allocation": "Q1",
-          "volts": 9
         }
       },
       {
@@ -217,10 +193,12 @@
         "status": "owned",
         "placement": "upper",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
         "catalogUrl": "https://equipboard.com/items/friedman-be-od-overdrive-pedal",
-        "catalogQuery": "Friedman BE-OD",
-        "noteKey": "rig-note-friedman-beod",
+        "loop": 6,
+        "power": {
+          "allocation": "Q4",
+          "volts": 9
+        },
         "footprint": {
           "x": 466,
           "y": 25,
@@ -231,11 +209,6 @@
           "knobs": 6,
           "switches": 1,
           "dimensions": "provisional"
-        },
-        "loop": 6,
-        "power": {
-          "allocation": "Q4",
-          "volts": 9
         }
       },
       {
@@ -246,10 +219,12 @@
         "status": "owned",
         "placement": "lower",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
         "catalogUrl": "https://equipboard.com/items/keeley-compressor-plus",
-        "catalogQuery": "Keeley Compressor Plus",
-        "noteKey": "rig-note-keeley-compressor-plus",
+        "loop": 7,
+        "power": {
+          "allocation": "P01",
+          "volts": 9
+        },
         "footprint": {
           "x": 113,
           "y": 230,
@@ -260,11 +235,6 @@
           "knobs": 4,
           "switches": 1,
           "dimensions": "provisional"
-        },
-        "loop": 7,
-        "power": {
-          "allocation": "P01",
-          "volts": 9
         }
       },
       {
@@ -275,10 +245,12 @@
         "status": "owned",
         "placement": "upper",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
         "catalogUrl": "https://equipboard.com/items/keeley-dyno-my-roto",
-        "catalogQuery": "Keeley Dyno My Roto",
-        "noteKey": "rig-note-keeley-dyno-my-roto",
+        "loop": 9,
+        "power": {
+          "allocation": "P03",
+          "volts": 9
+        },
         "footprint": {
           "x": 22,
           "y": 30,
@@ -289,11 +261,6 @@
           "knobs": 4,
           "switches": 1,
           "dimensions": "provisional"
-        },
-        "loop": 9,
-        "power": {
-          "allocation": "P03",
-          "volts": 9
         }
       },
       {
@@ -304,10 +271,12 @@
         "status": "owned",
         "placement": "upper",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
         "catalogUrl": "https://equipboard.com/items/champion-leccy-the-swan-hunter",
-        "catalogQuery": "Champion Leccy Swan Hunter",
-        "noteKey": "rig-note-swan-hunter",
+        "loop": 11,
+        "power": {
+          "allocation": "P05",
+          "volts": 9
+        },
         "footprint": {
           "x": 202,
           "y": 30,
@@ -318,11 +287,6 @@
           "knobs": 7,
           "switches": 2,
           "dimensions": "provisional"
-        },
-        "loop": 11,
-        "power": {
-          "allocation": "P05",
-          "volts": 9
         }
       },
       {
@@ -333,10 +297,12 @@
         "status": "owned",
         "placement": "upper",
         "modelConfirmed": true,
-        "provenance": "collection-photo",
         "catalogUrl": "https://equipboard.com/items/jhs-3-series-harmonic-tremolo-pedal",
-        "catalogQuery": "JHS 3 Series Harmonic Trem",
-        "noteKey": "rig-note-harmonic-tremolo-unconfirmed",
+        "loop": 10,
+        "power": {
+          "allocation": "P04",
+          "volts": 9
+        },
         "footprint": {
           "x": 114,
           "y": 30,
@@ -347,11 +313,6 @@
           "knobs": 3,
           "switches": 1,
           "dimensions": "published"
-        },
-        "loop": 10,
-        "power": {
-          "allocation": "P04",
-          "volts": 9
         }
       },
       {
@@ -362,10 +323,7 @@
         "status": "owned",
         "placement": "offboard",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
-        "catalogUrl": "https://equipboard.com/items/boss-rc-1-loop-station",
-        "catalogQuery": "Boss RC-1 Loop Station",
-        "noteKey": "rig-note-boss-rc1"
+        "catalogUrl": "https://equipboard.com/items/boss-rc-1-loop-station"
       },
       {
         "id": "op1-field",
@@ -375,10 +333,7 @@
         "status": "owned",
         "placement": "external",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
-        "catalogUrl": "https://equipboard.com/items/teenage-engineering-op-1-field",
-        "catalogQuery": "Teenage Engineering OP-1 field",
-        "noteKey": "rig-note-op1-field"
+        "catalogUrl": "https://equipboard.com/items/teenage-engineering-op-1-field"
       },
       {
         "id": "orange-crush-20rt",
@@ -388,10 +343,7 @@
         "status": "owned",
         "placement": "external",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
-        "catalogUrl": "https://equipboard.com/items/orange-crush-20rt",
-        "catalogQuery": "Orange Crush 20RT",
-        "noteKey": "rig-note-orange-crush-20rt"
+        "catalogUrl": "https://equipboard.com/items/orange-crush-20rt"
       },
       {
         "id": "empress-paraeq",
@@ -401,10 +353,12 @@
         "status": "planned",
         "placement": "upper",
         "modelConfirmed": true,
-        "provenance": "build-plan",
         "catalogUrl": "https://equipboard.com/items/empress-paraeq-mkii-deluxe-equalizer-and-boost-pedal",
-        "catalogQuery": "Empress Effects ParaEQ MKII Deluxe",
-        "noteKey": "rig-note-empress-paraeq",
+        "loop": 12,
+        "power": {
+          "allocation": "P10",
+          "volts": 9
+        },
         "footprint": {
           "x": 374,
           "y": 30,
@@ -415,11 +369,6 @@
           "knobs": 9,
           "switches": 2,
           "dimensions": "published"
-        },
-        "loop": 12,
-        "power": {
-          "allocation": "P10",
-          "volts": 9
         }
       },
       {
@@ -430,10 +379,12 @@
         "status": "planned",
         "placement": "upper",
         "modelConfirmed": true,
-        "provenance": "build-plan",
         "catalogUrl": "https://equipboard.com/items/vemuram-vemuran-galea",
-        "catalogQuery": "Vemuram Galea",
-        "noteKey": "rig-note-vemuram-galea",
+        "loop": 4,
+        "power": {
+          "allocation": "Q2",
+          "volts": 9
+        },
         "footprint": {
           "x": 240,
           "y": 191,
@@ -444,11 +395,6 @@
           "knobs": 5,
           "switches": 1,
           "dimensions": "provisional"
-        },
-        "loop": 4,
-        "power": {
-          "allocation": "Q2",
-          "volts": 9
         }
       },
       {
@@ -459,10 +405,11 @@
         "status": "planned",
         "placement": "lower",
         "modelConfirmed": true,
-        "provenance": "build-plan",
         "catalogUrl": "https://equipboard.com/items/two-notes-opus-amp-simulator-and-dynir-engine-pedal",
-        "catalogQuery": "Two Notes OPUS",
-        "noteKey": "rig-note-two-notes-opus",
+        "power": {
+          "allocation": "P14",
+          "volts": 12
+        },
         "footprint": {
           "x": 288,
           "y": 62,
@@ -473,10 +420,6 @@
           "knobs": 0,
           "switches": 0,
           "dimensions": "planning"
-        },
-        "power": {
-          "allocation": "P14",
-          "volts": 12
         }
       },
       {
@@ -487,10 +430,11 @@
         "status": "planned",
         "placement": "both",
         "modelConfirmed": true,
-        "provenance": "build-plan",
         "catalogUrl": "https://equipboard.com/items/thegigrig-g3s",
-        "catalogQuery": "TheGigRig G3S",
-        "noteKey": "rig-note-gigrig-g3s",
+        "power": {
+          "allocation": "P13",
+          "volts": 9
+        },
         "footprint": {
           "x": 5,
           "y": 329,
@@ -501,10 +445,6 @@
           "knobs": 0,
           "switches": 0,
           "dimensions": "planning"
-        },
-        "power": {
-          "allocation": "P13",
-          "volts": 9
         }
       },
       {
@@ -515,10 +455,7 @@
         "status": "planned",
         "placement": "lower",
         "modelConfirmed": true,
-        "provenance": "build-plan",
         "catalogUrl": null,
-        "catalogQuery": "TheGigRig GENX14",
-        "noteKey": "rig-note-gigrig-genx14",
         "footprint": {
           "x": 110,
           "y": 35,
@@ -539,10 +476,7 @@
         "status": "planned",
         "placement": "lower",
         "modelConfirmed": true,
-        "provenance": "build-plan",
         "catalogUrl": null,
-        "catalogQuery": "TheGigRig GENX4LC",
-        "noteKey": "rig-note-gigrig-genx4lc",
         "footprint": {
           "x": 420,
           "y": 107,
@@ -563,10 +497,7 @@
         "status": "incoming",
         "placement": "chassis",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
-        "catalogUrl": null,
-        "catalogQuery": "Schmidt Array SA550XDM",
-        "noteKey": "rig-note-schmidt-sa550xdm"
+        "catalogUrl": null
       },
       {
         "id": "lehle-dual-expression",
@@ -576,10 +507,11 @@
         "status": "planned",
         "placement": "both",
         "modelConfirmed": true,
-        "provenance": "build-plan",
         "catalogUrl": "https://equipboard.com/items/lehle-dual-expression-pedal",
-        "catalogQuery": "Lehle Dual Expression",
-        "noteKey": "rig-note-lehle-dual-expression",
+        "power": {
+          "allocation": "P07",
+          "volts": 9
+        },
         "footprint": {
           "x": 455,
           "y": 258,
@@ -590,10 +522,6 @@
           "knobs": 0,
           "switches": 0,
           "dimensions": "planning"
-        },
-        "power": {
-          "allocation": "P07",
-          "volts": 9
         }
       },
       {
@@ -604,10 +532,11 @@
         "status": "planned",
         "placement": "lower",
         "modelConfirmed": true,
-        "provenance": "build-plan",
         "catalogUrl": "https://equipboard.com/items/cme-h4midi-wc-advanced-midi-interface",
-        "catalogQuery": "CME H4MIDI WC",
-        "noteKey": "rig-note-cme-h4midi-wc",
+        "power": {
+          "allocation": "P11+12",
+          "volts": 9
+        },
         "footprint": {
           "x": 110,
           "y": 162,
@@ -618,10 +547,6 @@
           "knobs": 0,
           "switches": 0,
           "dimensions": "planning"
-        },
-        "power": {
-          "allocation": "P11+12",
-          "volts": 9
         }
       },
       {
@@ -632,10 +557,7 @@
         "status": "planned",
         "placement": "external",
         "modelConfirmed": true,
-        "provenance": "build-plan",
-        "catalogUrl": "https://equipboard.com/items/cme-c2midi-pro-usb-c-midi-interface-cable",
-        "catalogQuery": "CME C2MIDI Pro",
-        "noteKey": "rig-note-cme-c2midi-pro"
+        "catalogUrl": "https://equipboard.com/items/cme-c2midi-pro-usb-c-midi-interface-cable"
       },
       {
         "id": "canvas-power-6",
@@ -645,10 +567,7 @@
         "status": "owned",
         "placement": "offboard",
         "modelConfirmed": false,
-        "provenance": "owner-confirmed",
-        "catalogUrl": null,
-        "catalogQuery": "Walrus Audio Canvas Power — owner calls it Power 6; verify label before matching a size",
-        "noteKey": "rig-note-canvas-power-6"
+        "catalogUrl": null
       },
       {
         "id": "genx14-adapter",
@@ -658,10 +577,7 @@
         "status": "planned",
         "placement": "lower",
         "modelConfirmed": true,
-        "provenance": "build-plan",
         "catalogUrl": null,
-        "catalogQuery": "The GigRig GENX14 supplied 24 V adapter",
-        "noteKey": "rig-note-genx14-adapter",
         "footprint": {
           "x": 20,
           "y": 170,
@@ -682,10 +598,7 @@
         "status": "planned",
         "placement": "lower",
         "modelConfirmed": true,
-        "provenance": "build-plan",
         "catalogUrl": null,
-        "catalogQuery": "Schmidt Array 6-channel stereo Connector Box",
-        "noteKey": "rig-note-schmidt-connector-box",
         "footprint": {
           "x": 522,
           "y": 20,
@@ -706,10 +619,7 @@
         "status": "planned",
         "placement": "lower",
         "modelConfirmed": true,
-        "provenance": "build-plan",
         "catalogUrl": null,
-        "catalogQuery": "Schmidt Array 4-channel stereo rear patchbay",
-        "noteKey": "rig-note-schmidt-rear-patchbay",
         "footprint": {
           "x": 312,
           "y": 0,
@@ -730,10 +640,7 @@
         "status": "planned",
         "placement": "lower",
         "modelConfirmed": false,
-        "provenance": "build-plan",
         "catalogUrl": null,
-        "catalogQuery": "Schmidt Array Custom socket plate — configuration pending",
-        "noteKey": "rig-note-schmidt-socket-plate",
         "footprint": {
           "x": 0,
           "y": 24,
@@ -754,10 +661,7 @@
         "status": "owned",
         "placement": "offboard",
         "modelConfirmed": false,
-        "provenance": "collection-photo",
-        "catalogUrl": null,
-        "catalogQuery": "Unconfirmed Treadle pedal + two dial controllers",
-        "noteKey": "rig-note-photo-accessories-unconfirmed"
+        "catalogUrl": null
       },
       {
         "id": "te-ep35",
@@ -767,11 +671,8 @@
         "status": "optional",
         "placement": "external",
         "modelConfirmed": true,
-        "provenance": "build-plan",
         "catalogUrl": "https://equipboard.com/items/teenage-engineering-ep-35-k-o-amp-35-multi-channel-amplifier-and-bluetooth-speaker",
-        "catalogScope": "exact",
-        "catalogQuery": "Teenage Engineering EP-35 K.O. amp",
-        "noteKey": "rig-note-te-ep35"
+        "catalogScope": "exact"
       },
       {
         "id": "te-ep127",
@@ -781,11 +682,8 @@
         "status": "owned",
         "placement": "external",
         "modelConfirmed": true,
-        "provenance": "owner-confirmed",
         "catalogUrl": "https://equipboard.com/items/teenage-engineering-ep-127-k-o-pedal-foot-controller-for-ep-35-k-o-amp",
-        "catalogScope": "exact",
-        "catalogQuery": "Teenage Engineering EP-127 K.O. pedal",
-        "noteKey": "rig-note-te-ep127"
+        "catalogScope": "exact"
       }
     ]
   },
@@ -861,93 +759,47 @@
     ]
   },
   "catalog": {
-    "version": 1,
     "checkedAt": "2026-11-16",
     "unmatched": [
       {
         "id": "fgn-dark-odyssey",
-        "resolution": "identify",
-        "category": "Solid Body Electric Guitars",
-        "sourceUrls": [
-          "https://fgnguitars.com/eg/odyssey/"
-        ]
+        "resolution": "identify"
       },
       {
         "id": "canvas-power-6",
-        "resolution": "identify",
-        "category": "Pedal Power Supplies",
-        "sourceUrls": [
-          "https://www.walrusaudio.com/collections/power-supplies"
-        ]
+        "resolution": "identify"
       },
       {
         "id": "gigrig-genx14",
-        "resolution": "request",
-        "title": "The GigRig GENX14",
-        "category": "Pedal Power Supplies",
-        "sourceUrls": [
-          "https://shop.thegigrig.com/products/gen-x-14"
-        ]
+        "resolution": "request"
       },
       {
         "id": "gigrig-genx4lc",
-        "resolution": "request",
-        "title": "The GigRig GENX4LC (Isolator V2)",
-        "category": "Pedal Power Supplies",
-        "sourceUrls": [
-          "https://shop.thegigrig.com/collections/power/products/genx4lc"
-        ]
+        "resolution": "request"
       },
       {
         "id": "schmidt-sa550xdm",
-        "resolution": "request",
-        "title": "Schmidt Array SA550XDM",
-        "category": "Pedalboards",
-        "sourceUrls": [
-          "https://www.schmidtarray.com/product-page/sa550xdm"
-        ]
+        "resolution": "request"
       },
       {
         "id": "schmidt-connector-box",
-        "resolution": "request",
-        "title": "Schmidt Array Connector Box",
-        "category": "Effects Pedal Accessories",
-        "sourceUrls": [
-          "https://www.schmidtarray.com/product-page/connector-box-1"
-        ]
+        "resolution": "request"
       },
       {
         "id": "schmidt-rear-patchbay",
-        "resolution": "request",
-        "title": "Schmidt Array Patchbay",
-        "category": "Effects Pedal Accessories",
-        "sourceUrls": [
-          "https://www.schmidtarray.com/product-page/patch-bay"
-        ]
+        "resolution": "request"
       },
       {
         "id": "schmidt-socket-plate",
-        "resolution": "request",
-        "title": "Schmidt Array Socket Plate",
-        "category": "Effects Pedal Accessories",
-        "sourceUrls": [
-          "https://www.schmidtarray.com/product-page/socket-plate"
-        ]
+        "resolution": "request"
       },
       {
         "id": "genx14-adapter",
-        "resolution": "component",
-        "parentId": "gigrig-genx14",
-        "category": "Included power adapter",
-        "sourceUrls": [
-          "https://shop.thegigrig.com/products/gen-x-14"
-        ]
+        "resolution": "component"
       },
       {
         "id": "photo-accessories-unconfirmed",
-        "resolution": "identify",
-        "category": "Unidentified accessories",
-        "sourceUrls": []
+        "resolution": "identify"
       }
     ]
   },

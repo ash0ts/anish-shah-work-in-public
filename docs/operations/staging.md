@@ -208,7 +208,7 @@ Before production release, verify the exact staged SHA in Safari and an
 automated browser:
 
 - `/play` performs no connector read before selection;
-- all seven direct object routes load only their associated provider or Travel publication;
+- all eight direct object routes load only their own provider, Travel publication, or local rig manifest;
 - real staging OAuth, manual Refresh, publish/unpublish, stale, and recovery
   paths work, while public reads and cron make no provider data calls;
 - Spotify and Strava frames remain consent-gated;

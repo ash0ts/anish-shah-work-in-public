@@ -53,7 +53,7 @@ behavior and [Copywriting](../copywriting.md) for the freelancer-safe surface.
 ## My Room boundary
 
 My Room, 2001 is the authoritative Play experience. `/play` reads no connector
-or Travel data and renders a semantic seven-object directory. Each direct route
+or Travel data and renders a semantic eight-object directory. Each direct route
 loads only its provider or sanitized Travel publication. Room R3F is isolated
 under `components/play/room-3d/**`; the full globe is isolated under
 `components/play/travel/**`. Both remain semantic HTML first and never own

@@ -12,14 +12,14 @@ export function tsvCell(value) {
 }
 export function checklistRows(manifest, copy, catalog) {
   return [
-    ["id", "action", "status", "brand", "model", "placement", "loop", "catalog URL", "catalog scope", "catalog task", "catalog search", "note"],
+    ["id", "action", "status", "brand", "model", "placement", "loop", "catalog URL", "catalog scope", "catalog task", "note"],
     ...manifest.items.map(item => [
       item.id,
       copy[`rig-export-${catalog.unmatched.find(entry => entry.id === item.id)?.resolution === "component" ? "component" : !item.modelConfirmed ? "confirm" : item.status === "owned" ? "owned" : item.status === "incoming" ? "incoming" : "planned"}-action`],
       item.status, item.brand, item.model, item.placement, item.loop ?? "",
       item.catalogUrl ?? "", item.catalogUrl ? item.catalogScope ?? "exact" : "",
       item.catalogUrl ? "matched" : catalog.unmatched.find(entry => entry.id === item.id).resolution,
-      item.catalogQuery, copy[item.noteKey],
+      copy[item.noteKey],
     ]),
   ];
 }
@@ -47,6 +47,18 @@ export function catalogRequests(manifest, catalog, copy) {
   return lines.join("\n") + "\n";
 }
 export function asTsv(rows) { return rows.map(row => row.map(tsvCell).join("\t")).join("\n") + "\n"; }
+
+function publicGearItem(item) {
+  // Do not spread authoring metadata (aliases, private corroboration, or
+  // catalog research notes) into a downloadable inventory.
+  return {
+    id: item.id, brand: item.brand, model: item.model, kind: item.kind,
+    status: item.status, placement: item.placement, modelConfirmed: item.modelConfirmed,
+    catalogUrl: item.catalogUrl, catalogScope: item.catalogScope, loop: item.loop,
+    instrument: item.instrument, power: item.power, footprint: item.footprint,
+  };
+}
+
 export async function gearExports(root) {
   const manifest = parseGearManifest(JSON.parse(await readFile(path.join(root, "content/play/gear.v1.json"), "utf8")));
   const programs = parseRigPrograms(JSON.parse(await readFile(path.join(root, "content/play/rig-programs.v1.json"), "utf8")), manifest);
@@ -54,9 +66,13 @@ export async function gearExports(root) {
   const { pages } = await buildCopyDeck(root);
   for (const item of manifest.items) if (!pages.play[item.noteKey]) throw new Error(`Missing gear note: ${item.id}`);
   const data = {
-    manifest,
+    manifest: {
+      version: manifest.version, updatedAt: manifest.updatedAt,
+      profile: manifest.profile, build: manifest.build,
+      items: manifest.items.map(publicGearItem),
+    },
     objects: { schemaVersion: 1, items: RIG_OBJECT_CONTRACT },
-    catalog,
+    catalog: { checkedAt: catalog.checkedAt, unmatched: catalog.unmatched.map(({ id, resolution }) => ({ id, resolution })) },
     notes: Object.fromEntries(manifest.items.map(item => [item.id, pages.play[item.noteKey]])),
     programs,
     programLabels: Object.fromEntries([...programs.presets, ...programs.op1Commands].map(p => [p.labelKey, pages.play[p.labelKey]])),

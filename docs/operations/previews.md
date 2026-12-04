@@ -99,7 +99,7 @@ synthetic screenshots for:
 
 - The static poster and neutral interactive room.
 - All four authored rotation bounds.
-- Each of the seven focused room objects, including Postcard Planet.
+- Each of the eight focused room objects, including Postcard Planet and the guitar rig.
 - Every object screen in ready, empty, stale, unavailable, long-title, and
   missing-artwork states.
 - One ready mobile composition per object screen.

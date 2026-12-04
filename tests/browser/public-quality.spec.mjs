@@ -1119,14 +1119,16 @@ test("reduced-motion preference resolves to readable final states", async ({ bro
 });
 
 test("guitar rig banks, decks and inventory work without JavaScript", async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const page = await context.newPage();
   await page.goto("/play/rig");
   const main = page.locator("[data-gear-rig]");
   await expect(main.getByRole("heading", { name: "Under the lid" })).toBeVisible();
   await main.getByRole("navigation", { name: "Choose a guitar sound" }).getByRole("link", { name: "05 Heavy", exact: true }).click();
+  await page.waitForURL(/preset=5.*#workbench$/u, { waitUntil: "load" });
   await expect(page.locator('[data-device="friedman-beod"]')).toHaveAttribute("data-active", "true");
   await main.getByRole("link", { name: "Lower deck", exact: true }).click();
+  await page.waitForURL(/deck=lower.*#workbench$/u, { waitUntil: "load" });
   await expect(page.locator('[data-device="keeley-compressor-plus"]')).toHaveAttribute("data-active", "true");
   await expect(page.locator('[data-device="gigrig-genx4lc"]')).toBeVisible();
   await main.getByRole("link", { name: "02 / Guitar + tape", exact: true }).click();
@@ -1146,11 +1148,13 @@ test("guitar rig banks, decks and inventory work without JavaScript", async ({ b
 });
 
 test("music corner changes guitar and output route without JavaScript", async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const page = await context.newPage();
   await page.goto("/play/rig?bank=2&preset=5&deck=upper");
   const corner = page.locator('[data-music-corner]');
   await corner.getByRole('navigation',{name:'Choose the guitar'}).getByRole('link',{name:'Fender / Duo-Sonic',exact:true}).click();
+  await page.waitForURL(/guitar=duo#music-corner$/u, { waitUntil: "load" });
+  await expect(corner.locator('svg[data-scene]')).toHaveAttribute('data-guitar','duo');
   await corner.getByRole('navigation',{name:'Choose a setup'}).getByRole('link',{name:'02 To tape',exact:true}).click();
   await expect(corner.locator('svg[data-scene]')).toHaveAttribute('data-guitar','duo');
   await expect(corner.locator('[data-route="op1-phones"]')).toContainText('Headphones');

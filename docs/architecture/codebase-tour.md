@@ -303,7 +303,7 @@ There is no alternate Classic mode; only bounded legacy query redirects remain.
 | Path | Owns | Boundary to preserve |
 | --- | --- | --- |
 | `app/**` | App Router pages, metadata, route composition, thin API exports | Keep route files thin and server-render semantic foundations |
-| `app/play/**` | Play overview, six connector routes, and Travel routes | `/play` reads no collections; each direct route loads one source |
+| `app/play/**` | Play overview, six connector routes, Travel, and guitar rig | `/play` reads no collections; each direct route loads one source |
 | `app/simulation/**` | Simulation route gate and server-rendered campaign foundation | Disabled and coming-soon modes must not initialize campaign state |
 | `app/studio/**` | Owner operational UI, composed connector lifecycle, and Travel Desk | Connector rows expose one next action; Git copy is read-only and mutations use protected APIs |
 | `app/api/studio/**` | Canonical owner reads and writes | Same-origin, Access, owner allowlist, bounded exact validation |

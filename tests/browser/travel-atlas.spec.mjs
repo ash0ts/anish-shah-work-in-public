@@ -333,7 +333,7 @@ function travelRequests(page) {
 }
 
 test.describe("Postcard Planet", () => {
-  test("the room advertises seven objects without reading Travel data", async ({
+  test("the room advertises eight objects without reading Travel data", async ({
     page,
   }) => {
     const requests = travelRequests(page);
@@ -349,7 +349,7 @@ test.describe("Postcard Planet", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/play", { waitUntil: "networkidle" });
     const room = await expectRoomReady(page);
-    await expect(room.locator("[data-room-object-control]")).toHaveCount(7);
+    await expect(room.locator("[data-room-object-control]")).toHaveCount(8);
     await expect(
       room.locator('[data-room-object-control="travel"]'),
     ).toBeVisible();
@@ -362,7 +362,7 @@ test.describe("Postcard Planet", () => {
     await expect(room).toHaveCount(0);
     const directory = page.locator("[data-room-overview]");
     await expect(directory).not.toHaveAttribute("inert", "");
-    await expect(directory.locator("[data-room-object-link]")).toHaveCount(7);
+    await expect(directory.locator("[data-room-object-link]")).toHaveCount(8);
     await expect(
       directory.locator('[data-room-object-link="travel"]'),
     ).toBeVisible();

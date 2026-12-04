@@ -8,7 +8,7 @@ source, research implementations, and public programs from 2021 onward.
 - `/`, `/work`, and `/work/[slug]` present the professional thesis and the
   complete Bodies of Work archive.
 - `/play` is [My Room, 2001](./docs/architecture/my-room-2001.md): a semantic
-  seven-object directory. Its six connector routes and `/play/travel` remain
+  eight-object directory. Its six connector routes, Travel, and the guitar rig remain
   reachable without WebGL or JavaScript.
 - `/simulation` is a feature-gated public-model doorway or the full
   Action/Tactical campaign.

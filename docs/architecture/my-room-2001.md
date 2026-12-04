@@ -18,11 +18,12 @@ My Room is the authoritative Play experience:
 | `/play/play` | beige computer | Steam |
 | `/play/move` | treadmill television | Strava |
 | `/play/travel` | tabletop globe | owner-published Travel atlas |
+| `/play/rig` | music corner | reviewed local guitar rig |
 
 `/play` performs zero connector or Travel reads. Each object route dispatches
 through a closed structural contract and a matching literal executable map.
-It requests only its associated public connector projection or sanitized Travel
-publication. Unknown slugs 404. Query variants are noindexed. Provider data,
+It requests only its associated public connector projection, sanitized Travel
+publication, or local rig manifest. Unknown slugs 404. Query variants are noindexed. Provider data,
 artwork, Travel photos, and embeds stay in the DOM and never enter the room
 Canvas.
 
@@ -40,7 +41,7 @@ loading an object route renders its useful collection screen without creating
 the room. Browser Back and the explicit return control remain authoritative;
 focus returns to the corresponding semantic object control.
 
-The seven screens share `room-screens/ObjectScreen.tsx`: one compact title,
+The seven connector and Travel screens share `room-screens/ObjectScreen.tsx`: one compact title,
 semantic object switcher, engraved hardware frame, and cancellable match cut.
 The shell never reads provider data. Each wrapper still owns one existing
 provider or Travel component; no inactive collection is loaded.

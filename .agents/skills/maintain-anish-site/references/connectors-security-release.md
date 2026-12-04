@@ -150,7 +150,7 @@ Before an authorized release:
    retention heartbeat exists before checkpointing.
 5. Exercise the exact candidate through the Worker-version override. Verify
    D1/KV publication, `RELEASE_VERSION`, `CONTENT_VERSION`, `COPY_VERSION`,
-   canonical origin, My Room, `/play` plus all seven object routes, Travel media
+   canonical origin, My Room, `/play` plus all eight object routes, Travel media
    authorization/publication/cleanup, Simulation mode and approval digest,
    owner health, Access, and connectors. Record the guarded checkpoint receipt.
 6. Promote only when a fresh status read matches the checkpointed deployment;

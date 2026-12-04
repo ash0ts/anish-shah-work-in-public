@@ -52,7 +52,7 @@ This applies local migrations and starts My Room, 2001 at
 development. Stop a conflicting process rather than silently changing the
 OAuth callback port.
 
-My Room and its seven semantic object routes are the only Play runtime. Legacy
+My Room and its eight semantic object routes are the only Play runtime. Legacy
 `?stream=` links receive permanent redirects to the matching object route;
 there is no Classic development or hosted lane.
 
@@ -225,9 +225,9 @@ stress, and room-review captures belong to the separate manual stability soak.
 
 | Behavior | Authoritative suite | Consolidation |
 | --- | --- | --- |
-| Seven object screens, consent, provider isolation, no-JS foundations | `tests/browser/object-screens.spec.mjs` | Room's consent and foundation assertions moved here; fixture pagination retained |
+| Eight object screens, consent, provider isolation, no-JS foundations | `tests/browser/object-screens.spec.mjs` | Room's consent and foundation assertions moved here; fixture pagination retained |
 | Ready-state object Axe and controls | `tests/browser/object-screens.spec.mjs` | Whole-page Axe replaces duplicate main/whole-page audits; text, links and focus still checked |
-| Long-title overflow and first-paint overflow | `tests/browser/object-screens.spec.mjs` | Seven loads resized through all six widths instead of 42 loads; sampler and offender checks retained |
+| Long-title overflow and first-paint overflow | `tests/browser/object-screens.spec.mjs` | Each object loads once and resizes through the six widths; sampler and offender checks retained |
 | Public-page reflow | `tests/browser/public-quality.spec.mjs` | Six loads resized through all seven widths instead of 42 loads |
 | Room entry, input, camera, performance and fallbacks | `tests/browser/room-quality.spec.mjs` | Includes real GLB decoding under production CSP on direct and Home-to-Play navigation at desktop/Pocket widths; JavaScript string evaluation remains blocked |
 | Travel globe, semantic atlas and media boundaries | `tests/browser/travel-atlas.spec.mjs` | Retained; selected when Travel or shared infrastructure changes |

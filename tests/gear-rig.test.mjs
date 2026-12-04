@@ -78,6 +78,9 @@ test("all notes and program labels have copy-deck owners", async () => {
 });
 test("public downloads match current inventory and spreadsheet values are inert", async () => {
   for (const [name, value] of await gearExports(root)) assert.equal(await source(`public/data/${name}`),value);
+  const json = await source("public/data/gear.v1.json");
+  assert.doesNotMatch(json, /"(?:provenance|legacyIds|catalogQuery|noteKey|sourceUrls|serialNumber|purchasePrice|receipt|location)"\s*:/u);
+  assert.doesNotMatch(await source("public/data/equipboard-checklist.tsv"), /catalog search/u);
   assert.equal(tsvCell("=HYPERLINK(1)"),"'=HYPERLINK(1)");
   assert.equal(tsvCell(" \t+1"),"'  +1");
   assert.equal(tsvCell("a\nb\tc"),"a b c");
