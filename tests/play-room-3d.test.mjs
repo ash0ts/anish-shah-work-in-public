@@ -37,6 +37,8 @@ import {
   ROOM_RENDER_METRICS,
 } from "../components/play/room-3d/room-render-metrics.ts";
 import { ROOM_APPROACH_POSES } from "../components/play/room-3d/room-approach.ts";
+import { fitRoomCamera, roomCameraPosition, roomSurfaceDpr } from "../components/play/room-3d/room-camera-framing.ts";
+import { ROOM_ZOOM_STEPS, stepRoomZoom, zoomFromPinch } from "../components/play/room-platform/room-view.ts";
 import {
   createFisheyeHealthState,
   recordCompletedFisheyeFrame,
@@ -77,12 +79,12 @@ const capableEnvironment = {
 const ROOM_RENDERER_GZIP_OPTIMIZATION_TARGET_BYTES = 225 * 1024;
 const ROOM_RENDERER_GZIP_HARD_CEILING_BYTES = 325 * 1024;
 
-test("graphics startup follows real paint, with a frame fallback for unsupported browsers", async () => {
+test("graphics startup follows paint or two frames, including when a paint observer goes silent", async () => {
   const source = stripTypeScriptTypes(await readFile(new URL("../components/play/room-3d/room-first-paint.ts", import.meta.url), "utf8")).replace("export ", "");
   const load = (globals) => runInNewContext(`${source}; afterRoomFirstPaint`, globals);
   const frames = [];
   await load({ performance: { getEntriesByName: () => [{}] } })();
-  const fallback = load({ performance: { getEntriesByName: () => [] }, requestAnimationFrame: cb => frames.push(cb) });
+  const fallback = load({ performance: { getEntriesByName: () => [] }, requestAnimationFrame: cb => frames.push(cb), cancelAnimationFrame() {} });
   let done = false;
   const waiting = fallback().then(() => { done = true; });
   assert.equal(frames.length, 1);
@@ -94,14 +96,16 @@ test("graphics startup follows real paint, with a frame fallback for unsupported
   assert.equal(done, true);
 
   let observerCallback;
-  let disconnected = false;
+  let disconnected = 0;
   const observed = load({
     performance: { getEntriesByName: () => [] },
+    requestAnimationFrame: cb => frames.push(cb),
+    cancelAnimationFrame: () => frames.pop(),
     PerformanceObserver: class {
       static supportedEntryTypes = ["paint"];
       constructor(callback) { observerCallback = callback; }
       observe(options) { assert.equal(options.type, "paint"); assert.equal(options.buffered, true); }
-      disconnect() { disconnected = true; }
+      disconnect() { disconnected += 1; }
     },
   });
   done = false;
@@ -111,11 +115,25 @@ test("graphics startup follows real paint, with a frame fallback for unsupported
   assert.equal(done, false);
   observerCallback({ getEntries: () => [{ name: "first-contentful-paint" }] });
   await painted;
-  assert.equal(disconnected, true);
+  assert.equal(disconnected, 1);
+  assert.equal(frames.length, 0);
+
+  const missingPaint = observed();
+  frames.shift()();
+  frames.shift()();
+  await missingPaint;
+  assert.equal(disconnected, 2);
+
+  const controller = new AbortController();
+  const abandoned = observed(controller.signal);
+  controller.abort();
+  await abandoned;
+  assert.equal(disconnected, 3);
+  assert.equal(frames.length, 0);
 });
 
 test("the graphics worker reports capability without waiting for driver teardown", async () => {
-  const source = await readFile(new URL("../components/play/room-3d/room-capability.worker.ts", import.meta.url), "utf8");
+  const source = stripTypeScriptTypes(await readFile(new URL("../components/play/room-3d/room-capability.worker.ts", import.meta.url), "utf8"));
   for (const mode of ["supported", "unavailable", "throws"]) {
     const replies = [];
     let extensionRequests = 0;
@@ -134,34 +152,60 @@ test("the graphics worker reports capability without waiting for driver teardown
         close() { closed += 1; },
       },
     });
-    assert.deepEqual(replies, [mode === "supported"]);
+    assert.deepEqual(replies, [mode === "throws" ? null : mode === "supported"]);
     assert.equal(extensionRequests, 0, "worker termination owns context cleanup");
     assert.equal(closed, 1);
   }
 });
 
-test("the off-thread graphics probe accepts only an exact success and always terminates", async () => {
-  for (const [data, expected] of [[{ supported: true }, true], [{ supported: false }, false], [{ supported: "true" }, false], [null, false]]) {
+test("the off-thread probe distinguishes confirmed results from malformed replies and always terminates", async () => {
+  for (const [data, expected] of [[{ supported: true }, "supported"], [{ supported: false }, "unsupported"], [{ supported: "true" }, "probe-failed"], [null, "probe-failed"]]) {
     let terminated = 0;
     const worker = { onmessage: null, onerror: null, terminate() { terminated += 1; } };
     const result = probeWebGL2InWorker(() => worker);
     worker.onmessage({ data });
     assert.equal(await result, expected);
-    worker.onmessage({ data: { supported: !expected } });
+    worker.onmessage({ data: { supported: expected !== "supported" } });
     assert.equal(terminated, 1);
   }
 });
 
-test("blocked, failed, and stalled graphics workers keep the directory usable", async () => {
-  assert.equal(await probeWebGL2InWorker(() => { throw Error("blocked"); }), false);
+test("blocked, failed, stalled, and cancelled graphics workers never claim unsupported hardware", async () => {
+  assert.equal(await probeWebGL2InWorker(() => { throw Error("blocked"); }), "probe-failed");
   for (const fail of [true, false]) {
     let terminated = 0;
     const worker = { onmessage: null, onerror: null, terminate() { terminated += 1; } };
     const result = probeWebGL2InWorker(() => worker, 5);
     if (fail) worker.onerror({});
-    assert.equal(await result, false);
+    assert.equal(await result, "probe-failed");
     assert.equal(terminated, 1);
   }
+  const controller = new AbortController();
+  let terminated = 0;
+  const slow = probeWebGL2InWorker(() => ({ onmessage: null, onerror: null, terminate() { terminated += 1; } }), undefined, controller.signal);
+  controller.abort();
+  assert.equal(await slow, "cancelled");
+  assert.equal(terminated, 1);
+});
+
+test("a failed graphics worker does not poison the cache for later attempts", async () => {
+  const source = stripTypeScriptTypes(await readFile(new URL("../components/play/room-3d/room-capability.ts", import.meta.url), "utf8"))
+    .replaceAll("export ", "").replace("import.meta.url", '"https://local.test/room-capability.ts"');
+  let workers = 0;
+  const prepare = runInNewContext(`${source}; prepareRoomWebGL2Support`, {
+    URL, setTimeout, clearTimeout, OffscreenCanvas: class {},
+    Worker: class {
+      constructor() {
+        const first = ++workers === 1;
+        queueMicrotask(() => first ? this.onerror() : this.onmessage({ data: { supported: true } }));
+      }
+      terminate() {}
+    },
+  });
+  assert.equal(await prepare(), "probe-failed");
+  assert.equal(await prepare(), "supported");
+  assert.equal(await prepare(), "supported");
+  assert.equal(workers, 2);
 });
 
 test("room capability fails closed for every ineligible environment", () => {
@@ -250,12 +294,12 @@ test("pocket room gestures use a larger dead zone and three authored stops", () 
     ),
     false,
   );
-  assert.deepEqual(rotationFromPocketPointerDelta({ x: 4, y: 0 }, 80), {
-    x: 0,
+  assert.deepEqual(rotationFromPocketPointerDelta({ x: 4, y: 0 }, 80, 90), {
+    x: 7,
     y: 12,
   });
   assert.deepEqual(snapPocketRoomRotation({ x: 3, y: -7 }), {
-    x: 0,
+    x: 3,
     y: -12,
   });
   assert.deepEqual(adjacentPocketRoomRotation({ x: 0, y: 0 }, -1), {
@@ -266,6 +310,34 @@ test("pocket room gestures use a larger dead zone and three authored stops", () 
     x: 0,
     y: 12,
   });
+});
+
+test("room zoom steps and pinch stay bounded; fitting doesn't enlarge the GPU budget", () => {
+  for (const [index, step] of ROOM_ZOOM_STEPS.entries()) {
+    assert.equal(stepRoomZoom(step, 1), ROOM_ZOOM_STEPS[Math.min(3, index + 1)]);
+    assert.equal(stepRoomZoom(step, -1), ROOM_ZOOM_STEPS[Math.max(0, index - 1)]);
+  }
+  assert.equal(stepRoomZoom(1.35, 1), 1.4);
+  assert.equal(stepRoomZoom(1.35, -1), 1.2);
+  assert.equal(zoomFromPinch(1, 40, 80), 1.6);
+  assert.equal(zoomFromPinch(1.6, 80, 40), 1);
+  assert.equal(zoomFromPinch(1.2, 0, 0), 1.2);
+  for (const [projection, width, height, pixelBudget, dprMax] of [
+    ["pocket-perspective", 914, 644, 650_000, 1.15],
+    ["pocket-perspective", 372, 667, 650_000, 1.15],
+    ["fisheye", 1398, 739, 1_225_000, 1.25],
+    ["wide-perspective", 1878, 907, 1_225_000, 1.25],
+  ]) {
+    const fit = fitRoomCamera(projection, width, height);
+    const initial = roomCameraPosition(fit, 1);
+    const near = roomCameraPosition(fit, 1.6);
+    assert.ok(initial.distanceTo(fit.target) > near.distanceTo(fit.target));
+    assert.ok(near.distanceTo(fit.target) >= fit.nearDistance - 0.0001);
+    assert.ok(near.clone().sub(fit.target).normalize().distanceTo(fit.back) < 0.0001);
+    const dpr = roomSurfaceDpr(width, height, 3, projection === "pocket-perspective");
+    assert.ok(dpr > 0 && dpr <= dprMax);
+    assert.ok(width * height * dpr ** 2 <= pixelBudget + 1);
+  }
 });
 
 test("travel globe math preserves geography and the eight-pixel drag threshold", () => {
@@ -547,7 +619,9 @@ test("room renderer remains demand-driven and first-party", async () => {
   ]);
 
   assert.match(stage, /frameloop="demand"/);
-  assert.match(stage, /dpr=\{\[1, 1\.25\]\}/);
+  assert.match(stage, /dpr=\{surface\.dpr\}/);
+  assert.match(stage, /useRoomSurface\(false\)/);
+  assert.match(stage, /<RoomViewCamera[\s\S]*zoom=\{zoom\}/);
   assert.match(stage, /data-projection=\{projection\}/);
   assert.match(stage, /fov: ROOM_CAMERA_FRAMING\.desktop\.fov/);
   assert.match(stage, /position: \[\.\.\.ROOM_CAMERA_FRAMING\.desktop\.position\]/);
@@ -566,7 +640,7 @@ test("room renderer remains demand-driven and first-party", async () => {
   assert.match(stage, /<ResponsiveFisheye>\{roomScene\}<\/ResponsiveFisheye>/);
   assert.match(stage, /resolution=\{640\}/);
   assert.match(stage, /segments=\{32\}/);
-  assert.match(stage, /zoom=\{0\.72\}/);
+  assert.match(stage, /zoom=\{ROOM_FISHEYE_LENS\}/);
   assert.match(stage, /<FisheyeFrameMonitor/);
   assert.match(stage, /"fisheye" \| "wide-perspective"/);
   assert.match(stage, /sessionStorage\.setItem\(FISHEYE_SESSION_DOWNGRADE_KEY/);
@@ -645,12 +719,14 @@ test("pocket renderer is a separate intent-loaded perspective stage", async () =
   assert.match(runtime, /type PocketEntryPhase = "opening" \| "placing" \| "ready"/);
   assert.match(runtime, /duration: 520/);
   assert.match(runtime, /data-pocket-entry-phase/);
-  assert.match(runtimeStyles, /pocket-frame-fold 520ms/);
-  assert.match(runtimeStyles, /pocket-dock-rise 130ms/);
+  assert.match(runtimeStyles, /grid-template-rows: auto minmax\(0, 1fr\) auto/);
+  assert.doesNotMatch(runtimeStyles, /pocket-dock-rise|480px/);
   assert.match(overviewStyles, /@media \(max-width: 900px\)/);
   assert.match(overviewStyles, /min-height: 43svh/);
   assert.match(pocket, /data-projection="pocket-perspective"/);
-  assert.match(pocket, /dpr=\{\[1, 1\.15\]\}/);
+  assert.match(pocket, /dpr=\{surface\.dpr\}/);
+  assert.match(pocket, /useRoomSurface\(true\)/);
+  assert.match(pocket, /<RoomViewCamera[\s\S]*zoom=\{zoom\}/);
   assert.match(pocket, /frameloop="demand"/);
   assert.match(pocket, /presentation="pocket"/);
   assert.match(pocket, /failIfMajorPerformanceCaveat: true/);
@@ -843,7 +919,7 @@ test("procedural scene stays inside reviewed draw and material budgets", async (
     ROOM_RENDER_METRICS.visibleTriangleUpperBound <=
       ROOM_RENDER_BUDGET.visibleTriangles,
   );
-  assert.equal(ROOM_RENDER_METRICS.hitProxyCount, 8);
+  assert.equal(ROOM_RENDER_METRICS.hitTargetCount, 8);
   const manifest = JSON.parse(await readFile(new URL("../components/play/room-3d/diorama.generated.json", import.meta.url), "utf8"));
   assert.equal(ROOM_RENDER_METRICS.visibleTriangleUpperBound, manifest.triangles + RIG_RENDER_METRICS.triangles);
   assert.equal(ROOM_RENDER_METRICS.visibleDrawCallUpperBound, manifest.drawCalls + RIG_RENDER_METRICS.drawCalls);

@@ -117,8 +117,11 @@ test.describe("My Room 2001 visual review evidence", () => {
       });
     };
     const click = async (name, count) => {
-      const control = room.getByRole("button", { name });
+      await room.getByRole("button", { name: "View", exact: true }).click();
+      const view = room.getByRole("dialog", { name: "View" });
+      const control = view.getByRole("button", { name, exact: true });
       for (let index = 0; index < count; index += 1) await control.click();
+      await view.getByRole("button", { name: "Close", exact: true }).click();
     };
 
     await captureRoom("neutral");
@@ -127,17 +130,18 @@ test.describe("My Room 2001 visual review evidence", () => {
     });
     await click("Turn left", 3);
     await captureRoom("rotation-left");
-    await room.getByRole("button", { name: "Reset view" }).click();
+    await room.getByRole("button", { name: "Fit", exact: true }).click();
     await click("Turn right", 3);
     await captureRoom("rotation-right");
-    await room.getByRole("button", { name: "Reset view" }).click();
+    await room.getByRole("button", { name: "Fit", exact: true }).click();
     await click("Tilt up", 2);
     await captureRoom("rotation-up");
-    await room.getByRole("button", { name: "Reset view" }).click();
+    await room.getByRole("button", { name: "Fit", exact: true }).click();
     await click("Tilt down", 2);
     await captureRoom("rotation-down");
-    await room.getByRole("button", { name: "Reset view" }).click();
+    await room.getByRole("button", { name: "Fit", exact: true }).click();
 
+    await room.getByRole("button", { name: "Objects", exact: true }).click();
     for (const id of objects) {
       const control = room.locator(`[data-room-object-control="${id}"]`);
       await control.focus();

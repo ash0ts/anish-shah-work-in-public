@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { expectRoomReady } from "./helpers/room-readiness.mjs";
 
-for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+for (const width of [320, 390, 768, 944, 1024, 1440, 1920]) {
   test(`complete gothic Room at ${width}px`, async ({ page }) => {
     await mkdir(".playwright/room-art", { recursive: true });
     await page.setViewportSize({ width, height: width < 768 ? 844 : 1000 });
@@ -16,18 +16,36 @@ for (const width of [320, 390, 768, 1024, 1440, 1920]) {
     const room = await expectRoomReady(page, { context: `gothic room at ${width}` });
     await expect(room.locator("[data-room-blockout]")).toHaveCount(0);
     await expect(room.locator("[data-room-art-preview]")).toHaveCount(0);
-    await expect(room.locator("[data-room-object-control]")).toHaveCount(8);
+    await expect(room.locator("[data-room-object-control]")).toHaveCount(0);
+    const widthRatio = await room.locator("[data-room-poster-stage]").evaluate(el => el.clientWidth / innerWidth);
+    expect(widthRatio).toBeGreaterThanOrEqual(0.9);
+    const toolbar = room.locator("[data-room-view-controls]");
+    await expect(toolbar.locator("button")).toHaveCount(5);
+    const controls = await toolbar.locator("button").evaluateAll(elements =>
+      elements.map(el => [el.offsetWidth, el.offsetHeight, el.offsetTop]));
+    expect(controls.every(([w, h, top]) => w >= 44 && h >= 44 && top === controls[0][2])).toBe(true);
     await expect(page.locator('a[href="/simulation"]')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     expect(requests.filter(path => /\/api\/(?:connectors|connector-artwork|travel|simulation)/.test(path))).toEqual([]);
     expect(requests.filter(path => /(?:Simulation|Campaign|phaser|gemini).*\.js$/i.test(path))).toEqual([]);
     expect(errors).toEqual([]);
     await page.screenshot({ path: `.playwright/room-art/room-${width}.png`, fullPage: true });
-    if (width === 1440 || width === 390) {
+    if (width === 1440 || width === 390 || width === 944) {
       await room.locator("[data-room-poster-stage]").screenshot({ path: `.playwright/room-art/stage-${width}.png` });
       const axe = await new AxeBuilder({ page }).include("[data-room-runtime]").analyze();
       expect(axe.violations).toEqual([]);
     }
+    await toolbar.getByRole("button", { name: "Objects", exact: true }).click();
+    const panel = room.getByRole("dialog", { name: "Objects", exact: true });
+    await expect(panel.locator("[data-room-object-control]")).toHaveCount(8);
+    await expect(panel.locator("[data-room-object-control] svg")).toHaveCount(8);
+    if (width === 390) {
+      const axe = await new AxeBuilder({ page }).include("[data-room-panel]").analyze();
+      expect(axe.violations).toEqual([]);
+    }
+    await panel.getByRole("button", { name: "Close", exact: true }).press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(toolbar.getByRole("button", { name: "Objects", exact: true })).toBeFocused();
   });
 }
 

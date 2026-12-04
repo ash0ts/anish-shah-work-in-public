@@ -21,8 +21,62 @@ Open 3D room
 ## room-directory-control
 Objects list
 
+## room-pocket-title
+Pocket Room, 2001
+
+## room-camera-label
+3D room camera
+
+## room-toolbar-label
+Room controls
+
+## room-zoom-out
+Zoom out
+
+## room-zoom-in
+Zoom in
+
+## room-fit-control
+Fit
+
+## room-objects-control
+Objects
+
+## room-view-control
+View
+
+## room-use-list
+Use objects list
+
+## room-close-panel
+Close
+
+## room-turn-left
+Turn left
+
+## room-turn-right
+Turn right
+
+## room-tilt-up
+Tilt up
+
+## room-tilt-down
+Tilt down
+
+## room-gesture-help
+Drag to look. Pinch on touch or use the zoom buttons. Arrow keys turn the focused scene.
+
 ## room-fallback-body
 Every object opens without 3D.
+
+## room-startup-failure-body
+3D room didn’t open. Choose an object or retry.
+
+## room-interrupted-body
+3D room stopped. Choose an object or retry.
+
+## room-retry-control
+Retry 3D room
 
 ## pocket-stage-opening
 Opening the room

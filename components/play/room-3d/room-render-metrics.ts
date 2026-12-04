@@ -11,7 +11,7 @@ export const ROOM_RENDER_METRICS = Object.freeze({
   visibleDrawCallUpperBound: manifest.drawCalls + RIG_RENDER_METRICS.drawCalls,
   materialSlots: manifest.materials + RIG_RENDER_METRICS.materials,
   visibleTriangleUpperBound: manifest.triangles + RIG_RENDER_METRICS.triangles,
-  hitProxyCount: Object.keys(ROOM_SCENE_OBJECTS).length,
+  hitTargetCount: Object.keys(ROOM_SCENE_OBJECTS).length,
 });
 export const ROOM_RENDER_BUDGET = Object.freeze({
   visibleDrawCalls: 30, materialSlots: 16, visibleTriangles: 20_000,

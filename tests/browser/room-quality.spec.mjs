@@ -1,15 +1,45 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { expectRoomReady, openRoomIfNeeded } from "./helpers/room-readiness.mjs";
-import { Object3D, PerspectiveCamera, Vector3 } from "three";
+import { Box3, Float32BufferAttribute, Object3D, PerspectiveCamera, Vector3 } from "three";
 import { ROOM_SCENE_OBJECTS } from "../../components/play/room-3d/room-scene-layout.ts";
-import { ROOM_CAMERA_FRAMING } from "../../components/play/room-3d/room-camera-framing.ts";
+import { fitRoomCamera, roomCameraPosition, ROOM_FISHEYE_LENS } from "../../components/play/room-3d/room-camera-framing.ts";
+import { ROOM_OVERVIEW_TRANSFORM } from "../../components/play/room-3d/room-approach.ts";
+import { buildRigRoomMesh } from "../../components/play/room-3d/rig-room-model.ts";
+import { ROOM_STARTUP_BUDGET_MS } from "../../components/play/room-platform/room-entry-policy.ts";
 import { securityPolicy } from "../../worker/security-headers.ts";
 
 import { objectFixtures as objects } from "./helpers/object-fixtures.mjs";
 
 async function expectPlayOverview(page, options = {}) {
   await expect(page).toHaveURL((url) => url.pathname === "/play", options);
+}
+
+const entryControl = room => room.getByRole("button", { name: "Objects", exact: true });
+const objectControl = (panel, id) => panel.locator(`[data-room-object-control="${id}"]`);
+async function openObjects(room) {
+  await entryControl(room).click();
+  const panel = room.getByRole("dialog", { name: "Objects", exact: true });
+  await expect(panel).toBeVisible();
+  return panel;
+}
+async function chooseStaticList(room) {
+  const panel = await openObjects(room);
+  await panel.getByRole("button", { name: "Use objects list" }).click();
+}
+async function openView(room) {
+  await room.getByRole("button", { name: "View", exact: true }).click();
+  const panel = room.getByRole("dialog", { name: "View", exact: true });
+  await expect(panel).toBeVisible();
+  return panel;
+}
+async function expectObjectReturn(room, id) {
+  await expect(entryControl(room)).toBeFocused();
+  const panel = await openObjects(room);
+  await expect(objectControl(panel, id)).toBeFocused();
+  await panel.getByRole("button", { name: "Close", exact: true }).press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(entryControl(room)).toBeFocused();
 }
 
 function runtimeChunkRequests(page) {
@@ -98,12 +128,33 @@ async function instrumentRoomBufferSize(page) {
     window.__roomBufferMeasurements = 0;
     window.__roomBufferChanges = [];
     window.__roomProbePaints = [];
+    const usableOverview = () => {
+      const overview = document.querySelector("[data-room-overview]");
+      return document.visibilityState === "visible" && overview &&
+        !overview.hasAttribute("inert") &&
+        overview.querySelector("[data-room-static-stage]")?.getClientRects().length > 0 &&
+        Boolean(overview.querySelector("[data-room-object-link]"));
+    };
+    let lastUsableFrame = -1;
+    let usableFrames = 0;
+    const frame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => frame((time) => {
+      if (!window.__roomProbePaints.length && time !== lastUsableFrame && usableOverview()) {
+        lastUsableFrame = time;
+        usableFrames += 1;
+      }
+      callback(time);
+    });
     const NativeWorker = window.Worker;
     window.Worker = class extends NativeWorker {
       constructor(url, options) {
         super(url, options);
         if (String(url).includes("room-capability.worker")) {
-          window.__roomProbePaints.push(performance.getEntriesByName("first-contentful-paint").length);
+          window.__roomProbePaints.push({
+            firstPaint: performance.getEntriesByName("first-contentful-paint").length > 0,
+            usableFrames,
+            overviewUsable: usableOverview(),
+          });
         }
       }
     };
@@ -315,12 +366,17 @@ async function findAllInteractiveRoomPoints(page) {
   if (!bounds) throw new Error("The interactive room has no visible stage.");
 
   const points = new Map();
+  const projected = await projectedRoomPoints(page);
   await primeRoomPointerSearch(page, bounds);
   const deadline = Date.now() + ROOM_POINTER_SEARCH_DEADLINE_MS;
 
   for (const { id } of objects) {
     if (points.has(id)) continue;
-    for (const point of likelyRoomPoints(bounds, id)) {
+    const hint = projected.get(id);
+    for (const point of [
+      ...ROOM_ANCHOR_OFFSETS.map(([x, y]) => ({ x: hint.x + x * bounds.width, y: hint.y + y * bounds.height })),
+      ...likelyRoomPoints(bounds, id),
+    ]) {
       if (Date.now() >= deadline) break;
       // Anchors are search hints, not expected raycast results. Keep every
       // stable real hit: a different projection can put the treadmill near
@@ -344,36 +400,48 @@ async function findAllInteractiveRoomPoints(page) {
   return points;
 }
 
-const POCKET_HIT_TARGET_GEOMETRY = Object.fromEntries(
+const ROOM_HIT_TARGET_GEOMETRY = Object.fromEntries(
   Object.entries(ROOM_SCENE_OBJECTS).map(([id, object]) => [id, object.layout]),
 );
 
-async function projectedPocketRoomPoints(page) {
-  const stage = page.locator("[data-room-poster-stage]");
-  const bounds = await stage.boundingBox();
-  if (!bounds) throw new Error("The Pocket Room has no visible stage.");
+function rigAmpCenter() {
+  const mesh = buildRigRoomMesh();
+  const amp = mesh.objects.find(({ id }) => id === "orange");
+  if (!amp) throw new Error("The amp is missing from the rig silhouette.");
+  const positions = mesh.positions.slice(amp.firstVertex * 3, (amp.firstVertex + amp.vertexCount) * 3);
+  return new Box3().setFromBufferAttribute(new Float32BufferAttribute(positions, 3)).getCenter(new Vector3());
+}
 
-  const camera = new PerspectiveCamera(
-    ROOM_CAMERA_FRAMING.pocket.fov,
-    bounds.width / bounds.height,
-    0.1,
-    60,
-  );
-  camera.position.fromArray(ROOM_CAMERA_FRAMING.pocket.position);
-  camera.lookAt(...ROOM_CAMERA_FRAMING.pocket.target);
+async function projectedRoomPoints(page) {
+  const stage = page.locator("[data-room-poster-stage]");
+  const bounds = await stage.locator("canvas").boundingBox();
+  if (!bounds) throw new Error("The Room has no visible canvas.");
+  const projection = await stage.getAttribute("data-projection");
+  const pocket = projection === "pocket-perspective";
+  const roomView = page.locator("[data-room-runtime]");
+  const zoom = Number(await roomView.getAttribute("data-room-zoom"));
+  const turn = Number(await roomView.getAttribute("data-room-turn"));
+  const tilt = Number(await roomView.getAttribute("data-room-tilt"));
+  const fit = fitRoomCamera(projection, bounds.width, bounds.height);
+  const camera = new PerspectiveCamera(fit.fov, bounds.width / bounds.height, 0.1, 110);
+  camera.position.copy(roomCameraPosition(fit, zoom));
+  camera.lookAt(fit.target);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 
   const points = new Map();
-  expect(Object.keys(POCKET_HIT_TARGET_GEOMETRY).sort()).toEqual(
+  expect(Object.keys(ROOM_HIT_TARGET_GEOMETRY).sort()).toEqual(
     objects.map(({ id }) => id).sort(),
   );
   for (const object of objects) {
-    const geometry = POCKET_HIT_TARGET_GEOMETRY[object.id];
+    const geometry = ROOM_HIT_TARGET_GEOMETRY[object.id];
     const overview = new Object3D();
+    overview.position.fromArray(ROOM_OVERVIEW_TRANSFORM.position);
+    overview.scale.setScalar(ROOM_OVERVIEW_TRANSFORM.scale);
+    overview.rotation.set(tilt * Math.PI / 180, (turn + ROOM_OVERVIEW_TRANSFORM.yawDeg) * Math.PI / 180, 0);
     const room = new Object3D();
-    room.position.set(0, -0.8, 0);
-    room.scale.setScalar(0.92);
+    room.position.set(0, pocket ? -0.8 : -0.55, 0);
+    room.scale.setScalar(pocket ? 0.92 : 1);
     overview.add(room);
     const objectRoot = new Object3D();
     objectRoot.position.fromArray(geometry.position);
@@ -382,11 +450,20 @@ async function projectedPocketRoomPoints(page) {
     room.add(objectRoot);
     const hit = new Object3D();
     hit.position.fromArray(geometry.hit);
+    // Aim at a physical piece of rig hardware, not at its empty layout center.
+    if (object.id === "rig") hit.position.copy(rigAmpCenter());
     objectRoot.add(hit);
     overview.updateMatrixWorld(true);
 
     const projected = new Vector3();
-    hit.getWorldPosition(projected).project(camera);
+    hit.getWorldPosition(projected);
+    if (projection === "fisheye") {
+      projected.applyMatrix4(camera.matrixWorldInverse);
+      const lateral = Math.hypot(projected.x, projected.y);
+      const radius = Math.hypot(bounds.width, bounds.height) * (0.5 + ROOM_FISHEYE_LENS / 2);
+      const scale = lateral > 0 ? radius * Math.sin(Math.atan2(lateral, -projected.z) / 2) / lateral : 0;
+      projected.set(2 * projected.x * scale / bounds.width, 2 * projected.y * scale / bounds.height, 0);
+    } else projected.project(camera);
     points.set(object.id, {
       id: object.id,
       x: Math.min(
@@ -492,16 +569,108 @@ async function touchSwipeAcrossRenderedFrames(client, page, point, deltaX) {
 }
 
 async function selectPocketView(room, view) {
-  await room.getByRole("button", { name: "Reset view" }).click();
-  await expect(room.getByText("View 2 of 3", { exact: true })).toBeVisible();
-  if (view === 1) {
-    await room.getByRole("button", { name: "Previous view" }).click();
-  } else if (view === 3) {
-    await room.getByRole("button", { name: "Next view" }).click();
+  await room.getByRole("button", { name: "Fit", exact: true }).click();
+  await expect(room).toHaveAttribute("data-room-turn", "0");
+  if (view !== 2) {
+    const panel = await openView(room);
+    await panel.getByRole("button", { name: view === 1 ? "Turn left" : "Turn right" }).click();
+    await panel.getByRole("button", { name: "Close", exact: true }).click();
   }
-  await expect(room.getByText(`View ${view} of 3`, { exact: true })).toBeVisible();
+  await expect(room).toHaveAttribute("data-room-turn", String((view - 2) * 12));
   await new Promise((resolve) => setTimeout(resolve, 360));
 }
+
+for (const [width, projection] of [[944, "pocket-perspective"], [1440, "fisheye"], [1440, "wide-perspective"]]) {
+  test(`camera zoom keeps real hit targets aligned in ${projection}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    if (projection === "wide-perspective") {
+      await page.addInitScript(() => sessionStorage.setItem("anish-room-fisheye-downgrade-v2", "1"));
+    }
+    await page.goto("/play?fixture=ready");
+    const room = await expectRoomReady(page);
+    const stage = room.locator("[data-room-poster-stage]");
+    const camera = room.getByRole("group", { name: "3D room camera" });
+    const plus = room.getByRole("button", { name: "Zoom in", exact: true });
+    const minus = room.getByRole("button", { name: "Zoom out", exact: true });
+    await expect(stage).toHaveAttribute("data-projection", projection);
+    await expect(minus).toBeDisabled();
+    for (const zoom of ["1.20", "1.40", "1.60"]) {
+      await plus.click();
+      await expect(room).toHaveAttribute("data-room-zoom", zoom);
+    }
+    await expect(plus).toBeDisabled();
+    await camera.press("-");
+    await expect(room).toHaveAttribute("data-room-zoom", "1.40");
+    await camera.press("ArrowRight");
+    const turn = width === 944 ? "12" : "4";
+    await expect(room).toHaveAttribute("data-room-turn", turn);
+    await camera.press("ArrowUp");
+    await expect(room).toHaveAttribute("data-room-tilt", "-4");
+    const bounds = await stage.boundingBox();
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    await page.mouse.wheel(0, 100);
+    await expect(room).toHaveAttribute("data-room-zoom", "1.40");
+
+    const { x, y } = await resolveProjectedPocketRoomPoint(
+      page, stage, "watch", (await projectedRoomPoints(page)).get("watch"),
+    );
+    await page.mouse.click(x, y);
+    await expect(page).toHaveURL(/\/play\/watch\?fixture=ready$/);
+    await page.goBack({ waitUntil: "commit" });
+    await expectRoomReady(page);
+    await expectObjectReturn(room, "watch");
+    await expect(room).toHaveAttribute("data-room-zoom", "1.40");
+    await expect(room).toHaveAttribute("data-room-turn", turn);
+    await expect(room).toHaveAttribute("data-room-tilt", "-4");
+    await room.getByRole("button", { name: "Fit", exact: true }).click();
+    await expect(room).toHaveAttribute("data-room-zoom", "1.00");
+    await expect(room).toHaveAttribute("data-room-turn", "0");
+    await expect(room).toHaveAttribute("data-room-tilt", "0");
+    await expect(stage).toHaveAttribute("data-projection", projection);
+  });
+}
+
+test("a Pocket pinch zooms the scene and cannot activate either prop", async ({ browser, browserName }) => {
+  test.skip(browserName !== "chromium", "Multi-touch uses a Chromium CDP touch session.");
+  const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto("/play?fixture=ready");
+    const room = await expectRoomReady(page);
+    const stage = room.locator("[data-room-poster-stage]");
+    const point = await resolveProjectedPocketRoomPoint(
+      page, stage, "watch", (await projectedRoomPoints(page)).get("watch"),
+    );
+    const client = await context.newCDPSession(page);
+    await dispatchTouch(client, "touchStart", [{ ...point, id: 1 }]);
+    await dispatchTouch(client, "touchStart", [point, { id: 2, x: point.x + 40, y: point.y }]);
+    await dispatchTouch(client, "touchMove", [point, { id: 2, x: point.x + 64, y: point.y }]);
+    await expect(room).toHaveAttribute("data-room-zoom", "1.60");
+    await dispatchTouch(client, "touchEnd");
+    await expectPlayOverview(page);
+    await room.getByRole("button", { name: "Fit", exact: true }).click();
+    await expect(room).toHaveAttribute("data-room-zoom", "1.00");
+    await touchSwipe(client, point, 40);
+    await expect(room).toHaveAttribute("data-room-turn", "12");
+    await expectPlayOverview(page);
+    await room.getByRole("button", { name: "Fit", exact: true }).click();
+    await room.getByRole("button", { name: "Zoom in" }).click();
+    const zoomedPoint = await resolveProjectedPocketRoomPoint(
+      page, stage, "watch", (await projectedRoomPoints(page)).get("watch"),
+    );
+    await dispatchTouch(client, "touchStart", [zoomedPoint]);
+    await page.setViewportSize({ width: 394, height: 844 });
+    await dispatchTouch(client, "touchEnd");
+    await expectPlayOverview(page);
+    const afterResize = await resolveProjectedPocketRoomPoint(
+      page, stage, "watch", (await projectedRoomPoints(page)).get("watch"),
+    );
+    await touchTap(client, afterResize);
+    await expect(page).toHaveURL(/\/play\/watch\?fixture=ready$/);
+  } finally {
+    await context.close();
+  }
+});
 
 async function activeElementReport(page) {
   return page.evaluate(() => {
@@ -522,6 +691,205 @@ async function activeElementReport(page) {
     };
   });
 }
+
+const roomRuntimeChunk = "**/_next/static/chunks/RoomRuntime-*.js";
+const roomProbeChunk = "**/room-capability.worker-*.js";
+const roomStageChunk = "**/_next/static/chunks/RoomStage-*.js";
+const isRuntimeResponse = response => /\/_next\/static\/chunks\/RoomRuntime-[^/]+\.js$/u.test(new URL(response.url()).pathname);
+
+test.describe("Play startup and illustrated chooser", () => {
+  test("the illustrated chooser has matching cards and native object links", async ({ page, browser }) => {
+    const overview = page.locator("[data-room-overview]");
+    const cards = overview.locator("a[data-room-object-link]");
+    const runtimeScripts = runtimeChunkRequests(page);
+    await page.goto("/play?view=directory&fixture=ready");
+    await expect(cards).toHaveCount(8);
+    await expect(cards.locator('svg[aria-hidden="true"][focusable="false"]')).toHaveCount(8);
+    const paths = await cards.evaluateAll(links => links.map(link => link.getAttribute("href")));
+    expect(paths).toEqual(objects.map(({ id }) => `/play/${id}?fixture=ready`));
+    for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+      const boxes = await cards.evaluateAll(links => links.map(link => {
+        const { left, width, height } = link.getBoundingClientRect();
+        return { left, width, height, fits: link.scrollWidth <= link.clientWidth + 1 };
+      }));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px document`).toBeLessThanOrEqual(width + 1);
+      expect(new Set(boxes.map(box => Math.round(box.left))).size).toBe(width > 360 && width <= 900 ? 2 : 1);
+      expect(boxes.every(box => box.fits && box.height >= 44 && Math.abs(box.width - boxes[0].width) < 1)).toBe(true);
+      expect(Math.max(...boxes.map(box => box.height))).toBeLessThanOrEqual(Math.min(...boxes.map(box => box.height)) + 24);
+    }
+    const rigLink = cards.last();
+    await rigLink.focus();
+    await expect(rigLink).toBeFocused();
+    await page.emulateMedia({ forcedColors: "active" });
+    const axe = await new AxeBuilder({ page }).include("[data-room-overview]").analyze();
+    expect(axe.violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)])).toEqual([]);
+    expect(runtimeScripts).toEqual([]);
+
+    const native = await browser.newContext({ javaScriptEnabled: false, hasTouch: true, viewport: { width: 390, height: 844 } });
+    try {
+      const phone = await native.newPage();
+      await phone.goto("/play?fixture=ready");
+      await expect(phone.locator("[data-room-entry-status]")).toHaveText("Every object opens without 3D.");
+      await expect(phone.locator("[data-room-overview] svg[aria-hidden=true]")).toHaveCount(8);
+      await phone.locator('[data-room-overview] [data-room-object-link="rig"]').tap();
+      await expect(phone).toHaveURL(/\/play\/rig\?fixture=ready$/u);
+      await expect(phone.getByRole("heading", { name: "Guitar rig", level: 1 })).toBeVisible();
+      await expect(phone.locator("canvas")).toHaveCount(0);
+    } finally { await native.close(); }
+  });
+
+  test("foreground entry opens even if Paint Timing never reports", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(() => {
+      window.__showRoomTab = false;
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => window.__showRoomTab ? "visible" : "hidden" });
+      const getEntries = performance.getEntriesByName.bind(performance);
+      performance.getEntriesByName = (name, type) => name === "first-contentful-paint" ? [] : getEntries(name, type);
+      if (typeof PerformanceObserver !== "undefined") {
+        const observe = PerformanceObserver.prototype.observe;
+        PerformanceObserver.prototype.observe = function (options) {
+          if (options.type !== "paint") return observe.call(this, options);
+        };
+      }
+    });
+    const runtimeScripts = runtimeChunkRequests(page);
+    const providerRequests = [];
+    let probes = 0;
+    page.on("request", request => {
+      const path = new URL(request.url()).pathname;
+      if (/\/api\/(?:connectors|connector-artwork|travel|simulation)/u.test(path)) providerRequests.push(path);
+      if (path.includes("room-capability.worker-")) probes += 1;
+    });
+    await page.goto("/play", { waitUntil: "networkidle" });
+    await expect(page.locator("[data-room-entry-status]")).toHaveText("Every object opens without 3D.");
+    await expect(page.locator("[data-room-measurement-fallback]")).toHaveCount(0);
+    expect(runtimeScripts).toEqual([]);
+    expect(probes).toBe(0);
+    await page.evaluate(() => { window.__showRoomTab = true; document.dispatchEvent(new Event("visibilitychange")); });
+    await expectRoomReady(page, { context: "bringing the Play tab to the foreground without a paint event" });
+    expect(probes).toBe(1);
+    expect(providerRequests).toEqual([]);
+  });
+
+  for (const [label, pattern, reason, failRequest] of [
+    ["graphics worker", roomProbeChunk, "room-probe-failed", route => route.abort("failed")],
+    ["renderer download", roomRuntimeChunk, "room-runtime-chunk-failed", route => route.abort("failed")],
+    ["scene module download", roomStageChunk, "room-runtime-failed", route => route.fulfill({
+      status: 503, headers: { "cache-control": "no-store" }, body: "Temporary test failure",
+    })],
+  ]) {
+    test(`a failed ${label} can be retried from a fresh document`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      let requests = 0;
+      await page.route(pattern, route => { requests += 1; return failRequest(route); });
+      await page.goto("/play?fixture=ready");
+      const overview = page.locator("[data-room-overview]");
+      await expect(overview.locator(`[data-room-startup-failure="${reason}"]`)).toHaveText("3D room didn’t open. Choose an object or retry.");
+      await expect(overview).not.toHaveAttribute("inert", "");
+      await expect(overview.locator("[data-room-object-link]")).toHaveCount(8);
+      expect(requests).toBe(1);
+      const timeOrigin = await page.evaluate(() => performance.timeOrigin);
+      const retry = overview.getByRole("link", { name: "Retry 3D room", exact: true });
+      await expect(retry).toHaveAttribute("href", "/play?fixture=ready");
+      await page.unroute(pattern);
+      let repaired;
+      if (reason !== "room-probe-failed") {
+        const chunkPrefix = pattern.split("/").at(-1).replace("*.js", "");
+        repaired = page.waitForResponse(response =>
+          response.ok() && response.request().resourceType() === "fetch" &&
+          new URL(response.url()).pathname.split("/").at(-1).startsWith(chunkPrefix),
+        );
+      }
+      await retry.click();
+      if (repaired) await repaired;
+      await expectRoomReady(page, { context: `retrying the ${label}` });
+      expect(await page.evaluate(() => performance.timeOrigin)).toBeGreaterThan(timeOrigin);
+      await expect(page).toHaveURL(/\/play\?fixture=ready$/u);
+    });
+  }
+
+  test("selecting an object cancels a pending retry instead of opening Play late", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    let release, refillFinished;
+    const gate = new Promise(resolve => { release = resolve; });
+    const finished = new Promise(resolve => { refillFinished = resolve; });
+    await page.route(roomRuntimeChunk, async route => {
+      if (route.request().resourceType() !== "fetch") return route.abort("failed");
+      await gate;
+      try { await route.continue(); }
+      catch { /* An interrupted navigation can cancel the refill. */ }
+      finally { refillFinished(); }
+    });
+    try {
+      await page.goto("/play?fixture=ready");
+      const overview = page.locator("[data-room-overview]");
+      const retry = overview.getByRole("link", { name: "Retry 3D room" });
+      await expect(retry).toBeVisible();
+      const refilling = page.waitForRequest(request =>
+        request.resourceType() === "fetch" && request.url().includes("/RoomRuntime-"),
+      );
+      await retry.click();
+      await refilling;
+      await overview.locator('[data-room-object-link="rig"]').click();
+      release();
+      await finished;
+      await page.waitForLoadState("networkidle");
+      await expect(page).toHaveURL(/\/play\/rig\?fixture=ready$/u);
+      await expect(page.getByRole("heading", { name: "Guitar rig", level: 1 })).toBeVisible();
+    } finally { release(); }
+  });
+
+  test("a stalled download times out without hiding the chooser or reopening late", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route(roomRuntimeChunk, async route => { await gate; await route.continue(); });
+    try {
+      await page.goto("/play", { waitUntil: "domcontentloaded" });
+      const overview = page.locator("[data-room-overview]");
+      await expect(overview.locator("[data-room-entry-status]")).toHaveText("Opening the room");
+      const read = overview.locator('[data-room-object-link="read"]');
+      await read.focus();
+      await expect(overview.locator('[data-room-startup-failure="room-startup-timeout"]')).toBeVisible({ timeout: ROOM_STARTUP_BUDGET_MS + 2_000 });
+      await expect(read).toBeFocused();
+      const loaded = page.waitForResponse(isRuntimeResponse);
+      release();
+      await loaded;
+      await expect(page.locator("[data-room-runtime]")).toHaveCount(0);
+      await expect(overview).not.toHaveAttribute("inert", "");
+    } finally { release(); }
+  });
+
+  test("a directory choice wins while startup and the object's navigation are pending", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    let releaseRuntime, releaseRoute, runtimeRequested, routeRequested;
+    const runtimeGate = new Promise(resolve => { releaseRuntime = resolve; });
+    const routeGate = new Promise(resolve => { releaseRoute = resolve; });
+    const booting = new Promise(resolve => { runtimeRequested = resolve; });
+    const navigating = new Promise(resolve => { routeRequested = resolve; });
+    await page.route(roomRuntimeChunk, async route => { runtimeRequested(); await runtimeGate; await route.continue(); });
+    await page.route(url => url.pathname === "/play/rig", async route => { routeRequested(); await routeGate; await route.continue(); });
+    try {
+      await page.goto("/play", { waitUntil: "domcontentloaded" });
+      await booting;
+      const overview = page.locator("[data-room-overview]");
+      const click = overview.locator('[data-room-object-link="rig"]').click();
+      await navigating;
+      await expect(overview.locator("[data-room-entry-status]")).not.toHaveText("Opening the room");
+      const loaded = page.waitForResponse(isRuntimeResponse);
+      releaseRuntime();
+      await loaded;
+      await expect(page.locator("[data-room-runtime]")).toHaveCount(0);
+      await expect(overview).not.toHaveAttribute("inert", "");
+      releaseRoute();
+      await click;
+      await expect(page.getByRole("heading", { name: "Guitar rig", level: 1 })).toBeVisible();
+      await expect(page.locator("[data-room-runtime]")).toHaveCount(0);
+    } finally { releaseRuntime(); releaseRoute(); }
+  });
+});
 
 test.describe("My Room 2001 browser quality", () => {
   for (const width of [390, 1440]) {
@@ -669,7 +1037,7 @@ test.describe("My Room 2001 browser quality", () => {
     const room = await expectRoomReady(page, {
       context: "selecting the long-title preview object",
     });
-    await room.locator('[data-room-object-control="read"]').click();
+    await objectControl(await openObjects(room), "read").click();
     await expect(page).toHaveURL(/\/play\/read\?fixture=long-title$/);
     await page.getByRole("searchbox", { name: "Find a title" }).fill("記憶");
     await page.getByRole("button", { name: "Search" }).click();
@@ -713,9 +1081,9 @@ test.describe("My Room 2001 browser quality", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/play?fixture=ready", { waitUntil: "networkidle" });
     await openRoomIfNeeded(page);
-    await expectRoomReady(page);
+    const room = await expectRoomReady(page);
 
-    const watch = page.locator('[data-room-object-control="watch"]');
+    const watch = objectControl(await openObjects(room), "watch");
     await expect(watch).toBeVisible();
     await watch.click();
     await expect(page).toHaveURL(/\/play\/watch\?fixture=ready$/);
@@ -740,14 +1108,16 @@ test.describe("My Room 2001 browser quality", () => {
       const page = await context.newPage();
       await page.goto("/play", { waitUntil: "networkidle" });
       await openRoomIfNeeded(page);
-      await expectRoomReady(page, {
+      const room = await expectRoomReady(page, {
         context: `checking the ${viewport.label} audio placement`,
         expectedTier: viewport.width === 390 ? "pocket" : undefined,
       });
 
-      const placement = page.locator(
+      const placement = room.locator(
         '[data-experience-audio-control][data-experience-audio-placement="embedded"]',
       );
+      await expect(page.getByRole("button", { name: "Sound on" })).toHaveCount(0);
+      const view = await openView(room);
       await expect(placement).toHaveCount(1);
       const intersections = await page.evaluate(() => {
         const audio = document
@@ -756,7 +1126,7 @@ test.describe("My Room 2001 browser quality", () => {
         if (!audio) return ["missing audio control"];
         return [
           ...document.querySelectorAll(
-            "[data-room-view-controls] button, [data-room-object-control]",
+            "[data-room-panel] button:not([data-experience-audio-control] button)",
           ),
         ]
           .filter((element) => {
@@ -776,7 +1146,7 @@ test.describe("My Room 2001 browser quality", () => {
       });
       expect(intersections).toEqual([]);
       await expect(
-        page.getByRole("button", { name: "Sound on" }),
+        view.getByRole("button", { name: "Sound on" }),
       ).toBeVisible();
       await context.close();
     });
@@ -786,15 +1156,14 @@ test.describe("My Room 2001 browser quality", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/play");
     const room = await expectRoomReady(page);
-    const leave = room.getByRole("button", { name: "Objects list" });
-    await expect(leave).toBeFocused();
+    await expect(entryControl(room)).toBeFocused();
     await expect(page.locator("body > header")).not.toHaveAttribute("inert", "");
     await expect(page.locator(".skip-link")).toHaveAttribute("href", "#room-main");
     await expect(room.locator("canvas")).toHaveAttribute("aria-hidden", "true");
     await expect(room.locator("canvas")).toHaveAttribute("tabindex", "-1");
     const axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations.filter(({ impact }) => ["serious", "critical"].includes(impact))).toEqual([]);
-    await leave.click();
+    await chooseStaticList(room);
     await expect(page).toHaveURL(/view=directory/);
     await expect(room).toHaveCount(0);
     await expect(page.locator('[data-room-object-link="watch"]')).toBeFocused();
@@ -818,8 +1187,10 @@ test.describe("My Room 2001 browser quality", () => {
     await openRoomIfNeeded(page);
     const stage = page.locator('[data-projection]');
     expect(await stage.getAttribute("data-projection"), await stage.getAttribute("data-projection-reason")).toBe("fisheye");
-    await expectRoomReady(page);
-    await page.getByRole("button", { name: "Turn right" }).click();
+    const room = await expectRoomReady(page);
+    const view = await openView(room);
+    await view.getByRole("button", { name: "Turn right" }).click();
+    await view.getByRole("button", { name: "Close", exact: true }).click();
     await page.waitForTimeout(150);
 
     const metrics = await page.evaluate(() => window.__roomDrawMetrics);
@@ -836,9 +1207,10 @@ test.describe("My Room 2001 browser quality", () => {
 
     // The decorative familiar follows actual keyboard focus. Interrupt its
     // rightward reaction, then verify the whole room returns to demand-idle.
-    await page.locator('[data-room-object-control="play"]').focus();
+    const panel = await openObjects(room);
+    await objectControl(panel, "play").focus();
     await page.waitForTimeout(100);
-    await page.locator('[data-room-object-control="read"]').focus();
+    await objectControl(panel, "read").focus();
     await page.evaluate(() => {
       window.__roomIdleProbe = {
         changedAt: performance.now(),
@@ -910,23 +1282,25 @@ test.describe("My Room 2001 browser quality", () => {
     await expect(page.locator('[data-projection="fisheye"]')).toBeVisible();
     await expectRoomReady(page);
 
-    await room.getByRole("button", { name: "Turn right" }).click();
-    await room.getByRole("button", { name: "Turn left" }).click();
+    const view = await openView(room);
+    await view.getByRole("button", { name: "Turn right" }).click();
+    await view.getByRole("button", { name: "Turn left" }).click();
     await page.evaluate(() => {
       window.__roomForceSlowFrame = true;
     });
-    await room.getByRole("button", { name: "Turn right" }).click();
-    await room.getByRole("button", { name: "Turn left" }).click();
+    await view.getByRole("button", { name: "Turn right" }).click();
+    await view.getByRole("button", { name: "Turn left" }).click();
     await expect(page.locator('[data-projection="wide-perspective"]')).toBeVisible();
 
-    await room.getByRole("button", { name: "Objects list" }).click();
+    await view.getByRole("button", { name: "Close", exact: true }).click();
+    await chooseStaticList(room);
     await page.reload({ waitUntil: "networkidle" });
     await openRoomIfNeeded(page);
     await expect(page.locator('[data-projection="wide-perspective"]')).toBeVisible();
     await expectRoomReady(page);
   });
 
-  test("WebGL context loss permanently restores the static semantic room", async ({
+  test("WebGL context loss restores the static semantic room until an explicit retry", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -954,6 +1328,12 @@ test.describe("My Room 2001 browser quality", () => {
       "interactive room is unavailable",
     );
     await expect(page.getByRole("link", { name: "Open 3D room" })).toHaveCount(0);
+    await page.setViewportSize({ width: 1430, height: 900 });
+    await expect(page.locator('[data-room-startup-failure="webgl-context-lost"]'))
+      .toHaveText("3D room stopped. Choose an object or retry.");
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await page.getByRole("link", { name: "Retry 3D room", exact: true }).click();
+    await expectRoomReady(page, { context: "retrying after context loss" });
   });
 
   test("twenty real drags never open an object and twenty real clicks open the hit object", async ({
@@ -976,7 +1356,7 @@ test.describe("My Room 2001 browser quality", () => {
       await page.mouse.move(point.x + 12, point.y + (index % 2 ? 2 : -2));
       await page.mouse.up();
       await expectPlayOverview(page);
-      await room.getByRole("button", { name: "Reset view" }).click();
+      await room.getByRole("button", { name: "Fit", exact: true }).click();
       await expect(room).toHaveAttribute("data-room-transition-phase", "idle");
     }
 
@@ -1009,9 +1389,7 @@ test.describe("My Room 2001 browser quality", () => {
       await expectPlayOverview(page, { timeout: 10_000 });
       await expect(room).toBeVisible();
       await expect(room).toHaveAttribute("data-room-transition-phase", "idle");
-      await expect(
-        page.locator(`[data-room-object-control="${point.id}"]`),
-      ).toBeFocused();
+      await expect(entryControl(room)).toBeFocused();
     }
   });
 
@@ -1048,7 +1426,7 @@ test.describe("My Room 2001 browser quality", () => {
     await page.waitForFunction(
       () =>
         (document.querySelector("[data-room-poster-stage]")?.getBoundingClientRect()
-          .width ?? Infinity) < 900,
+          .width ?? 0) > 1080 && innerWidth === 1200,
     );
     const resizedPoints = await findAllInteractiveRoomPoints(page);
     expect([...resizedPoints.keys()].sort()).toEqual(
@@ -1083,6 +1461,7 @@ test.describe("My Room 2001 browser quality", () => {
   });
 
   test("room-originated Back and Escape use browser history and restore exact focus", async ({
+    browserName,
     page,
   }) => {
     test.setTimeout(90_000);
@@ -1092,7 +1471,7 @@ test.describe("My Room 2001 browser quality", () => {
     let room = await expectRoomReady(page, {
       context: "opening the first room object",
     });
-    await room.locator('[data-room-object-control="watch"]').click();
+    await objectControl(await openObjects(room), "watch").click();
     await expect(page).toHaveURL(/\/play\/watch$/);
     await expect(page.locator("[data-room-screen-entry-focus]")).toBeFocused();
     await expect(page.locator("[data-room-announcer]")).toContainText(
@@ -1106,13 +1485,22 @@ test.describe("My Room 2001 browser quality", () => {
     await expect(room).toHaveAttribute("data-room-transition-phase", "idle");
     await expectRoomReady(page, { context: "using the returned room" });
     await expect(
-      room.locator('[data-room-object-control="watch"]'),
+      entryControl(room),
       JSON.stringify(await activeElementReport(page)),
     ).toBeFocused();
-    await room.locator('[data-room-object-control="watch"]').press("Tab");
-    await expect(room.locator('[data-room-object-control="read"]')).toBeFocused();
+    // On macOS WebKit's default settings, Option-Tab includes native buttons.
+    const nextControlKey = browserName === "webkit" && process.platform === "darwin"
+      ? "Alt+Tab"
+      : "Tab";
+    const panel = await openObjects(room);
+    await expect(objectControl(panel, "watch")).toBeFocused();
+    await objectControl(panel, "watch").press(nextControlKey);
+    await expect(objectControl(panel, "read")).toBeFocused();
     await page.waitForTimeout(300);
-    await expect(room.locator('[data-room-object-control="read"]')).toBeFocused();
+    await expect(objectControl(panel, "read")).toBeFocused();
+    await objectControl(panel, "read").press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expectPlayOverview(page);
 
     await page.goForward({ waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/play\/watch$/);
@@ -1122,10 +1510,10 @@ test.describe("My Room 2001 browser quality", () => {
     await expect(room).toBeVisible();
     await expect(room).toHaveAttribute("data-room-transition-phase", "idle");
     await expectRoomReady(page, { context: "using browser history in the room" });
-    await expect(room.locator('[data-room-object-control="watch"]')).toBeFocused();
+    await expectObjectReturn(room, "watch");
 
     for (const object of objects.filter(({ id }) => id !== "watch")) {
-      await room.locator(`[data-room-object-control="${object.id}"]`).click();
+      await objectControl(await openObjects(room), object.id).click();
       await expect(page).toHaveURL(new RegExp(`/play/${object.id}$`), {
         timeout: 10_000,
       });
@@ -1138,9 +1526,7 @@ test.describe("My Room 2001 browser quality", () => {
       await expectRoomReady(page, {
         context: `returning from the ${object.id} object`,
       });
-      await expect(
-        room.locator(`[data-room-object-control="${object.id}"]`),
-      ).toBeFocused();
+      await expectObjectReturn(room, object.id);
     }
   });
 
@@ -1153,7 +1539,7 @@ test.describe("My Room 2001 browser quality", () => {
     let room = await expectRoomReady(page, {
       context: "starting the slow-return scenario",
     });
-    await room.locator('[data-room-object-control="collect"]').click();
+    await objectControl(await openObjects(room), "collect").click();
     await expect(page).toHaveURL(/\/play\/collect\?fixture=ready$/);
 
     // History restoration may reuse a client-cached page without a request.
@@ -1187,10 +1573,8 @@ test.describe("My Room 2001 browser quality", () => {
     }
 
     await expect(page).toHaveURL(/\/play\?fixture=ready$/, { timeout: 10_000 });
-    await expectRoomReady(page, { context: "completing the slow room return" });
-    await expect(
-      page.locator('[data-room-object-control="collect"]'),
-    ).toBeFocused();
+    room = await expectRoomReady(page, { context: "completing the slow room return" });
+    await expectObjectReturn(room, "collect");
   });
 
   test("direct object return pushes the room route and restores each semantic link", async ({
@@ -1206,8 +1590,8 @@ test.describe("My Room 2001 browser quality", () => {
       );
       await page.keyboard.press("Escape");
       await expectPlayOverview(page, { timeout: 10_000 });
-      await expectRoomReady(page);
-      await expect(page.locator(`[data-room-object-control="${object.id}"]`)).toBeFocused();
+      const returned = await expectRoomReady(page);
+      await expectObjectReturn(returned, object.id);
 
       if (object.id === "watch") {
         await openRoomIfNeeded(page);
@@ -1216,7 +1600,7 @@ test.describe("My Room 2001 browser quality", () => {
         });
         await expect(room).toBeVisible();
         await expect(room).toHaveAttribute("data-room-transition-phase", "idle");
-        await room.getByRole("button", { name: "Objects list" }).click();
+        await chooseStaticList(room);
         await expect(room).toHaveCount(0);
       }
 
@@ -1266,11 +1650,9 @@ test.describe("My Room 2001 browser quality", () => {
     });
 
     try {
-      await room.locator('[data-room-object-control="watch"]').click();
+      await objectControl(await openObjects(room), "watch").click();
       await watchRequestStarted;
-      await room
-        .locator('[data-room-object-control="play"]')
-        .dispatchEvent("click");
+      await objectControl(await openObjects(room), "play").click();
     } finally {
       releaseWatchRequest();
     }
@@ -1283,9 +1665,7 @@ test.describe("My Room 2001 browser quality", () => {
     await expectRoomReady(page, {
       context: "returning after a superseded object selection",
     });
-    await expect(
-      page.locator('[data-room-object-control="play"]'),
-    ).toBeFocused();
+    await expectObjectReturn(room, "play");
   });
 
   for (const capability of [
@@ -1399,12 +1779,19 @@ test.describe("My Room 2001 browser quality", () => {
       await nextAnimationFrame(page);
       await nextAnimationFrame(page);
       expect(await page.evaluate(() => window.__roomDrawMetrics.total), "Ready Pocket Room must idle without drawing").toBe(startupDraws);
-      expect(await page.evaluate(() => window.__roomProbePaints), "Driver initialization must follow the usable poster paint").toEqual([1]);
+      const startupProbes = await page.evaluate(() => window.__roomProbePaints);
+      expect(startupProbes, "Entry and renderer share one graphics probe").toHaveLength(1);
+      const [probe] = startupProbes;
+      expect(probe.overviewUsable).toBe(true);
+      expect(probe.firstPaint || probe.usableFrames >= 2,
+        "Driver initialization must follow Paint Timing or two usable foreground frames").toBe(true);
       await expectTransformIndependentBuffer(page);
       await expect(page.locator('[data-projection="pocket-perspective"]')).toBeVisible();
-      await expect(room.getByRole("button", { name: "Previous view" })).toBeVisible();
-      await expect(room.getByRole("button", { name: "Next view" })).toBeVisible();
-      await expect(room.locator('[data-room-object-control="watch"]')).toBeVisible();
+      const view = await openView(room);
+      await expect(view.getByRole("button", { name: "Turn left" })).toBeVisible();
+      await expect(view.getByRole("button", { name: "Turn right" })).toBeVisible();
+      await view.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(objectControl(await openObjects(room), "watch")).toBeVisible();
       expect(runtimeScripts.length).toBeGreaterThan(0);
       expect(
         runtimeScripts.some((url) => /\/RoomStage-[^/]+\.js$/.test(new URL(url).pathname)),
@@ -1446,7 +1833,7 @@ test.describe("My Room 2001 browser quality", () => {
 
     const client = await context.newCDPSession(page);
     await selectPocketView(room, 2);
-    const objectTouchTargets = await projectedPocketRoomPoints(page);
+    const objectTouchTargets = await projectedRoomPoints(page);
     const stage = page.locator("[data-room-poster-stage]");
     for (const object of objects) {
       const point = objectTouchTargets.get(object.id);
@@ -1535,9 +1922,7 @@ test.describe("My Room 2001 browser quality", () => {
 
     for (const object of objects) {
       for (let index = 0; index < 20; index += 1) {
-        const control = room.locator(
-          `[data-room-object-control="${object.id}"]`,
-        );
+        const control = objectControl(await openObjects(room), object.id);
         await control.tap();
         await expect(page).toHaveURL(new RegExp(`/play/${object.id}$`), {
           timeout: 10_000,
@@ -1546,9 +1931,7 @@ test.describe("My Room 2001 browser quality", () => {
         await expectPlayOverview(page, { timeout: 10_000 });
         room = page.getByRole("main", { name: "Interactive room" });
         await expect(room).toHaveAttribute("data-room-transition-phase", "idle");
-        await expect(
-          room.locator(`[data-room-object-control="${object.id}"]`),
-        ).toBeFocused();
+        await expect(entryControl(room)).toBeFocused();
       }
     }
 
@@ -1560,8 +1943,8 @@ test.describe("My Room 2001 browser quality", () => {
       y: stageBounds.y + stageBounds.height / 2,
     };
     await touchSwipe(client, stagePoint, 48);
-    await expect(room.getByText(/View [13] of 3/)).toBeVisible();
-    await room.getByRole("button", { name: "Reset view" }).click();
+    await expect(room).toHaveAttribute("data-room-turn", /^-?12$/);
+    await room.getByRole("button", { name: "Fit", exact: true }).click();
 
     const directPoint = await findInteractiveRoomPoint(page);
     await touchTap(client, directPoint);
@@ -1669,9 +2052,11 @@ test.describe("My Room 2001 browser quality", () => {
     });
 
     await page.waitForTimeout(1_200);
-    await room.getByRole("button", { name: "Next view" }).click();
+    const view = await openView(room);
+    await view.getByRole("button", { name: "Turn right" }).click();
+    await view.getByRole("button", { name: "Close", exact: true }).click();
     await expect(room).toBeVisible();
-    await room.getByRole("button", { name: "Reset view" }).click();
+    await room.getByRole("button", { name: "Fit", exact: true }).click();
 
     const client = await context.newCDPSession(page);
     const stage = page.locator("[data-room-poster-stage]");
@@ -1712,7 +2097,7 @@ test("music-corner choices return to the room and restore its object focus", asy
   await page.goto("/play", { waitUntil: "networkidle" });
   await openRoomIfNeeded(page);
   const room = await expectRoomReady(page, { context: "opening the music corner" });
-  await room.locator('[data-room-object-control="rig"]').click();
+  await objectControl(await openObjects(room), "rig").click();
   await expect(page.locator('[data-room-screen][data-object="rig"]')).toBeVisible();
   await page.getByRole("navigation", { name: "Choose the guitar" }).getByRole("link", { name: "Fender / Duo-Sonic", exact: true }).click();
   await expect(page.locator("svg[data-guitar]")).toHaveAttribute("data-guitar", "duo");
@@ -1726,10 +2111,10 @@ test("music-corner choices return to the room and restore its object focus", asy
   await page.getByRole("link", { name: "Back to room", exact: true }).click();
   await expectPlayOverview(page);
   const returned = await expectRoomReady(page, { context: "returning from music-corner choices" });
-  await expect(returned.locator('[data-room-object-control="rig"]')).toBeFocused();
+  await expectObjectReturn(returned, "rig");
 });
 
-test("Pocket Room rig opens by touch and restores its dock focus on Back", async ({ browser }) => {
+test("Pocket Room rig opens by touch and restores the Objects control on Back", async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1,
   });
@@ -1737,11 +2122,12 @@ test("Pocket Room rig opens by touch and restores its dock focus on Back", async
     const page = await context.newPage();
     await page.goto("/play");
     const room = await expectRoomReady(page, { context: "Pocket Room rig touch" });
-    await room.locator('[data-room-object-control="rig"]').tap();
+    await entryControl(room).tap();
+    await objectControl(room.getByRole("dialog", { name: "Objects" }), "rig").tap();
     await expect(page.locator("[data-gear-rig]")).toBeVisible();
     await page.goBack({ waitUntil: "commit" });
     await expectPlayOverview(page);
     const returned = await expectRoomReady(page);
-    await expect(returned.locator('[data-room-object-control="rig"]')).toBeFocused();
+    await expectObjectReturn(returned, "rig");
   } finally { await context.close(); }
 });

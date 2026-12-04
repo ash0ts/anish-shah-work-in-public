@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
+import { BufferGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial, Ray, Vector3 } from "three";
 import { ROOM_OBJECT_CONTRACT, ROOM_OBJECT_IDS, roomObjectContract } from "../components/play/room-platform/room-object-contract.ts";
 import { routeObject } from "../components/play/room-platform/room-history.ts";
 import { ROOM_APPROACH_POSES } from "../components/play/room-3d/room-approach.ts";
 import { BAKED_ROOM_OBJECT_IDS, ROOM_SCENE_OBJECTS } from "../components/play/room-3d/room-scene-layout.ts";
 import { ROOM_RENDER_METRICS, ROOM_RENDER_BUDGET } from "../components/play/room-3d/room-render-metrics.ts";
 import { buildRigRoomMesh } from "../components/play/room-3d/rig-room-model.ts";
+import { resolveRoomRayHit } from "../components/play/room-3d/room-hit-resolution.ts";
 import { RIG_OBJECT_CONTRACT, rigObject } from "../lib/rig-object-contract.ts";
 import { rigObjectHref, selectRigScene } from "../lib/rig-scene.ts";
 import { selectRigView } from "../lib/gear-model.ts";
@@ -65,7 +67,7 @@ test("object actions preserve valid selections and resolve only to known local d
   }
 });
 
-test("the code-authored rig contains every device inside its hit proxy and stays within combined room budgets", () => {
+test("the code-authored rig contains every device inside its layout bounds and stays within combined room budgets", () => {
   const mesh=buildRigRoomMesh();
   assert.deepEqual(mesh,buildRigRoomMesh(),"deterministic geometry");
   assert.deepEqual(mesh.objects.map(o=>o.id),RIG_OBJECT_CONTRACT.map(o=>o.id));
@@ -81,10 +83,26 @@ test("the code-authored rig contains every device inside its hit proxy and stays
   }
   assert.equal(mesh.objects.reduce((sum,o)=>sum+o.vertexCount,0),mesh.positions.length/3);
   for(const object of mesh.objects) assert.ok(object.vertexCount>0);
-  assert.equal(ROOM_RENDER_METRICS.hitProxyCount,8);
+  assert.equal(ROOM_RENDER_METRICS.hitTargetCount,8);
   assert.ok(ROOM_RENDER_METRICS.visibleDrawCallUpperBound<=ROOM_RENDER_BUDGET.visibleDrawCalls);
   assert.ok(ROOM_RENDER_METRICS.visibleTriangleUpperBound<=ROOM_RENDER_BUDGET.visibleTriangles);
   assert.ok(ROOM_RENDER_METRICS.materialSlots<=ROOM_RENDER_BUDGET.materialSlots);
+});
+
+test("pointer rays select real rig hardware and pass through the gaps", () => {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(buildRigRoomMesh().positions, 3));
+  const material = new MeshBasicMaterial();
+  const rig = new Mesh(geometry, material);
+  rig.userData.roomObjectId = "rig";
+  const front = (x, y) => new Ray(new Vector3(x, y, 5), new Vector3(0, 0, -1));
+  try {
+    assert.equal(resolveRoomRayHit(front(1, .29), [rig], []), "rig");
+    assert.equal(resolveRoomRayHit(front(0, .96), [rig], []), null);
+  } finally {
+    geometry.dispose();
+    material.dispose();
+  }
 });
 
 test("rig loads through the literal room screen map and exposes the same return and selection semantics", async () => {
@@ -101,4 +119,5 @@ test("rig loads through the literal room screen map and exposes the same return 
   const three=await source("components/play/room-3d/RigRoomObject.tsx");
   assert.doesNotMatch(three,/fetch\(|gear\.v1\.json|publicGearManifest|setInterval|Date\.now/);
   assert.match(three,/registerHit\("rig", mesh\)/);
+  assert.match(three,/<mesh ref=\{connect\} name="body__rig"/);
 });

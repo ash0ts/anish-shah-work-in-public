@@ -5,8 +5,8 @@
   min-width: 0;
   min-height: 0;
   overflow: clip;
-  border: 1px solid rgb(37 43 69 / 48%);
-  border-radius: clamp(1.4rem, 3vw, 3.5rem);
+  border: 1px solid #3b526f;
+  border-radius: .55rem;
   background: #101723;
   isolation: isolate;
 }
@@ -33,9 +33,8 @@
 
 .stage::after {
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 28%),
-    inset 0 0 3.25rem rgb(37 43 69 / 10%),
-    inset 0 -0.4rem 0 rgb(255 104 71 / 8%);
+    inset 0 0 0 1px rgb(255 255 255 / 16%),
+    inset 0 0 1.2rem rgb(37 43 69 / 12%);
 }
 
 .stage canvas {
@@ -50,21 +49,17 @@
   cursor: pointer;
 }
 
-.pocketStage {
-  border-radius: 1.65rem;
-  box-shadow:
-    0 0 0 0.45rem #101a29,
-    0 0 0 0.52rem #3b526f,
-    0 1.2rem 3rem rgb(0 0 0 / 42%);
-}
-
 .pocketStage canvas {
   cursor: grab;
   touch-action: none;
 }
 
-.pocketStage canvas:active {
+.stage canvas:active {
   cursor: grabbing;
+}
+
+@media (any-pointer: coarse) {
+  .stage canvas { touch-action: none; }
 }
 
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {

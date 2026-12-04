@@ -174,6 +174,7 @@ test("room transitions are cancellable, phased, and restore semantic focus", asy
   const [
     provider,
     runtime,
+    controls,
     entry,
     readiness,
     roomQuality,
@@ -182,6 +183,7 @@ test("room transitions are cancellable, phased, and restore semantic focus", asy
   ] = await Promise.all([
     Promise.all(["RoomExperienceProvider.tsx", "room-history.ts", "useRoomFocus.ts", "useRoomTransitions.ts"].map(file => source(`components/play/room-platform/${file}`))).then(parts => parts.join("\n")),
     source("components/play/room-platform/RoomRuntime.tsx"),
+    source("components/play/room-platform/RoomControls.tsx"),
     source("components/play/room-platform/RoomEntryControl.tsx"),
     source("tests/browser/helpers/room-readiness.mjs"),
     source("tests/browser/room-quality.spec.mjs"),
@@ -203,7 +205,8 @@ test("room transitions are cancellable, phased, and restore semantic focus", asy
   assert.match(provider, /animation\.cancel\(\)/);
   assert.match(provider, /phase: "approaching"/);
   assert.match(provider, /phase: "navigating"/);
-  assert.match(provider, /sessionRoomFailure = reason/);
+  assert.doesNotMatch(provider, /sessionRoomFailure/);
+  assert.match(provider, /activeRuntimeId\.current === id\) failRoom\(reason\)/);
   assert.match(provider, /pendingFocus\.current \?\? lastInvoker\.current/);
   assert.match(provider, /data-room-object-link/);
   assert.match(provider, /pendingRoomNavigation\.current = id/);
@@ -243,16 +246,16 @@ test("room transitions are cancellable, phased, and restore semantic focus", asy
   assert.match(runtime, /const presenting = room\.objectRouteActive && !returning/);
   assert.match(runtime, /data-room-ready=\{ready \? "true" : "false"\}/);
   assert.match(runtime, /data-returning=\{returning \|\| undefined\}/);
-  assert.match(runtime, /const atLeftBound = room\.rotation\.y <= -12/);
-  assert.match(runtime, /const atRightBound = room\.rotation\.y >= 12/);
-  assert.match(runtime, /const atUpperBound = room\.rotation\.x <= -7/);
-  assert.match(runtime, /const atLowerBound = room\.rotation\.x >= 7/);
-  assert.equal(
-    (runtime.match(/\sdisabled=\{at(?:Left|Right|Upper|Lower)Bound\}/g) ?? [])
-      .length,
-    4,
-  );
-  assert.match(entry, /shouldOpenRoom/);
+  assert.match(controls, /disabled=\{room\.rotation\.y <= -12\}/);
+  assert.match(controls, /disabled=\{room\.rotation\.y >= 12\}/);
+  assert.match(controls, /disabled=\{room\.rotation\.x <= -7\}/);
+  assert.match(controls, /disabled=\{room\.rotation\.x >= 7\}/);
+  assert.match(provider, /data-room-runtime-entry-focus/);
+  assert.match(controls, /room\.lastObjectId/);
+  assert.match(provider, /shouldOpenRoom/);
+  assert.match(provider, /watchRoomStartupDeadline/);
+  assert.match(entry, /<a[^>]+data-room-retry-control/);
+  assert.doesNotMatch(runtime + entry, /useRoomCapability\(/);
   assert.match(readiness, /ROOM_READY_TIMEOUT_MS = 15_000/);
   assert.match(readiness, /data-room-ready", "true"/);
   assert.match(readiness, /roomReadinessDiagnostics/);

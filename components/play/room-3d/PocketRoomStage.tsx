@@ -14,6 +14,7 @@ import { ROOM_OBJECT_BY_ID } from "../room-platform/room-registry";
 import type { RoomObjectId } from "../room-platform/room-types";
 import { ROOM_PALETTE } from "./room-palette";
 import { ROOM_CAMERA_FRAMING } from "./room-camera-framing";
+import { RoomViewCamera, useRoomSurface } from "./RoomViewCamera";
 import { RoomScene } from "./RoomScene";
 import type { RoomRotation } from "./room-math";
 import styles from "./RoomStage.module.css";
@@ -27,8 +28,11 @@ export type PocketRoomStageProps = {
   onReady?: () => void;
   objectIds?: readonly RoomObjectId[];
   onRotationChange: (rotation: RoomRotation) => void;
+  onZoomChange: (zoom: number) => void;
+  controlsBlocked: boolean;
   onSelect: (id: RoomObjectId) => void;
   rotation: RoomRotation;
+  zoom: number;
   selectedId: RoomObjectId | null;
 };
 
@@ -130,11 +134,15 @@ export function PocketRoomStage({
   onReady,
   objectIds,
   onRotationChange,
+  onZoomChange,
+  controlsBlocked,
   onSelect,
   rotation,
+  zoom,
   selectedId,
 }: PocketRoomStageProps) {
   const [failed, setFailed] = useState(false);
+  const { ref: surfaceRef, surface } = useRoomSurface(true);
   const [hoveredId, setHoveredId] = useState<RoomObjectId | null>(null);
   const frameStable = useRef(false);
   const sceneSettled = useRef(false);
@@ -225,16 +233,17 @@ export function PocketRoomStage({
         data-room-hovered-object={hoveredId ?? undefined}
         data-room-pocket-stage
         data-room-poster-stage
+        ref={surfaceRef}
       >
-        <Canvas
+        {surface ? <Canvas
           aria-hidden="true"
           camera={{
-            far: 60,
+            far: 110,
             fov: ROOM_CAMERA_FRAMING.pocket.fov,
             near: 0.1,
             position: [...ROOM_CAMERA_FRAMING.pocket.position],
           }}
-          dpr={[1, 1.15]}
+          dpr={surface.dpr}
           frameloop="demand"
           // Size the drawing buffer from layout, not the animated hardware
           // transform. Reallocating a live WebGL buffer can stall the GPU.
@@ -258,6 +267,7 @@ export function PocketRoomStage({
           role="presentation"
           tabIndex={-1}
         >
+          <RoomViewCamera width={surface.width} height={surface.height} projection="pocket-perspective" zoom={zoom} />
           <ContextAndFrameMonitor
             interactionActive={interactionActive}
             interactionEpoch={interactionEpoch}
@@ -267,6 +277,7 @@ export function PocketRoomStage({
             performanceArmedAt={performanceArmedAt}
           />
           <RoomScene
+            interactionBlocked={controlsBlocked}
             // The poster remains visible until the scene settles. Start at
             // the final pose instead of rendering an invisible entrance tween.
             // User-driven turns and object approaches still animate normally.
@@ -276,14 +287,16 @@ export function PocketRoomStage({
             onHoverChange={handleHover}
             onInteractionActiveChange={handleInteractionActiveChange}
             onRotationChange={onRotationChange}
+            onZoomChange={onZoomChange}
             objectIds={objectIds}
             onSelect={onSelect}
             onSettled={handleSettled}
             presentation="pocket"
             rotation={rotation}
+            zoom={zoom}
             selectedId={selectedId}
           />
-        </Canvas>
+        </Canvas> : null}
       </div>
     </PocketStageBoundary>
   );

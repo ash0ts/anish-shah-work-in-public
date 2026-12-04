@@ -33,10 +33,9 @@ export function RigRoomObject({ active, selected, registerHit }: {
   });
   return <group name="OBJ__rig" position={[...layout.position]} rotation={[0,layout.rotation,0]}>
     <group ref={root} name="motion__rig">
-      <mesh name="body__rig" geometry={geometry}><meshBasicMaterial vertexColors toneMapped={false} /></mesh>
+      {/* Only visible hardware can win the ray. The empty space between
+          the guitars and board must not cover the Music player behind it. */}
+      <mesh ref={connect} name="body__rig" geometry={geometry}><meshBasicMaterial vertexColors toneMapped={false} /></mesh>
     </group>
-    <mesh ref={connect} position={[...layout.hit]} visible={false}>
-      <boxGeometry args={[...layout.size]} /><meshBasicMaterial colorWrite={false} depthWrite={false} />
-    </mesh>
   </group>;
 }

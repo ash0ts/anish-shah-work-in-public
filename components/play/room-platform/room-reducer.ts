@@ -3,6 +3,7 @@ import type {
   RoomExperienceState,
   RoomRotation,
 } from "./room-types";
+import { clampRoomZoom, ROOM_FIT_ZOOM } from "./room-view.ts";
 
 export const INITIAL_ROOM_ROTATION: RoomRotation = { x: 0, y: 0 };
 
@@ -10,10 +11,13 @@ export const INITIAL_ROOM_STATE: RoomExperienceState = {
   entered: false,
   selectedId: null,
   focusedId: null,
+  lastObjectId: null,
   phase: "idle",
   transitionEpoch: 0,
   rotation: INITIAL_ROOM_ROTATION,
+  zoom: ROOM_FIT_ZOOM,
   fallbackReason: null,
+  startupSuppressed: false,
 };
 
 function boundedRotation(rotation: RoomRotation): RoomRotation {
@@ -41,6 +45,7 @@ export function roomExperienceReducer(
       entered: true,
       selectedId: action.id,
       focusedId: action.id,
+      lastObjectId: action.id,
       phase: "acknowledging",
       transitionEpoch: state.transitionEpoch + 1,
     };
@@ -54,6 +59,7 @@ export function roomExperienceReducer(
       ...state,
       selectedId: action.id,
       focusedId: action.id ?? state.focusedId,
+      lastObjectId: action.id ?? state.lastObjectId,
       phase: action.id ? "presenting" : "idle",
     };
   }
@@ -69,9 +75,14 @@ export function roomExperienceReducer(
     return {
       ...INITIAL_ROOM_STATE,
       focusedId: state.focusedId,
+      lastObjectId: state.lastObjectId,
       fallbackReason: state.fallbackReason,
+      startupSuppressed: action.suppressStartup === true,
       transitionEpoch: state.transitionEpoch + 1,
     };
+  }
+  if (action.type === "reset-entry") {
+    return state.startupSuppressed ? { ...state, startupSuppressed: false } : state;
   }
   if (action.type === "rotate") {
     const rotation = boundedRotation(action.rotation);
@@ -84,8 +95,12 @@ export function roomExperienceReducer(
     return { ...state, rotation };
   }
   if (action.type === "reset-view") {
-    if (state.rotation.x === 0 && state.rotation.y === 0) return state;
-    return { ...state, rotation: INITIAL_ROOM_ROTATION };
+    if (state.rotation.x === 0 && state.rotation.y === 0 && state.zoom === ROOM_FIT_ZOOM) return state;
+    return { ...state, rotation: INITIAL_ROOM_ROTATION, zoom: ROOM_FIT_ZOOM };
+  }
+  if (action.type === "zoom") {
+    const zoom = clampRoomZoom(action.zoom);
+    return state.zoom === zoom ? state : { ...state, zoom };
   }
   return {
     ...state,

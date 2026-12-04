@@ -5,10 +5,12 @@ import {
   type MutableRefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
 } from "react";
 
 import type { RoomObjectId } from "../room-platform/room-types";
+import { zoomFromPinch } from "../room-platform/room-view";
 import { isRoomObjectId } from "../room-platform/room-registry";
 import { detectRoomCapability } from "./room-capability";
 import { ROOM_BASIC_MATERIALS } from "./room-materials";
@@ -26,6 +28,8 @@ import {
   isRoomInteractivePointer,
 } from "./room-pointer-policy";
 
+type ViewportSnapshot = ReturnType<typeof roomViewportSnapshot>;
+
 type PointerIntent =
   | { kind: "idle" }
   | {
@@ -33,15 +37,16 @@ type PointerIntent =
       pointerId: number;
       downObject: RoomObjectId | null;
       origin: readonly [number, number];
-      viewportAtStart: readonly [number, number, number];
+      viewportAtStart: ViewportSnapshot;
       viewAtStart: RoomRotation;
+      zoomAtStart: number;
       captureTarget: Element | null;
     }
   | {
       kind: "dragging";
       pointerId: number;
       origin: readonly [number, number];
-      viewportAtStart: readonly [number, number, number];
+      viewportAtStart: ViewportSnapshot;
       viewAtStart: RoomRotation;
       latestView: RoomRotation;
       captureTarget: Element | null;
@@ -55,10 +60,24 @@ type RoomInteractionControllerProps = {
   onInteractionActiveChange?: (active: boolean) => void;
   onRotationCommit: (rotation: RoomRotation) => void;
   onRotationPreview: (rotation: RoomRotation) => void;
+  onZoomChange: (zoom: number) => void;
   onSelect: (id: RoomObjectId) => void;
   presentation?: "desktop" | "pocket";
   rotation: RoomRotation;
+  zoom: number;
 };
+
+type TouchPoint = { x: number; y: number; captureTarget: Element | null };
+type PinchIntent = "draining" | {
+  distance: number;
+  zoom: number;
+  viewport: ViewportSnapshot;
+};
+
+function touchDistance(touches: Map<number, TouchPoint>) {
+  const [left, right] = touches.values();
+  return left && right ? Math.hypot(right.x - left.x, right.y - left.y) : 0;
+}
 
 function resolveObjectFromRay(
   ray: Ray,
@@ -78,17 +97,18 @@ function pointerCaptureTarget(event: ThreeEvent<PointerEvent>) {
   return target instanceof Element ? target : null;
 }
 
-function roomViewportSnapshot(): readonly [number, number, number] {
+function roomViewportSnapshot() {
+  const viewport = window.visualViewport;
   return [
     window.innerWidth,
     window.innerHeight,
-    window.visualViewport?.scale ?? 1,
-  ];
+    viewport?.scale ?? 1,
+    viewport?.width ?? window.innerWidth,
+    viewport?.height ?? window.innerHeight,
+  ] as const;
 }
 
-function roomViewportMatches(
-  snapshot: readonly [number, number, number],
-): boolean {
+function roomViewportMatches(snapshot: ViewportSnapshot): boolean {
   // A pointer-up can arrive before React commits the capability change caused
   // by a resize. Compare the live viewport as well as listening for resize so
   // that a gesture can never activate an object across two room projections.
@@ -113,13 +133,19 @@ export function RoomInteractionController({
   onInteractionActiveChange,
   onRotationCommit,
   onRotationPreview,
+  onZoomChange,
   onSelect,
   presentation = "desktop",
   rotation,
+  zoom,
 }: RoomInteractionControllerProps) {
-  const allowTouch = presentation === "pocket";
+  const pocket = presentation === "pocket";
   const pathname = usePathname();
   const intent = useRef<PointerIntent>({ kind: "idle" });
+  const touches = useRef(new Map<number, TouchPoint>());
+  const pinch = useRef<PinchIntent | null>(null);
+  const currentView = useRef({ rotation, zoom });
+  useLayoutEffect(() => { currentView.current = { rotation, zoom }; }, [rotation, zoom]);
   const previousPathname = useRef(pathname);
   const hoverFrame = useRef<number | null>(null);
   const selectionFrame = useRef<number | null>(null);
@@ -161,6 +187,10 @@ export function RoomInteractionController({
   const cancelGesture = useCallback(
     (restoreView: boolean) => {
       const current = intent.current;
+      const activeTouches = [...touches.current];
+      touches.current.clear();
+      pinch.current = null;
+      intent.current = { kind: "idle" };
       cancelHoverFrame();
       cancelPendingSelection();
       if (
@@ -169,10 +199,12 @@ export function RoomInteractionController({
       ) {
         current.captureTarget.releasePointerCapture(current.pointerId);
       }
+      for (const [id, point] of activeTouches) {
+        if (point.captureTarget?.hasPointerCapture(id)) point.captureTarget.releasePointerCapture(id);
+      }
       if (restoreView && current.kind === "dragging") {
         onRotationPreview(current.viewAtStart);
       }
-      intent.current = { kind: "idle" };
       onInteractionActiveChange?.(false);
       onHoverChange(null);
     },
@@ -203,33 +235,43 @@ export function RoomInteractionController({
     };
 
     window.addEventListener("resize", cancelForEnvironmentChange, { passive: true });
+    window.visualViewport?.addEventListener("resize", cancelForEnvironmentChange, { passive: true });
     document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
       window.removeEventListener("resize", cancelForEnvironmentChange);
+      window.visualViewport?.removeEventListener("resize", cancelForEnvironmentChange);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [cancelGesture]);
 
-  useEffect(
-    () => () => {
-      cancelHoverFrame();
-      cancelPendingSelection();
-      const current = intent.current;
-      if (
-        current.kind !== "idle" &&
-        current.captureTarget?.hasPointerCapture(current.pointerId)
-      ) {
-        current.captureTarget.releasePointerCapture(current.pointerId);
-      }
-      intent.current = { kind: "idle" };
-      onInteractionActiveChange?.(false);
-    },
-    [cancelHoverFrame, cancelPendingSelection, onInteractionActiveChange],
-  );
+  useEffect(() => () => cancelGesture(false), [cancelGesture]);
 
   const handlePointerDown = (event: ThreeEvent<PointerEvent>) => {
     cancelPendingSelection();
+    const pointer = event.nativeEvent;
+    if (pointer.pointerType === "touch" && !disabled && pointer.button === 0 &&
+        (pointer.isPrimary || touches.current.size > 0)) {
+      const captureTarget = pointerCaptureTarget(event);
+      touches.current.set(event.pointerId, { x: pointer.clientX, y: pointer.clientY, captureTarget });
+      if (touches.current.size > 1 || pinch.current) {
+        const beforePinch = intent.current;
+        if (beforePinch.kind === "dragging") onRotationPreview(beforePinch.viewAtStart);
+        intent.current = { kind: "idle" };
+        cancelHoverFrame();
+        onHoverChange(null);
+        if (touches.current.size === 2 && !pinch.current) {
+          pinch.current = { distance: touchDistance(touches.current), zoom, viewport: roomViewportSnapshot() };
+          onInteractionActiveChange?.(true);
+        } else {
+          pinch.current = "draining";
+        }
+        event.stopPropagation();
+        pointer.preventDefault();
+        captureTarget?.setPointerCapture(event.pointerId);
+        return;
+      }
+    }
     const activePointerId =
       intent.current.kind === "idle" ? null : intent.current.pointerId;
     if (isCompetingRoomPointer(activePointerId, event.pointerId)) {
@@ -239,7 +281,7 @@ export function RoomInteractionController({
 
     if (
       disabled ||
-      !isRoomInteractivePointer(event.nativeEvent.pointerType, allowTouch) ||
+      !isRoomInteractivePointer(event.nativeEvent.pointerType, true) ||
       !event.nativeEvent.isPrimary ||
       event.nativeEvent.button !== 0
     ) {
@@ -264,6 +306,7 @@ export function RoomInteractionController({
       origin,
       viewportAtStart: roomViewportSnapshot(),
       viewAtStart: rotation,
+      zoomAtStart: zoom,
       captureTarget,
     };
 
@@ -272,6 +315,20 @@ export function RoomInteractionController({
 
   const handlePointerMove = (event: ThreeEvent<PointerEvent>) => {
     if (disabled) return;
+    const touch = touches.current.get(event.pointerId);
+    if (touch) {
+      touch.x = event.nativeEvent.clientX;
+      touch.y = event.nativeEvent.clientY;
+    }
+    if (pinch.current) {
+      event.stopPropagation();
+      const gesture = pinch.current;
+      if (touch && gesture !== "draining") {
+        if (!roomViewportMatches(gesture.viewport)) cancelGesture(true);
+        else onZoomChange(zoomFromPinch(gesture.zoom, gesture.distance, touchDistance(touches.current)));
+      }
+      return;
+    }
 
     const current = intent.current;
     if (current.kind === "idle") {
@@ -283,7 +340,7 @@ export function RoomInteractionController({
 
     if (
       current.pointerId !== event.pointerId ||
-      !isRoomInteractivePointer(event.nativeEvent.pointerType, allowTouch) ||
+      !isRoomInteractivePointer(event.nativeEvent.pointerType, true) ||
       !roomViewportMatches(current.viewportAtStart)
     ) {
       cancelGesture(true);
@@ -298,7 +355,7 @@ export function RoomInteractionController({
       crossedRoomDragThreshold(
         current.origin,
         point,
-        allowTouch ? POCKET_ROOM_DRAG_THRESHOLD_PX : undefined,
+        pocket ? POCKET_ROOM_DRAG_THRESHOLD_PX : undefined,
       )
     ) {
       intent.current = {
@@ -317,10 +374,11 @@ export function RoomInteractionController({
     const updated = intent.current;
     if (updated.kind !== "dragging") return;
 
-    const nextView = allowTouch
+    const nextView = pocket
       ? rotationFromPocketPointerDelta(
           updated.viewAtStart,
           point[0] - updated.origin[0],
+          point[1] - updated.origin[1],
         )
       : rotationFromPointerDelta(
           updated.viewAtStart,
@@ -332,11 +390,22 @@ export function RoomInteractionController({
   };
 
   const handlePointerUp = (event: ThreeEvent<PointerEvent>) => {
+    const touch = touches.current.get(event.pointerId);
+    touches.current.delete(event.pointerId);
+    if (pinch.current) {
+      event.stopPropagation();
+      pinch.current = touches.current.size ? "draining" : null;
+      if (touch?.captureTarget?.hasPointerCapture(event.pointerId)) {
+        touch.captureTarget.releasePointerCapture(event.pointerId);
+      }
+      if (!pinch.current) onInteractionActiveChange?.(false);
+      return;
+    }
     const current = intent.current;
     if (current.kind === "idle") return;
     if (
       current.pointerId !== event.pointerId ||
-      !isRoomInteractivePointer(event.nativeEvent.pointerType, allowTouch) ||
+      !isRoomInteractivePointer(event.nativeEvent.pointerType, true) ||
       !roomViewportMatches(current.viewportAtStart)
     ) {
       cancelGesture(true);
@@ -351,16 +420,19 @@ export function RoomInteractionController({
 
     const resumeHoverFromRelease = current.kind === "pending";
     let selectedObject: RoomObjectId | null = null;
-    let selectionViewport: readonly [number, number, number] | null = null;
+    let selectionViewport: ViewportSnapshot | null = null;
+    let selectionView: typeof currentView.current | null = null;
     if (current.kind === "pending") {
       const upObject = resolveObjectFromRay(event.ray, hitTargets, occluders);
-      if (current.downObject && current.downObject === upObject) {
+      if (current.downObject && current.downObject === upObject &&
+          current.zoomAtStart === zoom && current.viewAtStart === rotation) {
         selectedObject = current.downObject;
         selectionViewport = current.viewportAtStart;
+        selectionView = currentView.current;
       }
     } else {
       onRotationCommit(
-        allowTouch
+        pocket
           ? snapPocketRoomRotation(current.latestView)
           : current.latestView,
       );
@@ -370,7 +442,7 @@ export function RoomInteractionController({
     onInteractionActiveChange?.(false);
     if (
       resumeHoverFromRelease &&
-      isRoomInteractivePointer(event.nativeEvent.pointerType, allowTouch) &&
+      isRoomInteractivePointer(event.nativeEvent.pointerType) &&
       event.nativeEvent.pointerType !== "touch"
     ) {
       queueHover(event.ray);
@@ -388,6 +460,7 @@ export function RoomInteractionController({
         selectionTimer.current = null;
         if (
           document.visibilityState !== "visible" ||
+          currentView.current !== selectionView ||
           !roomViewportMatches(selectionViewport) ||
           !roomPresentationStillEligible(presentation)
         ) {
@@ -395,7 +468,7 @@ export function RoomInteractionController({
         }
         onSelect(selectedObject);
       };
-      if (allowTouch) {
+      if (event.nativeEvent.pointerType === "touch") {
         // A short confirmation window lets mobile browsers finish synthetic
         // pointer cancellation caused by resize/orientation changes before a
         // tap can navigate. It remains well below the room acknowledgement
@@ -416,7 +489,11 @@ export function RoomInteractionController({
 
   return (
     <mesh
-      onLostPointerCapture={() => cancelGesture(true)}
+      onLostPointerCapture={(event) => {
+        const current = intent.current;
+        if (touches.current.has(event.pointerId) ||
+            (current.kind !== "idle" && current.pointerId === event.pointerId)) cancelGesture(true);
+      }}
       onPointerCancel={() => cancelGesture(true)}
       onPointerDown={handlePointerDown}
       onPointerLeave={handlePointerLeave}

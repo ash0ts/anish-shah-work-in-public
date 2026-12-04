@@ -26,9 +26,12 @@ export type RoomSceneProps = {
   onAssetsLoaded?: () => void;
   objectIds?: readonly RoomObjectId[];
   onRotationChange: (rotation: RoomRotation) => void;
+  onZoomChange: (zoom: number) => void;
+  interactionBlocked?: boolean;
   onSelect: (id: RoomObjectId) => void;
   presentation?: "desktop" | "pocket";
   rotation: RoomRotation;
+  zoom: number;
   selectedId: RoomObjectId | null;
 };
 
@@ -42,9 +45,12 @@ export function RoomScene({
   onAssetsLoaded,
   objectIds = ROOM_OBJECT_IDS,
   onRotationChange,
+  onZoomChange,
+  interactionBlocked = false,
   onSelect,
   presentation = "desktop",
   rotation,
+  zoom,
   selectedId,
 }: RoomSceneProps) {
   const { invalidate } = useThree();
@@ -102,16 +108,18 @@ export function RoomScene({
           <DioramaObjects objectIds={objectIds} focusedId={focusedId} hoveredId={hoveredId}
             selectedId={selectedId} registerHitTarget={registerHitTarget} registerOccluder={registerOccluder} onLoaded={onAssetsLoaded} />
           <RoomInteractionController
-            disabled={selectedId !== null}
+            disabled={selectedId !== null || interactionBlocked}
             hitTargets={hitTargets}
             occluders={occluders}
             onHoverChange={setHovered}
             onInteractionActiveChange={onInteractionActiveChange}
             onRotationCommit={onRotationChange}
             onRotationPreview={previewRotation}
+            onZoomChange={onZoomChange}
             onSelect={onSelect}
             presentation={presentation}
             rotation={rotation}
+            zoom={zoom}
           />
         </group>
       </RoomApproachRig>

@@ -263,7 +263,11 @@ its concrete route because atlas queries, trip pages, fixtures, and metadata
 have a different contract. Rig likewise owns a concrete, local-data route.
 Connector IDs are derived by source kind. `/play` itself performs no connector,
 Travel or inventory data read and does not preload provider, geography, or media data. Capable visits
-load the room after the poster and semantic links render. Those same links stay
+load the room after the poster and illustrated semantic links render. Entry and
+renderer share one capability check; only confirmed probe verdicts are cached.
+The twelve-second startup deadline counts foreground time. An explicit retry
+refreshes failed first-party renderer preloads before opening a fresh document,
+with no automatic reload. The links stay
 usable until the scene reports stable frames; readiness, not module mounting,
 transfers focus and makes the overview inert. `?view=directory`
 opts out; exiting the room sets that state rather than immediately reopening it.
@@ -293,8 +297,9 @@ literal and parity-tested.
 
 `room-scene-layout.ts` composes that baked base with the code-authored music corner.
 Its two guitar silhouettes, board, amps, recorder and controller are one unlit mesh
-with one material and one hit proxy. The rig does not load the gear manifest into
-the room. Combined scene metrics include both representations, while the generated
+with one material. Pointer hits use the visible hardware instead of a solid box,
+so the gaps don't block the Music player. The rig does not load the gear manifest
+into the room. Combined scene metrics include both representations, while the generated
 asset manifest and its provenance remain specific to the GLB bytes.
 
 Three.js/R3F is restricted to the intent-gated room and Travel globe. The
@@ -304,6 +309,10 @@ static experience: a device not admitted to the desktop tier can still enter
 the touch-oriented Pocket Room when it clears the independent size,
 reduced-motion, forced-colors, Save-Data, zoom, visibility, and WebGL checks.
 Context loss still returns the experience to its semantic fallback.
+The live scene fills the available view; camera fitting and bounded zoom
+share the render and pointer projection while the drawing buffer keeps its own
+budget. Illustrated object shortcuts and angle/sound controls open on demand.
+Back restores the camera and the Objects control, not a permanently visible dock.
 There is no alternate Classic mode; only bounded legacy query redirects remain.
 
 ## Repository map

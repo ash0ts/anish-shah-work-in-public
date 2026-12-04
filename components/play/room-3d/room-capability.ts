@@ -10,6 +10,8 @@ export type RoomPresentationTier =
 
 export type RoomCapabilityReason =
   | "checking"
+  | "not-probed"
+  | "probe-failed"
   | "narrow-viewport"
   | "coarse-pointer"
   | "reduced-motion"
@@ -73,50 +75,57 @@ type NavigatorWithConnection = Navigator & {
 };
 
 let cachedWebGL2Support: boolean | null = null;
-let pendingWebGL2Support: Promise<boolean> | null = null;
 
 type CapabilityWorker = Pick<Worker, "onmessage" | "onerror" | "terminate">;
+export type RoomGraphicsVerdict = "supported" | "unsupported" | "probe-failed" | "cancelled";
 
-export function probeWebGL2InWorker(createWorker: () => CapabilityWorker, timeoutMs = 3_000): Promise<boolean> {
+export function probeWebGL2InWorker(createWorker: () => CapabilityWorker, timeoutMs = 3_000, signal?: AbortSignal): Promise<RoomGraphicsVerdict> {
   return new Promise((resolve) => {
     let worker: CapabilityWorker | undefined;
     let settled = false;
     let timeout: ReturnType<typeof setTimeout> | undefined;
-    const finish = (supported: boolean) => {
+    const finish = (verdict: RoomGraphicsVerdict) => {
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
+      signal?.removeEventListener("abort", cancel);
       worker?.terminate();
-      resolve(supported);
+      resolve(verdict);
     };
+    const cancel = () => finish("cancelled");
+    if (signal?.aborted) { cancel(); return; }
+    signal?.addEventListener("abort", cancel, { once: true });
     try {
       worker = createWorker();
-      worker.onmessage = (event: MessageEvent) => finish(event.data?.supported === true);
-      worker.onerror = () => finish(false);
-      timeout = setTimeout(() => finish(false), timeoutMs);
-    } catch { finish(false); }
+      worker.onmessage = (event: MessageEvent) => finish(
+        event.data?.supported === true ? "supported" : event.data?.supported === false ? "unsupported" : "probe-failed",
+      );
+      worker.onerror = () => finish("probe-failed");
+      timeout = setTimeout(() => finish("probe-failed"), timeoutMs);
+    } catch { finish("probe-failed"); }
   });
 }
 
-export function prepareRoomWebGL2Support(): Promise<boolean> {
-  if (cachedWebGL2Support !== null) return Promise.resolve(cachedWebGL2Support);
-  if (pendingWebGL2Support) return pendingWebGL2Support;
+export async function prepareRoomWebGL2Support(signal?: AbortSignal): Promise<RoomGraphicsVerdict> {
+  if (signal?.aborted) return "cancelled";
+  if (cachedWebGL2Support !== null) return cachedWebGL2Support ? "supported" : "unsupported";
   // Older browsers retain the existing fail-closed DOM-canvas probe.
-  if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") {
-    return Promise.resolve(detectWebGL2Support());
-  }
-  pendingWebGL2Support = probeWebGL2InWorker(() => new Worker(
-    new URL("./room-capability.worker.ts", import.meta.url), { type: "module" },
-  )).then((supported) => {
-    cachedWebGL2Support = supported;
-    return supported;
-  });
-  return pendingWebGL2Support;
+  const verdict = typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined"
+    ? probeDomWebGL2()
+    : await probeWebGL2InWorker(() => new Worker(
+      new URL("./room-capability.worker.ts", import.meta.url), { type: "module" },
+    ), undefined, signal);
+  if (signal?.aborted) return "cancelled";
+  cacheGraphicsVerdict(verdict);
+  return verdict;
 }
 
-export function detectWebGL2Support() {
-  if (cachedWebGL2Support !== null) return cachedWebGL2Support;
-  if (typeof document === "undefined") return false;
+function cacheGraphicsVerdict(verdict: RoomGraphicsVerdict) {
+  if (verdict === "supported" || verdict === "unsupported") cachedWebGL2Support = verdict === "supported";
+}
+
+function probeDomWebGL2(): RoomGraphicsVerdict {
+  if (typeof document === "undefined") return "unsupported";
 
   try {
     const canvas = document.createElement("canvas");
@@ -129,17 +138,19 @@ export function detectWebGL2Support() {
       stencil: false,
     });
 
-    if (!context) {
-      cachedWebGL2Support = false;
-      return false;
-    }
+    if (!context) return "unsupported";
     context.getExtension("WEBGL_lose_context")?.loseContext();
-    cachedWebGL2Support = true;
-    return true;
+    return "supported";
   } catch {
-    cachedWebGL2Support = false;
-    return false;
+    return "probe-failed";
   }
+}
+
+export function detectWebGL2Support() {
+  if (cachedWebGL2Support !== null) return cachedWebGL2Support;
+  const verdict = probeDomWebGL2();
+  cacheGraphicsVerdict(verdict);
+  return verdict === "supported";
 }
 
 export function detectRoomCapability(webgl2Available = detectWebGL2Support()): RoomCapabilityResult {
