@@ -117,20 +117,20 @@ jobs:
           test "$EXPECTED_SHA" = "$trusted_ref"
       - name: Use the pinned repository Node before CodeQL
         if: github.event_name != 'workflow_dispatch' || inputs.runner_target != 'owner-amd64'
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
       - name: Verify the CodeQL runtime
         run: test "$(node --version)" = "v$(cat .node-version)"
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@f205ea1c3313d32999d8d6a48b4f6530d4437b38 # v4.37.4
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           config-file: ./.github/codeql-config.yml
           languages: javascript-typescript
           queries: security-extended
       - name: Analyze
         id: analyze
-        uses: github/codeql-action/analyze@f205ea1c3313d32999d8d6a48b4f6530d4437b38 # v4.37.4
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           output: ${{ runner.temp }}/codeql-results
           upload: never
