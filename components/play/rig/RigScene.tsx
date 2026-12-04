@@ -4,6 +4,7 @@ import { SITE_COPY } from "@/lib/copy";
 import { rigHref, rigObjectHref, sceneGuitars, sceneModes, sceneRoute, type RigSceneState, type RigView } from "@/lib/rig-scene";
 import type { GearManifest } from "@/types/gear";
 import { Guitar, Headphones, KoAmp, MiniBoard, Op1Field, OrangeAmp, KoPedal } from "./RigIllustrations";
+import { RigFigureLink } from "./RigFigureLink";
 import styles from "./RigScene.module.css";
 
 function copy(key: string) {
@@ -58,24 +59,24 @@ export function RigArtwork({ manifest, state, view, active }: Props) {
 
     <g transform="translate(66 45) scale(.82)">
       {state.guitar==='fgn' ? <ellipse cx="70" cy="472" rx="68" ry="17" fill="none" stroke="#a24a2a" strokeWidth="2"/> : null}
-      <Link replace prefetch={false} data-rig-object="fgn" href={rigObjectHref(RIG_OBJECT_BY_ID.fgn,view,state)} aria-label={copy("rig-scene-fgn-label")} aria-current={state.guitar==='fgn'?'true':undefined} className={styles.object}><title>{guitarNames[sceneGuitars.fgn]}</title><Guitar/></Link>
+      <RigFigureLink data-rig-object="fgn" href={rigObjectHref(RIG_OBJECT_BY_ID.fgn,view,state)} aria-label={copy("rig-scene-fgn-label")} aria-current={state.guitar==='fgn'?'true':undefined} className={styles.object}><title>{guitarNames[sceneGuitars.fgn]}</title><Guitar/></RigFigureLink>
     </g>
     <g transform="translate(220 65) scale(.82)">
       {state.guitar==='duo' ? <ellipse cx="70" cy="472" rx="68" ry="17" fill="none" stroke="#a24a2a" strokeWidth="2"/> : null}
-      <Link replace prefetch={false} data-rig-object="duo" href={rigObjectHref(RIG_OBJECT_BY_ID.duo,view,state)} aria-label={copy("rig-scene-duo-label")} aria-current={state.guitar==='duo'?'true':undefined} className={styles.object}><title>{guitarNames[sceneGuitars.duo]}</title><Guitar duo/></Link>
+      <RigFigureLink data-rig-object="duo" href={rigObjectHref(RIG_OBJECT_BY_ID.duo,view,state)} aria-label={copy("rig-scene-duo-label")} aria-current={state.guitar==='duo'?'true':undefined} className={styles.object}><title>{guitarNames[sceneGuitars.duo]}</title><Guitar duo/></RigFigureLink>
     </g>
     <text x="108" y="466" textAnchor="middle" fill="#303d33" fontSize="13" fontWeight="700">FGN</text>
     <text x="108" y="483" textAnchor="middle" fill="#63705d" fontSize="10">FLUENCE MODERN</text>
     <text x="276" y="486" textAnchor="middle" fill="#303d33" fontSize="13" fontWeight="700">DUO–SONIC</text>
     <text x="276" y="503" textAnchor="middle" fill="#63705d" fontSize="10">FENDER</text>
 
-    <Link replace prefetch={false} data-rig-object="op1" href={rigObjectHref(RIG_OBJECT_BY_ID.op1,view,state)} className={styles.object} aria-label={`OP-1 field · ${copy("rig-scene-inventory-label")}`}><g transform="translate(500 180)"><Op1Field/></g></Link>
-    <Link replace prefetch={false} data-rig-object="ep35" href={rigObjectHref(RIG_OBJECT_BY_ID.ep35,view,state)} className={styles.object} aria-label={`EP-35 · ${copy("rig-scene-inventory-label")}`}><g transform="translate(950 132)"><KoAmp/></g></Link>
+    <RigFigureLink data-rig-object="op1" href={rigObjectHref(RIG_OBJECT_BY_ID.op1,view,state)} className={styles.object} aria-label={`OP-1 field · ${copy("rig-scene-inventory-label")}`}><g transform="translate(500 180)"><Op1Field/></g></RigFigureLink>
+    <RigFigureLink data-rig-object="ep35" href={rigObjectHref(RIG_OBJECT_BY_ID.ep35,view,state)} className={styles.object} aria-label={`EP-35 · ${copy("rig-scene-inventory-label")}`}><g transform="translate(950 132)"><KoAmp/></g></RigFigureLink>
     <g transform="translate(814 229) scale(.65)" opacity={tape&&!portable?1:.35}><Headphones/></g>
     <text x="948" y="339" fontSize="11" fill="#54614e">EP–35 / {copy(`rig-${manifest.items.find(item => item.id === RIG_OBJECT_BY_ID.ep35.gearId)!.status}-label`)}</text>
-    <Link replace prefetch={false} data-rig-object="orange" href={rigObjectHref(RIG_OBJECT_BY_ID.orange,view,state)} className={styles.object} aria-label={`Orange Crush 20RT · ${copy("rig-scene-inventory-label")}`}><g transform="translate(865 390)"><OrangeAmp/></g></Link>
-    <Link replace prefetch={false} data-rig-object="board" href={rigObjectHref(RIG_OBJECT_BY_ID.board,view,state)} className={styles.object} aria-label={copy("rig-scene-board-body")}><g transform="translate(397 411) matrix(.68 .04 -.12 .39 0 0)"><MiniBoard manifest={manifest} active={active}/></g></Link>
-    <Link replace prefetch={false} data-rig-object="ep127" href={rigObjectHref(RIG_OBJECT_BY_ID.ep127,view,state)} className={styles.object} aria-label={`EP-127 · ${copy("rig-scene-inventory-label")}`}><g transform="translate(830 569)"><KoPedal/></g></Link>
+    <RigFigureLink data-rig-object="orange" href={rigObjectHref(RIG_OBJECT_BY_ID.orange,view,state)} className={styles.object} aria-label={`Orange Crush 20RT · ${copy("rig-scene-inventory-label")}`}><g transform="translate(865 390)"><OrangeAmp/></g></RigFigureLink>
+    <RigFigureLink data-rig-object="board" href={rigObjectHref(RIG_OBJECT_BY_ID.board,view,state)} className={styles.object} aria-label={copy("rig-scene-board-body")}><g transform="translate(397 411) matrix(.68 .04 -.12 .39 0 0)"><MiniBoard manifest={manifest} active={active}/></g></RigFigureLink>
+    <RigFigureLink data-rig-object="ep127" href={rigObjectHref(RIG_OBJECT_BY_ID.ep127,view,state)} className={styles.object} aria-label={`EP-127 · ${copy("rig-scene-inventory-label")}`}><g transform="translate(830 569)"><KoPedal/></g></RigFigureLink>
     <text x="884" y="645" textAnchor="middle" fill="#52614b" fontSize="10">EP–127</text>
     <text x="551" y="656" textAnchor="middle" fill="#52614b" fontSize="11" letterSpacing="1.4">G3S / SCHMIDT ARRAY</text>
     {!tape ? <g fill="none" strokeLinecap="round"><path d="M771 446C822 446 803 625 1030 625C1160 625 1140 490 1076 421" stroke="#f4f1e4" strokeWidth="9"/><path data-cable="board-orange" d="M771 446C822 446 803 625 1030 625C1160 625 1140 490 1076 421" stroke="#a24a2a" strokeWidth="4"/></g> : null}

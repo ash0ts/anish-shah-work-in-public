@@ -1715,11 +1715,32 @@ test("music-corner choices return to the room and restore its object focus", asy
   await room.locator('[data-room-object-control="rig"]').click();
   await expect(page.locator('[data-room-screen][data-object="rig"]')).toBeVisible();
   await page.getByRole("navigation", { name: "Choose the guitar" }).getByRole("link", { name: "Fender / Duo-Sonic", exact: true }).click();
+  await expect(page.locator("svg[data-guitar]")).toHaveAttribute("data-guitar", "duo");
   await page.getByRole("navigation", { name: "Choose a setup" }).getByRole("link", { name: "02 To tape", exact: true }).click();
-  await page.locator('[data-rig-object="ep127"]').click();
+  await expect(page.locator("svg[data-scene]")).toHaveAttribute("data-scene", "tape");
+  const controller = page.locator('[data-rig-object="ep127"]');
+  await controller.focus();
+  await controller.press("Enter");
   await expect(page).toHaveURL(/guitar=duo.*#gear-te-ep127$/);
   await page.getByRole("link", { name: "Back to room", exact: true }).click();
   await expectPlayOverview(page);
   const returned = await expectRoomReady(page, { context: "returning from music-corner choices" });
   await expect(returned.locator('[data-room-object-control="rig"]')).toBeFocused();
+});
+
+test("Pocket Room rig opens by touch and restores its dock focus on Back", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/play");
+    const room = await expectRoomReady(page, { context: "Pocket Room rig touch" });
+    await room.locator('[data-room-object-control="rig"]').tap();
+    await expect(page.locator("[data-gear-rig]")).toBeVisible();
+    await page.goBack({ waitUntil: "commit" });
+    await expectPlayOverview(page);
+    const returned = await expectRoomReady(page);
+    await expect(returned.locator('[data-room-object-control="rig"]')).toBeFocused();
+  } finally { await context.close(); }
 });
