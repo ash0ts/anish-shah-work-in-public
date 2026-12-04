@@ -63,7 +63,7 @@ test("site measurement accepts only bounded first-party enum data and numeric bu
   assert.equal(points.length, 2);
 });
 
-test("site measurement refuses private payloads, third-party requests, replayable inputs, and excessive traffic", async () => {
+test("site measurement refuses private payloads, third-party requests, unknown fields, and excessive traffic", async () => {
   const { points, send } = fixture();
   for (const headers of [{ origin: "https://untrusted.example" }, { "sec-fetch-site": "same-site" }, { cookie: "owner=fixture" }, { referer: `${origin}/studio` }, { authorization: "test" }]) {
     assert.equal((await send(entry, { headers })).status, 403);
