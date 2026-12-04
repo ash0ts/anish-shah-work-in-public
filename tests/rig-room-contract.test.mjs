@@ -48,19 +48,19 @@ test("music objects reference accepted gear without inventing ownership or dupli
   assert.deepEqual(exported.objects,{schemaVersion:1,items:RIG_OBJECT_CONTRACT});
 });
 
-test("object actions preserve valid selections and resolve only to known local destinations", () => {
+test("object actions preserve valid selections and resolve only to known local destinations", async () => {
+  const manifest=JSON.parse(await source("content/play/gear.v1.json"));
   for(const scene of ["home","tape","portable"]) for(const guitar of ["fgn","duo"])
   for(const bank of [1,2]) for(const deck of ["upper","lower"]) for(let preset=1;preset<=(bank===1?14:7);preset++) {
     const view={bank,deck,preset}, state={scene,guitar};
     for(const object of RIG_OBJECT_CONTRACT) {
       const href=rigObjectHref(object,view,state);
-      if(object.action.kind==="inspect-gear") {assert.equal(href,`#gear-${object.gearId}`);continue;}
       const url=new URL(href,"https://example.com");
       assert.equal(url.pathname,"/play/rig");
       const query=Object.fromEntries(url.searchParams);
       assert.deepEqual(selectRigView(query),view);
-      assert.deepEqual(selectRigScene(query),{...state,guitar:object.action.kind==="select-guitar"?object.action.guitar:guitar});
-      assert.equal(url.hash,object.action.kind==="inspect-board"?"#workbench":"#music-corner");
+      assert.deepEqual(selectRigScene(query,manifest),{...state,guitar:object.action.kind==="select-guitar"?object.action.guitar:guitar,inspect:object.gearId});
+      assert.equal(url.hash,object.action.kind==="inspect-board"?"#workbench":"#rig-readout");
     }
   }
 });
@@ -93,10 +93,11 @@ test("rig loads through the literal room screen map and exposes the same return 
   assert.match(page,/ROOM_SCREEN_LOADERS\.rig\(\)/);
   assert.match(screen,/data-room-screen data-object="rig"/);
   assert.match(screen,/<ScreenNavigation object=\{ROOM_OBJECT_BY_ID\.rig\}/);
-  assert.match(screen,/<MatchCutSurface objectId="rig"/);
-  const scene=await source("components/play/rig/RigScene.tsx");
-  for(const {id} of RIG_OBJECT_CONTRACT) assert.match(scene,new RegExp(`data-rig-object="${id}"`));
-  assert.match(scene,/const devices = RIG_OBJECT_CONTRACT/);
+  assert.match(screen,/<MatchCutSurface\b[^>]*\bobjectId="rig"/);
+  const diagram=await source("components/play/rig/RigScene.tsx");
+  assert.match(diagram,/RIG_OBJECT_CONTRACT\.find\(entry => entry\.gearId === item\.id\)/);
+  assert.match(diagram,/rigObjectHref\(object, view, scene\)/);
+  assert.match(diagram,/data-rig-object=\{object\?\.id\}/);
   const three=await source("components/play/room-3d/RigRoomObject.tsx");
   assert.doesNotMatch(three,/fetch\(|gear\.v1\.json|publicGearManifest|setInterval|Date\.now/);
   assert.match(three,/registerHit\("rig", mesh\)/);

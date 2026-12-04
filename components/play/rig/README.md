@@ -2,16 +2,22 @@
 
 The public `/play/rig` page logs Anish’s collection and the **revision 07 build plan**, not a claim that the assembled board has been delivered. Its guitar-only and guitar + tape views reuse the same seven base sounds. Native links select a bank, preset and deck through validated GET parameters; the complete inventory remains available without JavaScript.
 
-## Music corner
+## Lift-deck workbench
 
-`RigScene.tsx` renders an interactive SVG room illustration from the same inventory
-and active preset. `RigIllustrations.tsx` owns silhouettes with shared path geometry
-in `lib/rig-artwork.ts`; `lib/rig-scene.ts` owns
-bounded `scene=home|tape|portable` and `guitar=fgn|duo` selections and the port-level
-audio routes. `rigHref` preserves these alongside bank, deck and preset. Native
-links and a text route/index work without JavaScript and at small sizes. The
-illustration is an editorial view, not another millimetre layout or product photo.
-Do not infer finishes or fit from its decorative coordinates.
+`RigScene.tsx` draws the selected guitar, hinged workbench and output from the
+same inventory and active preset as the adjacent `RigScreen.tsx` readout. The
+readout keeps the route visible during inspection; `RigReference.tsx` holds the
+inventory, wiring notes and downloads in native disclosures. `RigIllustrations.tsx`
+keeps the original external-device silhouettes with path geometry in
+`lib/rig-artwork.ts`. The [Schmidt hinge](https://www.schmidtarray.com/product-page/sa550xdm)
+and [G3S switch layout](https://www.thegigrig.com/g3-s) informed the illustration;
+it is neither a photograph nor a fit drawing.
+
+`lib/rig-scene.ts` owns bounded `scene=home|tape|portable`, `guitar=fgn|duo` and
+known `inspect=<gear-id>` selections, and projects separate audio and control
+edges for both views. `rigHref` preserves those choices alongside bank, deck and
+preset. Native links, inspection choices and reference disclosures stay usable
+without JavaScript. Reduced motion changes the deck immediately.
 
 - Home: guitar → board → G3S output 2 → Orange front input.
 - Tape: G3S output 1 → OPUS internally; board G → OP-1 line in; headphones on OP-1.
@@ -199,11 +205,11 @@ connector route derives its allowed IDs from source kind, not an exclusion list.
 `lib/rig-object-contract.ts` defines seven device objects: the two guitars, board,
 Orange, OP-1, EP-35 and EP-127. Each has a stable ID, gear-record reference,
 illustration key and discriminated action. Selecting a guitar preserves the
-setup/preset; inspecting the board opens its workbench; other devices open their
-inventory details. Ordinary links and illustrated hit targets use the same action
-resolver. Hydrated view links replace the current entry, so preset and device
-changes do not strand Back to room inside the rig. Without JavaScript they remain
-ordinary server-navigable links. The additive `objects` block in `/data/gear.v1.json` exposes this contract
+setup/preset. Device inspection uses the inline readout without hiding the route.
+Preserve `#gear-<id>` and legacy aliases for inventory deep links. Hydrated view
+links replace the current entry, so preset and device changes do not strand Back
+to room inside the rig. Without JavaScript they remain ordinary server-navigable
+links. The additive `objects` block in `/data/gear.v1.json` exposes this contract
 with its own schema version; model, ownership and catalog facts remain in the
 referenced manifest records.
 

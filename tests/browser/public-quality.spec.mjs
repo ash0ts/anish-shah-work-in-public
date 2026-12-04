@@ -1118,56 +1118,119 @@ test("reduced-motion preference resolves to readable final states", async ({ bro
   await context.close();
 });
 
-test("guitar rig banks, decks and inventory work without JavaScript", async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
-  const page = await context.newPage();
+test("guitar rig lifts the deck and shows the preset delta in the same readout", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const forbiddenRequests = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if ((url.protocol.startsWith("http") && url.hostname !== "127.0.0.1") || /^\/api\//.test(url.pathname)) forbiddenRequests.push(url.pathname);
+  });
   await page.goto("/play/rig");
-  const main = page.locator("[data-gear-rig]");
-  await expect(main.getByRole("heading", { name: "Under the lid" })).toBeVisible();
-  await main.getByRole("navigation", { name: "Choose a guitar sound" }).getByRole("link", { name: "05 Heavy", exact: true }).click();
-  await page.waitForURL(/preset=5.*#workbench$/u, { waitUntil: "load" });
-  await expect(page.locator('[data-device="friedman-beod"]')).toHaveAttribute("data-active", "true");
-  await main.getByRole("link", { name: "Lower deck", exact: true }).click();
-  await page.waitForURL(/deck=lower.*#workbench$/u, { waitUntil: "load" });
+  const readout = page.locator("#rig-readout");
+  const path = readout.getByRole("list", { name: "Audio path" });
+  const active = readout.getByRole("list", { name: "In this sound" });
+  const lift = page.locator("[data-rig-lift]");
+  await expect(readout.getByRole("heading", { name: "At home", exact: true })).toBeVisible();
+  await expect(readout.locator("[data-rig-active-preset]")).toHaveText("Clear");
+  await expect(path.getByRole("listitem")).toHaveText(["FGN", "→Pedalboard", "→Orange Crush 20RT"]);
+  await expect(page.locator("main details[open]")).toHaveCount(0);
+  for (const id of ["greer-lightspeed", "keeley-dyno-my-roto"]) await expect(page.locator(`[data-device="${id}"]`)).toHaveAttribute("data-active", "false");
+  await lift.focus();
+  await page.keyboard.press("Enter");
+  await expect(lift).toHaveText("Lower deck");
+  await expect(lift).toBeFocused();
+  await expect(page.locator("[data-rig-diagram]")).toHaveAttribute("data-deck", "lower");
   await expect(page.locator('[data-device="keeley-compressor-plus"]')).toHaveAttribute("data-active", "true");
   await expect(page.locator('[data-device="gigrig-genx4lc"]')).toBeVisible();
-  await main.getByRole("link", { name: "02 / Guitar + tape", exact: true }).click();
-  await expect(main.getByRole("heading", { name: "OP-1 field commands" })).toBeVisible();
-  await expect(main.getByText("CC 105", { exact: true })).toBeVisible();
-  await main.getByRole("link", { name: "01 / Guitar only", exact: true }).click();
-  await expect(main.getByRole("heading", { name: "OP-1 field commands" })).toHaveCount(0);
-  await main.locator("#gear-boss-rc1 summary").click();
-  await expect(main.locator("#gear-boss-rc1")).toContainText("Owned and kept off this board plan");
-  const response = await page.request.get("/data/gear.v1.json");
-  expect(response.ok()).toBeTruthy();
-  const data = await response.json();
-  expect(data.manifest.build.revision).toBe("07");
-  expect(data.manifest.items.find(item => item.id === "canvas-power-6").status).toBe("owned");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
-  await context.close();
+  await expect(page.locator('[data-device="greer-lightspeed"]')).toHaveCount(0);
+  await lift.click();
+  await page.locator('[data-rig-preset="10"]').click();
+  await expect(readout.locator("[data-rig-active-preset]")).toHaveText("Dyno edge");
+  for (const id of ["greer-lightspeed", "keeley-dyno-my-roto"]) await expect(page.locator(`[data-device="${id}"]`)).toHaveAttribute("data-active", "true");
+  await expect(active).toContainText("Lightspeed");
+  await expect(active).toContainText("Dyno My Roto");
+  await expect(path).toContainText("Orange Crush 20RT");
+  await page.locator('[data-device="greer-lightspeed"] a').press("Enter");
+  await expect(readout.locator('[data-rig-inspection="greer-lightspeed"]')).toContainText("Owned");
+  await expect(path).toContainText("Orange Crush 20RT");
+  await page.locator('[data-rig-object="duo"]').press("Enter");
+  await expect(readout.locator('[data-rig-inspection="fender-duo-sonic"]')).toContainText("Duo-Sonic");
+  await expect(path).toContainText("Duo-Sonic");
+  await expect(readout.locator("[data-rig-active-preset]")).toHaveText("Dyno edge");
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    // Let the visual viewport, media queries and focused SVG link repaint.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const layout = await pageOverflow(page);
+    expect(layout.viewportWidth).toBe(width);
+    expect(layout.documentWidth, JSON.stringify(layout.offenders)).toBeLessThanOrEqual(width + 1);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const audit = async () => (await new AxeBuilder({ page }).include("[data-gear-rig]").analyze()).violations
+    .map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }));
+  expect(await audit()).toEqual([]);
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+  await lift.click();
+  await expect(page.locator('[data-rig-diagram][data-deck="lower"]')).toBeVisible();
+  expect(await audit()).toEqual([]);
+  expect(forbiddenRequests).toEqual([]);
 });
 
-test("music corner changes guitar and output route without JavaScript", async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
-  const page = await context.newPage();
-  await page.goto("/play/rig?bank=2&preset=5&deck=upper");
-  const corner = page.locator('[data-music-corner]');
-  await corner.getByRole('navigation',{name:'Choose the guitar'}).getByRole('link',{name:'Fender / Duo-Sonic',exact:true}).click();
-  await page.waitForURL(/guitar=duo#music-corner$/u, { waitUntil: "load" });
-  await expect(corner.locator('svg[data-scene]')).toHaveAttribute('data-guitar','duo');
-  await corner.getByRole('navigation',{name:'Choose a setup'}).getByRole('link',{name:'02 To tape',exact:true}).click();
-  await expect(corner.locator('svg[data-scene]')).toHaveAttribute('data-guitar','duo');
-  await expect(corner.locator('[data-route="op1-phones"]')).toContainText('Headphones');
-  await expect(corner.locator('[data-cable="g3-op1-control"]')).toHaveCount(1);
-  await corner.getByRole('navigation',{name:'Choose a setup'}).getByRole('link',{name:'03 Out loud',exact:true}).click();
-  await expect(corner.locator('[data-route="op1-ep35"]')).toContainText('LINE IN');
-  await expect(corner.locator('[data-route="op1-phones"]')).toHaveCount(0);
-  await expect(corner.locator('[data-cable="ep127-control"]')).toHaveCount(1);
-  await page.getByRole('link',{name:'01 / Guitar only',exact:true}).click();
-  await expect(corner.locator('svg[data-scene]')).toHaveAttribute('data-scene','portable');
-  await expect(corner.locator('[data-cable="g3-op1-control"]')).toHaveCount(0);
-  await expect(page.locator('[data-device="friedman-beod"]')).toHaveAttribute('data-active','true');
-  await expect(page.locator('#gear-te-ep127')).toContainText('Owned');
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
-  await context.close();
+test("guitar rig keeps both banks, three routes, downloads and gear deep links without JavaScript", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce" });
+  try {
+    const page = await context.newPage();
+    await page.goto("/play/rig?bank=1&preset=5&deck=upper");
+    const main = page.locator("[data-gear-rig]");
+    const readout = main.locator("#rig-readout");
+    const diagram = main.locator("[data-rig-diagram]");
+    const route = readout.getByRole("list", { name: "Audio path" });
+    const setup = main.getByRole("navigation", { name: "Choose a setup" });
+    await expect(main.getByRole("heading", { name: "Guitar rig", level: 1 })).toBeVisible();
+    await expect(route).toContainText("Orange Crush 20RT");
+    await expect(diagram.locator("[data-cable]")).toHaveCount(2);
+    await expect(main.locator("[data-rig-preset]")).toHaveCount(14);
+    await main.getByRole("link", { name: "Fender / Duo-Sonic", exact: true }).tap();
+    await expect(diagram).toHaveAttribute("data-guitar", "duo");
+    await main.getByRole("link", { name: "Lift deck", exact: true }).tap();
+    await expect(diagram).toHaveAttribute("data-deck", "lower");
+    await expect(diagram.locator('[data-device="keeley-compressor-plus"]')).toHaveAttribute("data-active", "true");
+    await main.getByRole("link", { name: "02 / Guitar + tape", exact: true }).tap();
+    await expect(main.locator("[data-rig-preset]")).toHaveCount(7);
+    await setup.getByRole("link", { name: "To tape", exact: true }).tap();
+    await expect(route).toContainText("Headphones");
+    await expect(diagram.locator('[data-cable="g3-op1-control"]')).toHaveCount(1);
+    await expect(diagram.locator('[data-cable="board-orange"]')).toHaveCount(0);
+    await expect(diagram.locator('[data-cable="board-opus"]')).toHaveCount(1);
+    await main.getByText("Wiring & build notes", { exact: true }).tap();
+    await expect(main.locator('[data-route="opus-op1"]')).toContainText("LINE IN");
+    await expect(main.getByText("CC 105", { exact: true })).toBeVisible();
+    await setup.getByRole("link", { name: "Out loud", exact: true }).tap();
+    await expect(route).toContainText("EP-35");
+    await expect(route).not.toContainText("EP-127");
+    await expect(diagram.locator('[data-cable="op1-phones"]')).toHaveCount(0);
+    await expect(diagram.locator('[data-cable="ep127-control"]')).toHaveCount(1);
+    await readout.getByText("Inspect gear", { exact: true }).tap();
+    await readout.getByRole("link", { name: "EP-127 K.O. pedal", exact: true }).tap();
+    await expect(page).toHaveURL(/bank=2&preset=5&deck=lower&scene=portable&guitar=duo&inspect=te-ep127#rig-readout$/u);
+    await expect(readout.locator('[data-rig-inspection="te-ep127"]')).toContainText("Owned");
+    await expect(route).toContainText("EP-35");
+    await main.getByRole("link", { name: "01 / Guitar only", exact: true }).tap();
+    await expect(diagram.locator('[data-cable="g3-op1-control"]')).toHaveCount(0);
+    await expect(readout.locator("[data-rig-active-preset]")).toHaveText("Heavy");
+    for (const [id, text] of [["boss-rc1", "Owned and kept off this board plan"], ["fishman-fluence", "exact model code is still to be checked"]]) {
+      await page.goto(`/play/rig#gear-${id}`);
+      const entry = main.locator(`[id="gear-${id}"]`).locator("xpath=ancestor::details[1]");
+      await expect(entry).toHaveAttribute("open", "");
+      await expect(entry).toContainText(text);
+    }
+    await main.getByText("Sources & downloads", { exact: true }).tap();
+    await expect(main.getByRole("link", { name: /Download gear data/ })).toHaveAttribute("href", "/data/gear.v1.json");
+    const response = await page.request.get("/data/gear.v1.json");
+    expect(response.ok()).toBeTruthy();
+    const data = await response.json();
+    expect(data.manifest.build.revision).toBe("07");
+    expect(data.manifest.items.find(item => item.id === "canvas-power-6").status).toBe("owned");
+    expect((await pageOverflow(page)).documentWidth).toBeLessThanOrEqual(391);
+  } finally { await context.close(); }
 });

@@ -557,8 +557,9 @@ connector-backed direct-route checks and the local gear collection:
 18. `play_collect`: `/play/collect` renders Collect and the eligible Discogs public state.
 19. `play_play`: `/play/play` renders Play and reads only Steam.
 20. `play_move`: `/play/move` renders Move and keeps the Strava frame consent-gated.
-21. `play_rig`: `/play/rig` renders the local music corner and inventory, preserves
-    selections and room return/focus, and performs no Equipboard/provider request.
+21. `play_rig`: `/play/rig` renders the lift-deck workbench and selected route,
+    preserves selections, gear deep links and room return/focus, and performs no
+    Equipboard/provider request.
 
 When Travel is enabled, the attestation additionally requires:
 

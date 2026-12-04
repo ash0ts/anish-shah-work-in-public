@@ -52,7 +52,7 @@ export const objectFixtures = [
     id: "rig",
     label: "Guitar rig",
     provider: null,
-    foundation: "SA550XDM / REV 07",
-    title: "A small rig. Many voices.",
+    foundation: "Revision 07 · Build plan",
+    title: "Guitar rig",
   },
 ];

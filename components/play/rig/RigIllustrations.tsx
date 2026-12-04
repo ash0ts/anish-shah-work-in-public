@@ -1,5 +1,4 @@
 import { rigShapes } from "@/lib/rig-artwork";
-import type { GearManifest } from "@/types/gear";
 
 /** Hand-drawn SVG silhouettes: an editorial scene, not product CAD. */
 export function Guitar({ duo = false }: { duo?: boolean }) {
@@ -81,27 +80,6 @@ export function Headphones() {
     <path d="M12 47V32a24 24 0 0 1 48 0v15" strokeWidth="2" />
     <rect x="0" y="42" width="16" height="31" rx="7" fill="#39443e"/>
     <rect x="57" y="42" width="16" height="31" rx="7" fill="#39443e"/>
-  </g>;
-}
-
-export function MiniBoard({ manifest, active }: { manifest: GearManifest; active: Set<number> }) {
-  return <g strokeLinejoin="round">
-    <rect y="10" width="550" height="460" rx="14" fill="#7e887b" stroke="#2e3b33" strokeWidth="4" />
-    <rect width="550" height="460" rx="14" fill="#d0d2c3" stroke="#47544a" strokeWidth="4" />
-    {[40,150,260].map(y=><rect key={y} x="15" y={y} width="520" height="55" fill="#737d70" rx="2"/>)}
-    {manifest.items.filter(i=>i.footprint && (i.placement==='upper'||i.placement==='both')).map(item=>{
-      const f=item.footprint!;
-      const w=f.rotation===90?f.h:f.w,h=f.rotation===90?f.w:f.h;
-      const on=Boolean(item.loop && active.has(item.loop));
-      return <g key={item.id} transform={`translate(${f.x} ${f.y})`} data-scene-pedal={item.id} data-active={on}>
-        <rect width={w} height={h} rx="4" fill={f.color} stroke={on?'#e8ac56':'#424c44'} strokeWidth={on?4:2}/>
-        {Array.from({length:f.knobs},(_,i)=><circle key={i} cx={10+(i%3)*((w-20)/2)} cy={13+Math.floor(i/3)*18} r="5" fill="#dcdfcf" stroke="#525d53"/>)}
-        {item.loop ? <><circle cx={w/2} cy={h-15} r="5" fill="#cad0c2"/><circle cx={w/2} cy={h-28} r="3" fill={on?'#f4bc60':'#626b5c'}/></> : null}
-        {item.id==='gigrig-g3s' ? <><text x="15" y="38" fill="#eff1e3" fontSize="24" fontWeight="800">G3S</text><rect x="85" y="22" width="68" height="30" fill="#6a9693"/>{Array.from({length:14},(_,i)=><circle key={i} cx={21+(i%7)*(w-42)/6} cy={i<7?14:h-15} r="5" fill="#e2e3cd" />)}</> : null}
-        {item.id==='lehle-dual-expression' ? <rect x="8" y="12" width={w-16} height={h-24} rx="15" fill="#b68359"/> : null}
-      </g>;
-    })}
-    <path d="M225 462v12h100v-12" fill="none" stroke="#52604f" strokeWidth="7"/>
   </g>;
 }
 

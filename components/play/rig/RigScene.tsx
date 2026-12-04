@@ -1,112 +1,172 @@
-import Link from "next/link";
-import { RIG_OBJECT_CONTRACT, RIG_OBJECT_BY_ID } from "@/lib/rig-object-contract";
-import { SITE_COPY } from "@/lib/copy";
-import { rigHref, rigObjectHref, sceneGuitars, sceneModes, sceneRoute, type RigSceneState, type RigView } from "@/lib/rig-scene";
-import type { GearManifest } from "@/types/gear";
-import { Guitar, Headphones, KoAmp, MiniBoard, Op1Field, OrangeAmp, KoPedal } from "./RigIllustrations";
+import type { ReactNode } from "react";
+import { RIG_OBJECT_CONTRACT } from "@/lib/rig-object-contract";
+import { rigInspectHref, rigObjectHref, sceneGuitars, type RigSceneState, type RigView, type RigWorkbench } from "@/lib/rig-scene";
+import type { GearItem } from "@/types/gear";
+import { Guitar, Headphones, KoAmp, KoPedal, Op1Field, OrangeAmp } from "./RigIllustrations";
 import { RigFigureLink } from "./RigFigureLink";
-import styles from "./RigScene.module.css";
+import { faceplateName, rigCopy as copy } from "./rig-copy";
+import styles from "./RigDiagram.module.css";
 
-function copy(key: string) {
-  if (!(key in SITE_COPY.play)) throw new Error(`Unknown scene copy: ${key}`);
-  return SITE_COPY.play[key as keyof typeof SITE_COPY.play];
+type Props = { rig: RigWorkbench; scene: RigSceneState; view: RigView };
+type DeviceLink = (item: GearItem, artwork: ReactNode, active?: boolean) => ReactNode;
+
+// Drawing coordinates only. rigWorkbench owns which edges are present and why.
+const INPUT_X = { fgn: 22, duo: 114 } as const;
+const AUDIO_GEOMETRY: Record<string, { path: string; end: readonly [number, number] }> = {
+  "board-orange": { path: "M770 389H799Q814 389 814 370V197Q814 168 845 168H933Q956 168 956 195V246", end: [956, 246] },
+  "board-opus": { path: "M573 408V272Q573 254 558 254", end: [558, 254] },
+  "opus-op1": { path: "M770 389H786Q799 389 799 371V231Q799 218 828 218", end: [828, 218] },
+  "op1-phones": { path: "M995 238C1012 238 1010 287 981 288H915Q900 288 900 308V369", end: [900, 369] },
+  "op1-ep35": { path: "M995 238C1012 238 1010 288 984 288H955Q947 288 947 307V340", end: [947, 340] },
+};
+
+const CONTROL_GEOMETRY: Record<string, string> = {
+  "g3-op1-control": "M754 423H801Q816 423 816 402V257Q816 248 828 248",
+  "ep127-control": "M889 468Q976 468 973 403",
+};
+
+function Footprint({ item, active, link, preset }: { item: GearItem; active: boolean; link?: DeviceLink; preset?: number }) {
+  const f = item.footprint!;
+  const w = f.rotation === 90 ? f.h : f.w;
+  const h = f.rotation === 90 ? f.w : f.h;
+  const compact = h < 32 || w < 31;
+  const shortName = faceplateName(item);
+  const labelSize = Math.min(16, Math.max(9, (w - 12) / (shortName.length * .55)));
+  const isSwitcher = item.id === "gigrig-g3s";
+  const isExpression = item.id === "lehle-dual-expression";
+  const artwork = <>
+    <rect width={w} height={h} y="3" rx="5" fill="#181b19" />
+    <rect className={styles.deviceFace} width={w} height={h - 2} rx="5" fill={f.color} />
+    <path d={`M6 2H${w - 6}`} stroke="#fff" opacity=".48" />
+    {!compact && [[6, 7], [w - 6, 7], [6, h - 9], [w - 6, h - 9]].map(([x, y]) =>
+      <circle key={`${x}-${y}`} cx={x} cy={y} r="1.4" className={styles.screw} />)}
+    {Array.from({ length: f.knobs }, (_, i) => {
+      const columns = Math.min(f.knobs, w > 96 ? 4 : 3);
+      const column = i % columns;
+      const x = 12 + column * ((w - 24) / Math.max(1, columns - 1)) + (columns === 1 ? (w - 24) / 2 : 0);
+      const y = 13 + Math.floor(i / columns) * 14;
+      return <g key={i}><circle cx={x} cy={y} r="5.2" fill="#e2e2d8" stroke="#343731" /><path d={`M${x} ${y - 4}v4`} stroke="#343731" /></g>;
+    })}
+    {Array.from({ length: f.switches }, (_, i) => <circle key={i} cx={w * ((i + 1) / (f.switches + 1))} cy={h - 14} r="5.2" className={styles.stomp} />)}
+    {item.loop ? <g className={styles.loopMark}>
+      <rect x="7" y={h - 30} width="23" height="14" rx="2" />
+      <text x="18.5" y={h - 23} textAnchor="middle" dominantBaseline="central">{String(item.loop).padStart(2, "0")}</text>
+    </g> : null}
+    {isSwitcher ? <g className={styles.switcherArt}>
+      <text x="20" y="72">G3S</text><rect x="85" y="51" width="132" height="24" rx="2" />
+      {Array.from({ length: 14 }, (_, i) => <circle key={i} cx={35 + (i % 7) * 61} cy={i < 7 ? 27 : 103} r="7.5" data-engaged={(i + 7) % 14 + 1 === preset} />)}
+    </g> : isExpression ? <g className={styles.expressionArt}>
+      <rect x="13" y="13" width={w - 26} height={h - 26} rx="12" />
+      {Array.from({ length: 7 }, (_, i) => <path key={i} d={`M23 ${34 + i * 22}h${w - 46}`} />)}
+    </g> : null}
+    {!isSwitcher && !isExpression && w >= 35 ? <g className={styles.stamp}>
+      <rect x="4" y={compact ? h / 2 - 7 : Math.round(h * .58) - 10} width={w - 8} height={compact ? 14 : 20} rx="1.5" />
+      <text x={w / 2} y={compact ? h / 2 : Math.round(h * .58)} dominantBaseline="central" textAnchor="middle" fontSize={labelSize}
+        textLength={shortName.length * 5.5 > w - 12 ? w - 12 : undefined} lengthAdjust="spacingAndGlyphs">{shortName}</text>
+    </g> : null}
+  </>;
+  return <g transform={`translate(${f.x} ${f.y})`} data-device={link ? item.id : undefined} data-active={active}>
+    {link ? link(item, artwork, active) : artwork}
+  </g>;
 }
 
-type Props = { manifest: GearManifest; state: RigSceneState; view: RigView; active: Set<number> };
+export function RigScene({ rig, scene, view }: Props) {
+  const lifted = view.deck === "lower";
+  const displayed = new Set(rig.visibleDevices.map(item => item.id));
+  const active = (item: GearItem) => Boolean(item.loop && rig.active.has(item.loop));
+  const drawDevice: DeviceLink = (item, artwork, engaged) => {
+    const object = RIG_OBJECT_CONTRACT.find(entry => entry.gearId === item.id);
+    return <RigFigureLink href={object ? rigObjectHref(object, view, scene) : rigInspectHref(item.id, view, scene)} className={styles.deviceLink}
+      data-rig-object={object?.id} data-selected={rig.selected?.id === item.id}
+      aria-current={rig.selected?.id === item.id ? "true" : undefined}
+      aria-label={`${item.brand} ${item.model} · ${copy(`rig-${item.status}-label`)}${item.loop ? ` · ${copy(engaged ? "rig-active-label" : "rig-bypassed-label")}` : ""}`}>
+      {artwork}
+    </RigFigureLink>;
+  };
+  const device = (id: string, artwork: ReactNode) => drawDevice(rig.items.get(id)!, artwork);
+  const output = new Set(rig.overview.slice(2));
 
-export function RigArtwork({ manifest, state, view, active }: Props) {
-  const tape = state.scene !== "home";
-  const portable = state.scene === "portable";
-  const control = tape && view.bank === 2;
-  const guitarJack = state.guitar === "fgn" ? "146 386" : "300 406";
-  const guitarNames = Object.fromEntries(manifest.items.filter(i=>i.kind==='guitar').map(i=>[i.id,`${i.brand} ${i.model}`]));
-  return <svg className={styles.art} viewBox="0 0 1200 680" fontFamily="Arial, sans-serif" role="group" aria-labelledby="rig-art-title rig-art-desc" data-scene={state.scene} data-guitar={state.guitar}>
-    <title id="rig-art-title">{copy("rig-scene-title")}</title><desc id="rig-art-desc">{copy("rig-scene-alt")}</desc>
+  return <svg className={styles.diagram} viewBox="0 0 1020 570" role="group"
+    aria-labelledby="rig-art-title rig-art-desc" data-rig-diagram data-deck={view.deck} data-scene={scene.scene} data-guitar={scene.guitar}>
+    <title id="rig-art-title">{copy("rig-board-title")}</title><desc id="rig-art-desc">{copy("rig-scene-alt")}</desc>
     <defs>
-      <pattern id="rig-weave" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 0h5M0 0v5" fill="none" stroke="#655e45" strokeWidth="1" opacity=".5" /></pattern>
-      <pattern id="rig-grille" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#a6af99" opacity=".55"/></pattern>
-      <pattern id="rig-rug" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 0h16M0 8h16" stroke="#8e775c" strokeWidth=".7" opacity=".28" /></pattern>
+      <pattern id="rig-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#aea99c" strokeWidth=".6" opacity=".52" /></pattern>
+      <pattern id="rig-weave" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 0h5M0 0v5" fill="none" stroke="#655e45" opacity=".5" /></pattern>
+      <pattern id="rig-grille" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#a6af99" opacity=".55" /></pattern>
+      <pattern id="rig-slots" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 3h16m-16 1h16" stroke="#454944" strokeWidth="1" /></pattern>
+      <linearGradient id="rig-case" x2="0" y2="1"><stop stopColor="#696e66" /><stop offset="1" stopColor="#383d38" /></linearGradient>
+      <linearGradient id="rig-rail" x2="0" y2="1"><stop stopColor="#e1e0d7" /><stop offset="1" stopColor="#9b9c92" /></linearGradient>
     </defs>
-    <rect width="1200" height="680" fill="#efefe6" />
-    <path d="M0 366H1200V680H0Z" fill="#e3e4d6"/>
-    <path d="M0 355h1200v11H0Z" fill="#d1d5c5"/>
-    <path d="M0 356h1200" stroke="#9ea894" opacity=".65"/>
-    <path d="M27 0h265v354H27Z" fill="#f8f6eb" opacity=".55"/>
-    <path d="M27 366 292 366 645 680 122 680Z" fill="#f7f3df" opacity=".32"/>
-    <path d="M386 409 822 430 854 631 280 617Z" fill="#b9ae8a" stroke="#a99d7c"/>
-    <path d="M386 409 822 430 854 631 280 617Z" fill="url(#rig-rug)"/>
-    <path d="M397 424 807 444 834 615 302 602Z" fill="none" stroke="#ddd2af" strokeWidth="3"/>
-    {Array.from({length:33},(_,i)=><path key={i} d={`M${282+i*17} ${619+i*.43}l-3 9`} stroke="#a99c7c" strokeWidth="2"/>)}
-    <ellipse cx="786" cy="564" rx="307" ry="19" fill="#687760" opacity=".1" />
-    <path d="M477 317 463 546m613-229 23 244M490 315l38 214m518-214-18 228" stroke="#788571" strokeWidth="8" strokeLinecap="round"/>
-    <path d="M440 300 480 281h642l22 19Z" fill="#bec6b0" stroke="#9da88f"/>
-    <path d="M440 300h704v15H440Z" fill="#87977e" stroke="#6a7c64"/>
-    <path d="M455 308h673" stroke="#b1bea3"/>
-    <path d="M513 121h275" stroke="#95a18c" strokeWidth="1"/>
-    <text x="513" y="105" fill="#52614d" fontSize="11" letterSpacing="2">OP–1 / EP–35</text>
-    <text x="45" y="31" fill="#687361" fontSize="10" letterSpacing="2">01 / 02</text>
-    <text x="1090" y="651" fill="#687361" fontSize="10" letterSpacing="2">SA550XDM</text>
-
-    <g className={styles.cables} fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d={`M${guitarJack} C190 527 281 527 346 485 S358 432 397 432`} stroke="#f4f1e4" strokeWidth="9"/>
-      <path data-cable="guitar-board" d={`M${guitarJack} C190 527 281 527 346 485 S358 432 397 432`} stroke="#a24a2a" strokeWidth="4"/>
-      {tape ? <><path d="M771 446C824 447 824 344 812 329S462 340 463 245Q463 195 500 195" stroke="#f4f1e4" strokeWidth="9"/><path data-cable="opus-op1" d="M771 446C824 447 824 344 812 329S462 340 463 245Q463 195 500 195" stroke="#a24a2a" strokeWidth="4"/></> : null}
-      {tape && !portable ? <path data-cable="op1-phones" d="M792 195C831 195 794 228 817 276" stroke="#a24a2a" strokeWidth="4"/> : null}
-      {portable ? <path data-cable="op1-ep35" d="M792 195C848 170 865 213 907 213S941 187 965 178" stroke="#a24a2a" strokeWidth="4"/> : null}
-      {control ? <path data-cable="g3-op1-control" d="M743 442C797 431 781 356 754 355H469Q441 355 441 304V230Q441 178 493 178" stroke="#4b7586" strokeWidth="2.5" strokeDasharray="7 7"/> : null}
-      {portable ? <path data-cable="ep127-control" d="M911 591Q1173 574 1115 312" stroke="#4b7586" strokeWidth="2.5" strokeDasharray="3 8" /> : null}
+    <g aria-hidden="true" pointerEvents="none">
+      <rect width="1020" height="570" className={styles.paper} />
+      <rect x="12" y="12" width="996" height="546" fill="url(#rig-grid)" />
+      <path d="M12 25V12h13m970 0h13v13M12 545v13h13m970 0h13v-13" className={styles.crop} />
+      <text x="28" y="41" className={styles.index}>{copy("rig-scene-input-label")}</text>
+      <text x="833" y="41" className={styles.index}>{copy("rig-scene-out-label")}</text>
     </g>
 
-    <g transform="translate(66 45) scale(.82)">
-      {state.guitar==='fgn' ? <ellipse cx="70" cy="472" rx="68" ry="17" fill="none" stroke="#a24a2a" strokeWidth="2"/> : null}
-      <RigFigureLink data-rig-object="fgn" href={rigObjectHref(RIG_OBJECT_BY_ID.fgn,view,state)} aria-label={copy("rig-scene-fgn-label")} aria-current={state.guitar==='fgn'?'true':undefined} className={styles.object}><title>{guitarNames[sceneGuitars.fgn]}</title><Guitar/></RigFigureLink>
+    <g transform="translate(220 77)">
+      {drawDevice(rig.board, <>
+        <rect x="-4" y="6" width="558" height="463" rx="12" fill="#1c201d" opacity=".2" />
+        <rect x="-8" y="-8" width="566" height="476" rx="12" fill="url(#rig-case)" stroke="#272c27" strokeWidth="2" />
+        <rect x="-5" y="-5" width="560" height="469" rx="9" fill="none" stroke="#a4a69c" strokeWidth="2" />
+        <path d="M217 466v6q0 8 8 8h98q8 0 8-8v-6" fill="none" stroke="#353a34" strokeWidth="6" />
+      </>)}
+      <g className={styles.underlay} aria-hidden={!lifted || undefined}>
+        <rect x="0" y="0" width="550" height="322" rx="6" fill="#272e2c" />
+        <rect x="0" y="0" width="550" height="322" rx="6" fill="url(#rig-slots)" />
+        <path d="M18 150h488m-462 58h214m149 0h96M97 35v249m310-245v247" stroke="#778074" strokeDasharray="4 5" fill="none" opacity=".6" />
+        {[62, 489].map(x => <g key={x}><path d={`M${x} 5l18 65-8 8-18-66Z`} fill="url(#rig-rail)" stroke="#363c35" /><circle cx={x + 6} cy="18" r="3" className={styles.screw} /></g>)}
+        {[...rig.items.values()].filter(item => item.placement === "lower" && item.footprint).map(item =>
+          <Footprint key={item.id} item={item} active={active(item)} link={displayed.has(item.id) ? drawDevice : undefined} />)}
+      </g>
+      <g className={styles.lid} aria-hidden={lifted || undefined}>
+        <rect className={styles.lidSurface} x="0" y="0" width="550" height="322" rx="4" />
+        <rect x="0" y="0" width="550" height="322" rx="4" fill="url(#rig-slots)" />
+        <path d="M0 9h550M0 318h550" className={styles.rail} />
+        <g className={styles.lidGear}>
+          {[...rig.items.values()].filter(item => item.placement === "upper" && item.footprint).map(item =>
+            <Footprint key={item.id} item={item} active={active(item)} link={displayed.has(item.id) ? drawDevice : undefined} />)}
+        </g>
+        <g className={styles.braces}><path d="M10 20 540 305M540 20 10 305M12 163h526" fill="none" stroke="#a2a296" strokeWidth="6" /></g>
+      </g>
+      <g pointerEvents="none" aria-hidden="true">
+        <path d="M1 322h548" className={styles.rail} />
+        {[37, 444].map(x => <g key={x}><rect x={x} y="-5" width="69" height="11" rx="3" fill="url(#rig-rail)" stroke="#6a6e65" /><circle cx={x+8} cy="0" r="2" className={styles.screw} /><circle cx={x+60} cy="0" r="2" className={styles.screw} /></g>)}
+      </g>
+      {rig.visibleDevices.filter(item => item.placement === "both").map(item =>
+        <Footprint key={item.id} item={item} active={active(item)} link={drawDevice} preset={view.preset} />)}
     </g>
-    <g transform="translate(220 65) scale(.82)">
-      {state.guitar==='duo' ? <ellipse cx="70" cy="472" rx="68" ry="17" fill="none" stroke="#a24a2a" strokeWidth="2"/> : null}
-      <RigFigureLink data-rig-object="duo" href={rigObjectHref(RIG_OBJECT_BY_ID.duo,view,state)} aria-label={copy("rig-scene-duo-label")} aria-current={state.guitar==='duo'?'true':undefined} className={styles.object}><title>{guitarNames[sceneGuitars.duo]}</title><Guitar duo/></RigFigureLink>
-    </g>
-    <text x="108" y="466" textAnchor="middle" fill="#303d33" fontSize="13" fontWeight="700">FGN</text>
-    <text x="108" y="483" textAnchor="middle" fill="#63705d" fontSize="10">FLUENCE MODERN</text>
-    <text x="276" y="486" textAnchor="middle" fill="#303d33" fontSize="13" fontWeight="700">DUO–SONIC</text>
-    <text x="276" y="503" textAnchor="middle" fill="#63705d" fontSize="10">FENDER</text>
 
-    <RigFigureLink data-rig-object="op1" href={rigObjectHref(RIG_OBJECT_BY_ID.op1,view,state)} className={styles.object} aria-label={`OP-1 field · ${copy("rig-scene-inventory-label")}`}><g transform="translate(500 180)"><Op1Field/></g></RigFigureLink>
-    <RigFigureLink data-rig-object="ep35" href={rigObjectHref(RIG_OBJECT_BY_ID.ep35,view,state)} className={styles.object} aria-label={`EP-35 · ${copy("rig-scene-inventory-label")}`}><g transform="translate(950 132)"><KoAmp/></g></RigFigureLink>
-    <g transform="translate(814 229) scale(.65)" opacity={tape&&!portable?1:.35}><Headphones/></g>
-    <text x="948" y="339" fontSize="11" fill="#54614e">EP–35 / {copy(`rig-${manifest.items.find(item => item.id === RIG_OBJECT_BY_ID.ep35.gearId)!.status}-label`)}</text>
-    <RigFigureLink data-rig-object="orange" href={rigObjectHref(RIG_OBJECT_BY_ID.orange,view,state)} className={styles.object} aria-label={`Orange Crush 20RT · ${copy("rig-scene-inventory-label")}`}><g transform="translate(865 390)"><OrangeAmp/></g></RigFigureLink>
-    <RigFigureLink data-rig-object="board" href={rigObjectHref(RIG_OBJECT_BY_ID.board,view,state)} className={styles.object} aria-label={copy("rig-scene-board-body")}><g transform="translate(397 411) matrix(.68 .04 -.12 .39 0 0)"><MiniBoard manifest={manifest} active={active}/></g></RigFigureLink>
-    <RigFigureLink data-rig-object="ep127" href={rigObjectHref(RIG_OBJECT_BY_ID.ep127,view,state)} className={styles.object} aria-label={`EP-127 · ${copy("rig-scene-inventory-label")}`}><g transform="translate(830 569)"><KoPedal/></g></RigFigureLink>
-    <text x="884" y="645" textAnchor="middle" fill="#52614b" fontSize="10">EP–127</text>
-    <text x="551" y="656" textAnchor="middle" fill="#52614b" fontSize="11" letterSpacing="1.4">G3S / SCHMIDT ARRAY</text>
-    {!tape ? <g fill="none" strokeLinecap="round"><path d="M771 446C822 446 803 625 1030 625C1160 625 1140 490 1076 421" stroke="#f4f1e4" strokeWidth="9"/><path data-cable="board-orange" d="M771 446C822 446 803 625 1030 625C1160 625 1140 490 1076 421" stroke="#a24a2a" strokeWidth="4"/></g> : null}
-    <g fill="#f7f3e6" stroke="#a24a2a" strokeWidth="2">
-      <circle cx="397" cy="432" r="5"/><circle cx="771" cy="446" r="5"/>
-      {portable?<circle cx="965" cy="178" r="4"/>:null}
-      {tape?<><circle cx="500" cy="195" r="4"/><circle cx="792" cy="195" r="4"/></>:<circle cx="1076" cy="421" r="4"/>}
+    {(["fgn", "duo"] as const).map(guitar => <g key={guitar} className={styles.input} data-rig-input-selected={scene.guitar === guitar}>
+      <g transform={`translate(${INPUT_X[guitar]} 131) scale(.55)`}>
+        {device(sceneGuitars[guitar], <Guitar duo={guitar === "duo"} />)}
+      </g>
+      <text className={styles.tag} textAnchor="middle" x={INPUT_X[guitar] + 39} y="455" aria-hidden="true">{copy(`rig-guitar-${guitar}-short`)}</text>
+    </g>)}
+
+    {output.has("orange-crush-20rt") ? <g transform="translate(821 226) scale(.64)">{device("orange-crush-20rt", <OrangeAmp />)}</g> : null}
+    {output.has("op1-field") ? <g transform="translate(828 204) scale(.57)">{device("op1-field", <Op1Field />)}</g> : null}
+    {output.has("headphones") ? <g transform="translate(871 354) scale(.94)" aria-hidden="true"><Headphones /></g> : null}
+    {output.has("te-ep35") ? <g transform="translate(882 311) scale(.75)">{device("te-ep35", <KoAmp />)}</g> : null}
+    {rig.controls.some(edge => edge.from === "te-ep127") ? <g transform="translate(834 463) scale(.7)">{device("te-ep127", <KoPedal />)}</g> : null}
+
+    <g aria-hidden="true" pointerEvents="none">
+      {rig.audio.filter(edge => !edge.internal || lifted).map(edge => {
+        const jack = INPUT_X[scene.guitar] + 54;
+        const { path, end } = edge.id === "guitar-board"
+          ? { path: `M${jack} 360C${jack + 16} 429 187 421 220 389`, end: [220, 389] }
+          : AUDIO_GEOMETRY[edge.id];
+        return <g key={edge.id} className={edge.internal ? styles.internalAudio : styles.externalAudio}>
+          <path d={path} className={styles.cableUnder} />
+          <path d={path} data-cable={edge.id} className={styles.audioCable} />
+          <circle cx={end[0]} cy={end[1]} r="4" className={styles.jack} />
+        </g>;
+      })}
+      {rig.controls.map(edge => <path key={edge.id} d={CONTROL_GEOMETRY[edge.id]} data-cable={edge.id}
+        className={styles.controlCable} strokeDasharray={edge.kind === "wireless" ? "1 7" : "8 6"} />)}
+      <text className={styles.port} x="205" y="376">A</text>
+      <text className={styles.port} x="778" y="379">{scene.scene === "home" ? "B" : "G"}</text>
     </g>
-    <g fill="#80361d" fontSize="11" fontWeight="700"><text x="382" y="421">A</text><text x="779" y="435">{tape?'G':'B'}</text></g>
   </svg>;
-}
-
-export function RigScene({ manifest, state, view, active }: Props) {
-  const items = new Map(manifest.items.map(i=>[i.id,i]));
-  const route = sceneRoute(state);
-  const devices = RIG_OBJECT_CONTRACT;
-  const label = (id:string) => id==='headphones' ? copy('rig-scene-headphones-label') : items.get(id)?.model ?? id;
-  return <section className={styles.scene} id="music-corner" aria-labelledby="music-corner-title" data-music-corner>
-    <header className={styles.heading}><div><p className={styles.eyebrow}>00 / COLLECTION</p><h2 id="music-corner-title">{copy('rig-scene-title')}</h2></div><p>{copy('rig-scene-body')}</p></header>
-    <div className={styles.console}>
-      <nav aria-label={copy('rig-scene-label')} className={styles.tabs}>{sceneModes.map((scene,i)=><Link replace key={scene} href={rigHref(view,state,{scene})} scroll={false} prefetch={false} aria-current={state.scene===scene?'true':undefined}><span>0{i+1}</span>{copy(`rig-scene-${scene}-label`)}</Link>)}</nav>
-      <nav aria-label={copy('rig-scene-guitar-label')} className={styles.guitars}>{(['fgn','duo'] as const).map(guitar=><Link replace key={guitar} href={rigHref(view,state,{guitar})} scroll={false} prefetch={false} aria-current={state.guitar===guitar?'true':undefined}><i aria-hidden="true"/>{copy(`rig-scene-${guitar}-label`)}</Link>)}</nav>
-    </div>
-    <RigArtwork manifest={manifest} state={state} view={view} active={active}/>
-    <div className={styles.readout} aria-live="off">
-      <div className={styles.routeStory}><p className={styles.eyebrow}>{copy('rig-scene-signal-label')} / 0{sceneModes.indexOf(state.scene)+1}</p><h3>{copy(`rig-scene-${state.scene}-title`)}</h3><p>{copy(`rig-scene-${state.scene}-body`)}</p></div>
-      <ol className={styles.route} aria-label={copy('rig-scene-signal-label')}>{route.map(edge=><li key={edge.id} data-route={edge.id}><span className={styles.routeNumber}>{String(route.indexOf(edge)+1).padStart(2,'0')}</span><div><strong>{label(edge.from)}<b aria-hidden="true"> → </b>{label(edge.to)}</strong><small>{edge.fromPort} → {edge.toPort}{edge.internal?` · ${copy('rig-scene-internal-label')}`:''}</small></div></li>)}</ol>
-    </div>
-    <div className={styles.controlNote}><span className={styles.controlMark} aria-hidden="true"/><p>{view.bank===2?copy(state.scene!=='home'?'rig-scene-control-body':'rig-scene-unused-control-body'):copy('rig-scene-guitar-bank-body')}{state.scene==='portable'?` ${copy('rig-scene-ep127-body')}`:''}</p></div>
-    <nav aria-label={copy('rig-scene-details-label')} className={styles.deviceIndex}>{devices.map((object,i)=>{const item=items.get(object.gearId)!;return <Link replace prefetch={false} key={object.id} data-rig-object-link={object.id} href={rigObjectHref(object,view,state)}><span>{String(i+1).padStart(2,'0')}</span><strong>{item.model}</strong><small>{copy(`rig-${item.status}-label`)} ↗</small></Link>;})}</nav>
-    <p className={styles.caption}>{copy('rig-scene-caption')}</p>
-  </section>;
 }

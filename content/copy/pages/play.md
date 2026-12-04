@@ -223,7 +223,7 @@ Boutique pedals, recording paths, and a board taking shape.
 SA550XDM / REV 07
 
 ## rig-screen-title
-A small rig. Many voices.
+Guitar rig
 
 ## rig-seo-title
 Guitar rig — pedals, presets and the build log
@@ -337,7 +337,7 @@ Output 1 → OPUS input inside the board. Its amp and cabinet sound goes to head
 OPUS USB is for its editor and firmware, not USB audio. Computer recording uses OP-1 USB or a separate audio interface.
 
 ## rig-inventory-title
-The collection, kept properly
+Gear inventory
 
 ## rig-inventory-body
 Owned pedals, ordered hardware and the remaining build plan. A planned position on the board does not mean a purchase is complete.
@@ -703,7 +703,7 @@ Fender / Duo-Sonic
 Illustrated shapes and finishes, not a fit drawing. The FGN model code and finish are unconfirmed; the Fender year and Desert Sand finish remain tentative. The board is a plan; EP-35 is being considered.
 
 ## rig-scene-alt
-Two guitars on stands beside a Schmidt pedalboard, Orange combo, OP-1 field and EP-35 amp. Highlighted cables trace the selected setup; the route is also listed below.
+Two guitars, a hinged pedalboard, and the selected output. Lit pedals belong to the selected preset. The readout gives the route in text.
 
 ## rig-scene-signal-label
 Audio path
@@ -743,6 +743,48 @@ Input
 
 ## rig-scene-idle-label
 Not in this route
+
+## rig-revision-label
+Revision
+
+## rig-lift-label
+Lift deck
+
+## rig-close-label
+Lower deck
+
+## rig-readout-label
+Selected setup
+
+## rig-inspect-label
+Inspect gear
+
+## rig-guitar-fgn-short
+FGN
+
+## rig-guitar-duo-short
+Duo-Sonic
+
+## rig-wiring-label
+Wiring & build notes
+
+## rig-downloads-label
+Sources & downloads
+
+## rig-midi-label
+MIDI control
+
+## rig-wireless-label
+Wireless control
+
+## rig-route-home-note
+The Orange uses its front input; it has no effects loop.
+
+## rig-route-tape-note
+OPUS feeds the OP-1 line input. Start recording on the OP-1.
+
+## rig-route-portable-note
+EP-35 is optional. Start at low volume; the board still needs mains power.
 
 
 ## rig-note-te-ep127

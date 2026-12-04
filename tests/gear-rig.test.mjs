@@ -94,12 +94,46 @@ test("public downloads match current inventory and spreadsheet values are inert"
   } finally { await rm(dir,{recursive:true,force:true}); }
 });
 test("public rig uses local data and semantic navigation without provider reads", async () => {
-  const files = await Promise.all(["app/play/rig/page.tsx","components/play/rig/RigScreen.tsx","lib/gear.ts"].map(source));
+  const files = await Promise.all(["app/play/rig/page.tsx","components/play/rig/RigScreen.tsx","components/play/rig/RigReference.tsx","components/play/rig/RigScene.tsx","lib/gear.ts"].map(source));
   assert.doesNotMatch(files.join("\n"),/fetch\(|loadConnector|from ["']three["']/);
   assert.match(files[1],/aria-current/);
   assert.match(files[1],/<details/);
-  assert.match(files[1],/\/data\/gear\.v1\.json/);
+  assert.match(files[2],/\/data\/gear\.v1\.json/);
   assert.match(files[0],/selectRigView\(query\)/);
+});
+
+test("workbench derives the Dyno preset, the lifted layer and route from the same records", async () => {
+  const { rigWorkbench, selectRigScene } = await import("../lib/rig-scene.ts");
+  const scene=selectRigScene({inspect:"greer-lightspeed"},manifest);
+  const clear=rigWorkbench(manifest,programs,selectRigView({}),scene);
+  const dyno=rigWorkbench(manifest,programs,selectRigView({preset:"10"}),scene);
+  const lifted=rigWorkbench(manifest,programs,selectRigView({preset:"10",deck:"lower"}),scene);
+  assert.deepEqual(dyno.engaged.filter(item=>!clear.active.has(item.loop)).map(item=>item.id),["greer-lightspeed","keeley-dyno-my-roto"]);
+  assert.equal(dyno.selected.id,"greer-lightspeed");
+  assert.deepEqual(dyno.audio,clear.audio);
+  assert.deepEqual(dyno.overview,["fgn-dark-odyssey","schmidt-sa550xdm","orange-crush-20rt"]);
+  assert.ok(dyno.visibleDevices.some(item=>item.id==="greer-lightspeed"));
+  assert.ok(!lifted.visibleDevices.some(item=>item.id==="greer-lightspeed"));
+  assert.ok(lifted.visibleDevices.some(item=>item.id==="gigrig-genx4lc"));
+  assert.deepEqual(lifted.active,dyno.active);
+});
+
+test("inspection is bounded to reviewed gear and control paths never enter the audio overview", async () => {
+  const { selectRigScene, rigWorkbench, sceneControls }=await import("../lib/rig-scene.ts");
+  for (const inspect of ["unknown", "constructor", ["gigrig-g3s", "te-ep35"], "x".repeat(65), "https://example.com/"]) {
+    assert.equal(selectRigScene({inspect},manifest).inspect,undefined);
+  }
+  assert.equal(selectRigScene({inspect:"fishman-fluence"},manifest).inspect,"fgn-dark-odyssey");
+  const tape=selectRigScene({scene:"tape"},manifest);
+  assert.deepEqual(sceneControls(tape,1),[]);
+  assert.deepEqual(sceneControls(tape,2).map(edge=>edge.via),[["cme-h4midi-wc","cme-c2midi-pro"]]);
+  for (const [scene, output, control] of [["home","orange-crush-20rt",[]],["tape","headphones",["midi"]],["portable","te-ep35",["midi","wireless"]]]) {
+    const model=rigWorkbench(manifest,programs,selectRigView({bank:"2"}),selectRigScene({scene},manifest));
+    assert.equal(model.overview.at(-1),output);
+    assert.deepEqual(model.controls.map(edge=>edge.kind),control);
+    assert.ok(!model.overview.includes("two-notes-opus"));
+    assert.ok(!model.overview.includes("te-ep127"));
+  }
 });
 
 test("music corner bounds selection and preserves the sound across setup/guitar changes", async () => {

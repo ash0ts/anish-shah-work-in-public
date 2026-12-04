@@ -8,13 +8,13 @@ import type { ComponentProps } from "react";
 export function RigFigureLink({ href, children, ...props }: ComponentProps<"a"> & { href: string }) {
   const router = useRouter();
   return (
-    <Link {...props} href={href} replace prefetch={false} onClick={(event) => {
+    <Link {...props} href={href} replace scroll={false} prefetch={false} onClick={(event) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
           event.ctrlKey || event.shiftKey || event.altKey) return;
       // Keep the Room entry directly behind this screen. In particular, a
       // device's fragment link must not add a native extra history entry.
       event.preventDefault();
-      router.replace(href);
+      router.replace(href, { scroll: false });
     }}>
       {children}
     </Link>

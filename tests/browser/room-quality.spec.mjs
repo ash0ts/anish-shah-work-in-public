@@ -1716,12 +1716,13 @@ test("music-corner choices return to the room and restore its object focus", asy
   await expect(page.locator('[data-room-screen][data-object="rig"]')).toBeVisible();
   await page.getByRole("navigation", { name: "Choose the guitar" }).getByRole("link", { name: "Fender / Duo-Sonic", exact: true }).click();
   await expect(page.locator("svg[data-guitar]")).toHaveAttribute("data-guitar", "duo");
-  await page.getByRole("navigation", { name: "Choose a setup" }).getByRole("link", { name: "02 To tape", exact: true }).click();
+  await page.getByRole("navigation", { name: "Choose a setup" }).getByRole("link", { name: "To tape", exact: true }).click();
   await expect(page.locator("svg[data-scene]")).toHaveAttribute("data-scene", "tape");
-  const controller = page.locator('[data-rig-object="ep127"]');
-  await controller.focus();
-  await controller.press("Enter");
-  await expect(page).toHaveURL(/guitar=duo.*#gear-te-ep127$/);
+  const recorder = page.locator('[data-rig-object="op1"]');
+  await recorder.focus();
+  await recorder.press("Enter");
+  await expect(page).toHaveURL(/guitar=duo&inspect=op1-field#rig-readout$/);
+  await expect(page.locator('[data-rig-inspection="op1-field"]')).toContainText("LINE IN");
   await page.getByRole("link", { name: "Back to room", exact: true }).click();
   await expectPlayOverview(page);
   const returned = await expectRoomReady(page, { context: "returning from music-corner choices" });

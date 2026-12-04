@@ -17,5 +17,6 @@ export const metadata: Metadata = publicPageMetadata({
 export default async function RigPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const query = await searchParams;
   const { RigScreen } = await ROOM_SCREEN_LOADERS.rig();
-  return <RigScreen manifest={publicGearManifest()} programs={publicRigPrograms()} view={selectRigView(query)} scene={selectRigScene(query)} />;
+  const manifest = publicGearManifest();
+  return <RigScreen manifest={manifest} programs={publicRigPrograms()} view={selectRigView(query)} scene={selectRigScene(query, manifest)} />;
 }
