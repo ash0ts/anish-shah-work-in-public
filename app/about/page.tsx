@@ -5,6 +5,7 @@ import { HomeTopicIcon } from "@/components/HomeVisualIcons";
 import { aboutCareerPhases } from "@/lib/about-career";
 import { aboutSpeakerProfileFrom } from "@/lib/about-speaker";
 import { SITE_COPY } from "@/lib/copy";
+import { visibleDiscoveryLinks } from "@/lib/work-discovery";
 import { requestCspNonce } from "@/lib/server/csp";
 import { getPublicContentView } from "@/lib/server/public-content";
 import {
@@ -102,6 +103,9 @@ export default async function AboutPage() {
               {SITE_COPY.about["work-cta"]}
               <span aria-hidden="true">↗</span>
             </Link>
+            {visibleDiscoveryLinks(bundle, "about").map(({ href, title }) => (
+              <Link key={href} href={href} prefetch={false}>{title}</Link>
+            ))}
           </div>
         </div>
       </header>

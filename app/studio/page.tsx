@@ -16,12 +16,14 @@ import { getCopyOwnershipReport } from "@/lib/server/copy-ownership";
 import { listEditorialRecords } from "@/lib/server/editorial";
 import { ownerAuthorizationForEmail } from "@/lib/server/owner-auth";
 import { ensureSanitizedPublicRecords } from "@/lib/server/public-record-seed";
-import { runtimeValue } from "@/lib/server/runtime-env";
+import { runtimeDatabase, runtimeSiteMeasurementConfigured, runtimeValue } from "@/lib/server/runtime-env";
+import { siteMeasurementEnabled } from "@/lib/server/site-measurement-settings";
 import { CopyOwnershipSummary } from "./CopyOwnershipSummary";
 import { EditorialRecords } from "./EditorialRecords";
 import { PlayPromotionControls } from "./PlayPromotionControls";
 import { SimulationProviderApprovals } from "./SimulationProviderApprovals";
 import { StudioCollections } from "./StudioCollections";
+import { SiteMeasurementControls } from "./SiteMeasurementControls";
 import { TravelDeskEntry } from "./travel/TravelDeskEntry";
 import styles from "./studio.module.css";
 
@@ -319,6 +321,9 @@ export default async function StudioPage({
       />
 
       <TravelDeskEntry atlasMode={runtimeValue("TRAVEL_ATLAS_MODE") ?? null} />
+      {runtimeSiteMeasurementConfigured() ? (
+        <SiteMeasurementControls initiallyEnabled={await siteMeasurementEnabled(runtimeDatabase())} />
+      ) : null}
 
       {overview.status !== "database_setup_required" &&
       runtimeValue("SIMULATION_EXPERIENCE_MODE") !== "disabled" ? (

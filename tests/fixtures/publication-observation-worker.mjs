@@ -28,6 +28,9 @@ const observationWorker = {
     const observation = { reads: 0, validations: 0 };
     const database = {
       prepare(sql) {
+        if (sql.startsWith("SELECT value_json FROM editorial_settings") && bindings.MEASUREMENT_SINK) {
+          return { bind: () => ({ first: async () => ({ value_json: '{"enabled":true}' }) }) };
+        }
         if (!sql.includes("publication.current")) throw new Error("Unexpected fixture query");
         return { async first() {
           observation.reads += 1;
@@ -36,6 +39,14 @@ const observationWorker = {
       },
     };
     const env = { ...bindings, DB: database, WORK_RATE_LIMITER: { async limit() { return { success: true }; } } };
+    if (bindings.MEASUREMENT_SINK) {
+      env.SITE_MEASUREMENT_RATE_LIMITER = { async limit() { return { success: true }; } };
+      env.SITE_MEASUREMENT = { writeDataPoint(point) {
+        context.waitUntil(bindings.MEASUREMENT_SINK.fetch("https://fixture.invalid/measurement", {
+          method: "POST", body: JSON.stringify(point),
+        }));
+      } };
+    }
     return observations.run(observation, () => withEnv(env, async () => {
       const response = await application.fetch(request, env, context);
       // Consume streaming SSR inside the context, including late metadata.
@@ -43,7 +54,7 @@ const observationWorker = {
       const headers = new Headers(response.headers);
       headers.set("x-fixture-publication-reads", String(observation.reads));
       headers.set("x-fixture-publication-validations", String(observation.validations));
-      return new Response(body, { status: response.status, headers });
+      return new Response([204, 205, 304].includes(response.status) ? null : body, { status: response.status, headers });
     }));
   },
 };

@@ -47,6 +47,13 @@ request path, durable store, or progressive-enhancement boundary changes.
   composed connection/permission/snapshot/publication view and expose one next
   action; Git-owned copy is shown read-only here.
 - `app/api/studio/**`: canonical owner read/write APIs.
+- `components/measurement/**`, `worker/site-measurement.ts`: opt-in visitor
+  events. Keep eligibility and the event shape closed; no URLs, raw referrers,
+  cookies, IDs, private pages, or preview writes. Aggregates and the default
+  pause belong to `docs/operations/observability.md`.
+- `lib/work-discovery.ts`, `app/work/page.tsx`, and `app/sitemap.ts`: visible Work
+  links, bucket-only canonicals, and the canonical sitemap. Preserve search
+  and filter noindex behavior, and use `docs/operations/search-discovery.md`.
 - `app/api/connectors/**`: public reads, exact OAuth callbacks, and retained compatibility redirects—not new owner mutations.
 - `lib/server/http/**`: thin, reusable authenticated request handlers.
 - `lib/server/publication-request-context.ts`: request-scoped promise sharing

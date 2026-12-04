@@ -639,6 +639,10 @@ test("robots and sitemap publish only public editorial surfaces", async () => {
   assert.match(robots, /Sitemap: https:\/\/anish-shah-is\.online\/sitemap\.xml/i);
   assert.match(sitemap, /<loc>[^<]+\/work<\/loc>/i);
   assert.match(sitemap, /<loc>[^<]+\/work\/wandb-mcp-server<\/loc>/i);
+  for (const bucket of ["products-open-source", "courses-learning", "writing-research", "talks-programs"]) {
+    assert.match(sitemap, new RegExp(`<loc>[^<]+/work\\?bucket=${bucket}</loc>`, "u"));
+  }
+  assert.doesNotMatch(sitemap, /[?&]page=/u);
   assert.match(sitemap, /<loc>[^<]+\/about<\/loc>/i);
   assert.doesNotMatch(sitemap, /\/studio|\/api\//i);
   assert.doesNotMatch(sitemap, /workers\.dev/i);
@@ -653,6 +657,34 @@ test("robots and sitemap publish only public editorial surfaces", async () => {
   for (const pathname of ["/", "/about", "/work", "/work?bucket=products-open-source", "/work?bucket=talks-programs&page=2", "/work/wandb-mcp-server", "/assets/organizations/brand.svg"]) {
     assert.equal(blocked(pathname), false, pathname);
   }
+});
+
+test("four Work collections self-canonicalize and link every visible project in HTML", async () => {
+  const seen = new Set();
+  const titles = new Set();
+  const types = ["products-open-source", "courses-learning", "writing-research", "talks-programs"];
+  for (const bucket of types) {
+    const groups = publicBundle.workGroups.filter(({ bucket: kind, publicationState }) => kind === bucket && publicationState === "public");
+    for (let page = 1; page <= Math.ceil(groups.length / 24); page += 1) {
+      const href = `/work?bucket=${bucket}${page > 1 ? `&page=${page}` : ""}`;
+      const markup = documentMarkup(await renderHtml(href));
+      const canonical = markup.match(/<link\b(?=[^>]*\brel="canonical")(?=[^>]*\bhref="([^"]+)")[^>]*>/iu)?.[1];
+      assert.equal(decodeHtml(canonical ?? ""), `https://anish-shah-is.online${href}`);
+      assert.doesNotMatch(markup, /<meta\b[^>]*name="robots"[^>]*noindex/iu);
+      const title = markup.match(/<title>([^<]+)<\/title>/iu)?.[1];
+      assert(title && !titles.has(title), href);
+      titles.add(title);
+      for (const [, slug] of markup.matchAll(/<a\b[^>]+href="\/work\/([a-z0-9-]+)(?:#[^"]+)?"[^>]*>/gu)) seen.add(slug);
+      if (page < Math.ceil(groups.length / 24)) {
+        assert.match(markup, new RegExp(`href="/work\\?bucket=${bucket}&amp;page=${page + 1}(?:#work-index)?"`, "u"));
+      }
+    }
+  }
+  assert.deepEqual([...seen].sort(), publicBundle.workGroups.filter(({ publicationState }) => publicationState === "public").map(({ slug }) => slug).sort());
+  for (const href of ["/work?bucket=does-not-exist", "/work?bucket=products-open-source&topic=agent-systems", "/work?bucket=products-open-source&utm_source=google"]) {
+    assert.match(await renderHtml(href), /<meta\b[^>]*name="robots"[^>]*noindex/iu);
+  }
+  assert.equal((await render("/work?bucket=courses-learning&page=9")).status, 404);
 });
 
 test("public pages expose canonical, social, and structured metadata", async () => {

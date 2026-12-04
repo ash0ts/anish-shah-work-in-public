@@ -144,26 +144,69 @@ Compare CPU failures, 5xx responses, filtered-page crawl volume, and spend after
 28 days. Field targets are p75 LCP ≤2.5 s, INP ≤200 ms, and CLS ≤0.1. Laboratory
 scores are separate evidence; low traffic means insufficient field data.
 
-## Web Analytics: disabled pending privacy compatibility
+## Visitor measurement
 
-Last verified: 2026-11-15. The official Cloudflare beacon (2026.10.1;
-SHA-256 `637381256384554e1cc3309a62fb238a51b83e7f10b2a56d8ba15dbc73ca762e`)
-failed the approved boundary even with `spa:false`: a late beacon after a
-public-to-Studio transition contained `/studio`, and a public landing from
-Studio included that private referrer path. Query values were stripped, but
-private-route transmission still fails the policy. Analytics remains disabled;
-neither CSP nor automatic injection is enabled to accommodate it.
+Keep Cloudflare Web Analytics automatic injection disabled without deleting its
+historical reports. The old beacon could send a Studio URL as a referrer or in
+a late event, even with `spa:false`. The Worker adds `no-transform` to HTML
+without changing private cache rules. Keep the CSP same-origin.
 
-Reproduce with `npm run analytics:privacy:probe`. This manual, network-dependent
-diagnostic downloads only the official script. All browser traffic is intercepted
-and fulfilled locally; it uses a synthetic origin, a dummy token, and synthetic
-canaries. No visitor telemetry reaches Cloudflare. Do not add this vendor-network
-probe as a PR gate. A future integration requires passing tests for landing
-URLs, referrers, query-bearing routes, callbacks, late events, and SPA transitions,
-then a reviewed production-only, nonce-bound integration. `spa:false` by itself
-does not meet those requirements.
+The signed-out public footer and Privacy page offer an off-by-default checkbox.
+Global Privacy Control overrides it. The only stored browser value is the
+preference. Clean public document loads can report one entry source and Web
+Vitals; eligible actions also include project and Room opens, artifact clicks,
+speaker copies, and rig opens when the rig is present. Room load time and
+fallback are separate events. A page load, click, and copy do not form a
+visitor history. The collector receives no URL, raw referrer, cookie, visitor
+identifier, provider data, or client timestamp. Exact approved source tags
+are mapped in the browser; other query-bearing views are excluded.
 
-Official references (last verified 2026-11-15):
+The production Worker has a write-only Analytics Engine binding and a separate,
+salted 60/minute per-location rate limit. A missing, malformed, or unavailable
+owner setting discards events. Keep it paused for the first candidate check.
+Run the synthetic browser test against the exact build, verify no old beacon
+appears on public HTML, and inspect the live collector request envelopes with
+the collector paused. Then use **Studio → Site measurement → Accept opted-in
+measurements**. **Pause measurement** stops new storage without removing the
+browser preference or deleting previous events.
+
+Use the fixed aggregate queries from `scripts/site-measurement-report.mjs`
+in the owner-only Cloudflare dashboard or with a locally held **Account
+Analytics: Read** token scoped to this account. Start without `--read` to
+inspect the queries. Never add a reporting token to the Worker, repo, or logs.
+The script suppresses estimates and p75 values below 30 actual observations per
+group. Weighted estimates account for Analytics Engine sampling. Retention is
+three months. The report does not estimate unique people. Compare LCP, INP and
+CLS with [field thresholds](https://web.dev/articles/vitals), not Lighthouse
+scores. No INP from a load without interaction is missing data, not zero.
+
+In the private Cloudflare scorecard keep these rows separate:
+
+| Question | Source | Check |
+| --- | --- | --- |
+| Traffic and crawling | Zone aggregate requests and verified crawler categories | Public traffic and crawler requests, not people; do not export raw URLs |
+| Reliability | Worker metrics and redacted maintenance logs | CPU-limit outcomes, Worker 5xx, and last maintenance success |
+| Field speed | Fixed Analytics Engine query | Sample count and weighted p75 per page group |
+| Actions and entries | Fixed Analytics Engine query | Event counts by group or coarse source; no session stitching |
+| Cost | Account usage, separated by product | Workers, D1, R2, Images and Browser Run are separate meters |
+
+Send runtime monitors only to the existing owner email. Count any CPU-limit
+outcome, at least five production Worker 5xx responses over ten minutes, and
+zero `worker_maintenance_complete` events over three hours. Use an hourly
+repeat interval and preview each query before saving. Verify a missing
+heartbeat alerts on zero matches, not only on an explicit failure.
+
+For a post-release Browser Run pilot use one signed-out session and only
+Home, the MCP project, and Play. Inspect HTTP status and semantic headings;
+rendering the Room in real Chromium and WebKit is a separate gate. Close the
+session in a finally block or use Stop in Script Studio, and track total
+browser time against the one-hour pilot budget. Keep Workers Builds disconnected
+if its token requires production write permissions; compare times only after
+a no-deploy, trusted-branch build is possible without that grant.
+
+Official references (last verified 2026-12-04):
 [Workers spending controls](https://developers.cloudflare.com/workers/platform/spend-management/),
-[Web Analytics SPA controls](https://developers.cloudflare.com/web-analytics/get-started/web-analytics-spa/),
-and [beacon payload](https://developers.cloudflare.com/speed/observatory/rum-beacon/).
+[Analytics Engine limits and retention](https://developers.cloudflare.com/analytics/analytics-engine/limits/),
+[Analytics Engine SQL](https://developers.cloudflare.com/analytics/analytics-engine/sql-api/),
+[Browser Run scripts](https://developers.cloudflare.com/changelog/post/2026-11-20-script-endpoint/),
+and [Cloudflare Monitors](https://developers.cloudflare.com/notifications/monitors/).

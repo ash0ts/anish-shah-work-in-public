@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { MeasurementChoice } from "@/components/measurement/PublicMeasurement";
+import { runtimeSiteMeasurementConfigured } from "@/lib/server/runtime-env";
 import { steamStorageCountries } from "@/lib/server/connectors/steam-policy";
 import { publicPageMetadata } from "@/lib/seo";
 import styles from "./privacy.module.css";
@@ -178,11 +181,28 @@ export default function PrivacyPage() {
         <section>
           <h2>What visitors load</h2>
           <p>
-            No visitor-analytics beacon is enabled. Cloudflare processes network
-            requests and may record request URLs and error metadata for security
-            and operations. The application’s own events omit URLs, search
-            terms, identities, and request bodies.
+            Cloudflare counts network requests and may record request URLs and
+            error metadata for security and operations. The site’s operational
+            events omit URLs, search terms, identities, and request bodies.
           </p>
+          {runtimeSiteMeasurementConfigured() ? (
+            <div id="site-measurement">
+              <h3>Optional site measurements</h3>
+              <p>
+                Off by default. If you opt in, this site counts entry sources,
+                page and Room speed, and actions like opening a project or
+                copying the speaker bio. These are event counts, not counts of people.
+              </p>
+              <p>
+                The report uses page groups and source labels. It excludes private
+                pages and filtered views and contains no full URLs, search terms,
+                cookies, or visitor IDs. Cloudflare retains the events for three
+                months. This browser saves only your choice, and Global Privacy
+                Control keeps measurements off.
+              </p>
+              <Suspense fallback={null}><MeasurementChoice /></Suspense>
+            </div>
+          ) : <p>No optional visitor measurement runs in this environment.</p>}
           <p>
             Watch, Read, Listen, Collect, and Play request only this site’s
             sanitized first-party snapshots. Discogs data loads only after

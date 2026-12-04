@@ -1,10 +1,12 @@
 import { env } from "cloudflare:workers";
+import { PUBLIC_SITE_ORIGIN } from "../site-constants";
 
 type RuntimeBindings = {
   DB?: D1Database;
   PUBLICATION_CACHE?: KVNamespace;
   SIMULATION_RATE_LIMITER?: RateLimitBinding;
   TRAVEL_MEDIA?: R2Bucket;
+  SITE_MEASUREMENT?: { writeDataPoint(data: { blobs: string[]; doubles: number[]; indexes: string[] }): void };
   IMAGES?: ImagesBinding;
   NODE_ENV?: string;
   OWNER_EMAILS?: string;
@@ -51,6 +53,7 @@ export function runtimeValue(
     | "PUBLICATION_CACHE"
     | "SIMULATION_RATE_LIMITER"
     | "TRAVEL_MEDIA"
+    | "SITE_MEASUREMENT"
     | "IMAGES"
   >,
 ): string | undefined {
@@ -65,6 +68,12 @@ export function runtimeValue(
 
 export function runtimeDatabase(): D1Database | null {
   return cloudflareBindings().DB ?? null;
+}
+
+export function runtimeSiteMeasurementConfigured(): boolean {
+  const bindings = cloudflareBindings();
+  return bindings.DEPLOYMENT_TIER === "production" && bindings.NODE_ENV === "production" &&
+    bindings.SITE_URL === PUBLIC_SITE_ORIGIN && typeof bindings.SITE_MEASUREMENT?.writeDataPoint === "function";
 }
 
 export function runtimePublicationKv(): KVNamespace | null {

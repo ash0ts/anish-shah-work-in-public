@@ -45,6 +45,12 @@ export const workBuckets: WorkBucket[] = [
   },
 ];
 
+export function workBucketPath(bucket: WorkBucketId, page = 1): string {
+  const params = new URLSearchParams({ bucket });
+  if (page > 1) params.set("page", String(page));
+  return `/work?${params}`;
+}
+
 export function publicWorkGroupsFrom(
   bundle: AnishContentBundle,
 ): PublicWorkGroup[] {

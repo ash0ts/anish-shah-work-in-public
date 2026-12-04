@@ -42,6 +42,8 @@ export const COPY_PAGE_DEFINITIONS = {
     field("site", "footer-wandb", "editorial", 24),
     field("site", "footer-sources", "editorial", 24),
     field("site", "footer-privacy", "editorial", 24),
+    field("site", "measurement-choice", "editorial", 36),
+    field("site", "measurement-gpc", "editorial", 36),
     field("site", "skip-link", "editorial", 40),
     field("site", "not-found-meta-title", "editorial", 70),
     field("site", "not-found-meta-description", "editorial", 160),

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { recordSiteMeasurement } from "@/components/measurement/measurement-client";
 
 type AboutSpeakerCopyButtonProps = {
   className?: string;
@@ -35,6 +36,7 @@ export function AboutSpeakerCopyButton({
     try {
       await navigator.clipboard.writeText(profileText);
       setStatus("Speaker profile copied.");
+      recordSiteMeasurement({ event: "speaker_copy", group: "about" });
     } catch {
       const details = document.getElementById("speaker-profile");
       if (details instanceof HTMLDetailsElement) details.open = true;
