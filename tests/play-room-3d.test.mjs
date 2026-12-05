@@ -749,8 +749,8 @@ test("pocket renderer is a separate intent-loaded perspective stage", async () =
   assert.match(runtime, /import\("\.\.\/room-3d\/PocketRoomStage"\)/);
   assert.match(runtime, /import\("\.\.\/room-3d\/RoomStage"\)/);
   assert.match(runtime, /capability\.tier === "pocket"/);
-  assert.match(runtime, /type PocketEntryPhase = "opening" \| "placing" \| "ready"/);
-  assert.match(runtime, /duration: 520/);
+  assert.match(runtime, /readyCapability === capability/);
+  assert.doesNotMatch(runtime, /animate\(|setPocketEntryPhase/);
   assert.match(runtime, /data-pocket-entry-phase/);
   assert.match(runtimeStyles, /grid-template-rows: auto minmax\(0, 1fr\) auto/);
   assert.doesNotMatch(runtimeStyles, /pocket-dock-rise|480px/);
@@ -768,6 +768,18 @@ test("pocket renderer is a separate intent-loaded perspective stage", async () =
   assert.match(pocket, /}, 520\)/);
   assert.doesNotMatch(pocket, /Fisheye|postprocessing|OrbitControls/);
   assert.match(desktop, /<ResponsiveFisheye>/);
+});
+
+test("the first Play render keeps overview styles and copy on the server side of the entry boundary", async () => {
+  const read = (file) => readFile(new URL(`../components/play/room-platform/${file}.tsx`, import.meta.url), "utf8");
+  const [overview, entry, provider] = await Promise.all([
+    read("RoomOverview"), read("RoomEntryControl"), read("RoomExperienceProvider"),
+  ]);
+  assert.match(overview, /RoomOverview\.module\.css/);
+  assert.match(overview, /messages=\{entryMessages\} classes=\{entryClasses\}/);
+  assert.doesNotMatch(entry, /RoomOverview\.module\.css|@\/lib\/copy/);
+  assert.doesNotMatch(provider, /room-registry|@\/lib\/copy/);
+  assert.match(provider, /announcementLabels\[activeRouteObject\]/);
 });
 
 test("fisheye health ignores warmup and downgrades only after sustained misses", () => {

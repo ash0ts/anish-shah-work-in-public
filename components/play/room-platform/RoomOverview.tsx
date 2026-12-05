@@ -8,6 +8,18 @@ import { RevealSimulationControl } from "./RevealSimulationControl";
 import styles from "./RoomOverview.module.css";
 import { SITE_COPY } from "@/lib/copy";
 
+const entryMessages = {
+  open: SITE_COPY.play["room-open-control"],
+  retry: SITE_COPY.play["room-retry-control"],
+  interrupted: SITE_COPY.play["room-interrupted-body"],
+  failed: SITE_COPY.play["room-startup-failure-body"],
+  opening: SITE_COPY.play["room-opening-status"],
+  fallback: SITE_COPY.play["room-fallback-body"],
+};
+// Own the stylesheet in one place. Importing it in the client entry
+// control too emits a second render-blocking copy of the overview CSS.
+const entryClasses = { link: styles.entryLink, container: styles.entry, status: styles.entryStatus };
+
 export function RoomOverview({
   fixture,
   simulationEnabled = false,
@@ -33,7 +45,7 @@ export function RoomOverview({
       <header className={styles.intro}>
         <h1>{SITE_COPY.play["intro-title"]}</h1>
         <div>
-          <RoomEntryControl href={routeWithPreviewFixture("/play", fixture)} />
+          <RoomEntryControl href={routeWithPreviewFixture("/play", fixture)} messages={entryMessages} classes={entryClasses} />
           {simulationEnabled ? (
             <div className={styles.simulationIngress}>
               <RevealSimulationControl />

@@ -1,6 +1,5 @@
 "use client";
 
-import { animate } from "animejs";
 import {
   Component,
   lazy,
@@ -41,7 +40,6 @@ const LazyRevealSimulationControl = lazy(() =>
   })),
 );
 
-type PocketEntryPhase = "opening" | "placing" | "ready";
 const checkingCapability: RoomCapabilityResult = { eligible: false, tier: "static", reasons: ["checking"] };
 
 class RoomRuntimeBoundary extends Component<
@@ -75,12 +73,11 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
   const capability = room.capability ?? checkingCapability;
   const [readyCapability, setReadyCapability] =
     useState<RoomCapabilityResult | null>(null);
-  const [pocketEntryPhase, setPocketEntryPhase] =
-    useState<PocketEntryPhase>("opening");
   const [panel, setPanel] = useState<RoomPanel>(null);
   const pocket = capability.tier === "pocket";
-  const stageReady = capability.eligible && readyCapability === capability;
-  const ready = stageReady && (!pocket || pocketEntryPhase === "ready");
+  // The poster owns the loading state. The hidden shell does not need a
+  // second entrance animation or an extra readiness tick.
+  const ready = capability.eligible && readyCapability === capability;
   const returning = room.phase === "returning";
   const presenting = room.objectRouteActive && !returning;
   const blocked = presenting || returning;
@@ -134,39 +131,6 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
     };
   }, []);
 
-  useEffect(() => {
-    if (capability.tier !== "pocket") return;
-    const runtime = runtimeRef.current;
-    const stage = runtime?.querySelector<HTMLElement>("[data-room-stage-shell]");
-    if (!runtime || !stage) return;
-
-    let cancelled = false;
-    setPocketEntryPhase("opening");
-    const opening = animate(stage, {
-      opacity: [0.68, 1],
-      rotateX: ["12deg", "0deg"],
-      scale: [0.82, 1],
-      translateY: ["12svh", 0],
-      duration: 520,
-      ease: "out(4)",
-    });
-    const placingTimer = window.setTimeout(() => {
-      if (!cancelled) setPocketEntryPhase("placing");
-    }, 160);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(placingTimer);
-      opening.cancel();
-    };
-  }, [capability]);
-
-  useEffect(() => {
-    if (!pocket || !stageReady) return;
-    const frame = requestAnimationFrame(() => setPocketEntryPhase("ready"));
-    return () => cancelAnimationFrame(frame);
-  }, [pocket, stageReady]);
-
   const nudgeView = (direction: RoomDirection) => {
     if (direction === "left" || direction === "right") {
       const step = direction === "left" ? -1 : 1;
@@ -192,17 +156,7 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
     }
     event.preventDefault();
   };
-  const bootStatus = pocket
-    ? pocketEntryPhase === "opening"
-      ? SITE_COPY.play["pocket-stage-opening"]
-      : pocketEntryPhase === "placing"
-        ? SITE_COPY.play["pocket-stage-placing"]
-        : SITE_COPY.play["pocket-stage-ready"]
-    : ready
-      ? SITE_COPY.play["pocket-stage-ready"]
-      : capability.reasons.includes("checking")
-        ? SITE_COPY.play["room-opening-status"]
-        : SITE_COPY.play["pocket-stage-placing"];
+  const bootStatus = ready ? SITE_COPY.play["pocket-stage-ready"] : SITE_COPY.play["room-opening-status"];
 
   const trackCanvasTouch = (event: ReactPointerEvent<HTMLElement>) => {
     if (event.pointerType !== "touch" || !event.isPrimary) return;
@@ -256,7 +210,7 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
       id="room-main"
       tabIndex={-1}
       data-room-ready={ready ? "true" : "false"}
-      data-pocket-entry-phase={pocket ? pocketEntryPhase : undefined}
+      data-pocket-entry-phase={pocket ? (ready ? "ready" : "opening") : undefined}
       data-room-presentation-tier={capability.tier}
       data-room-zoom={room.zoom.toFixed(2)}
       data-room-turn={room.rotation.y}
