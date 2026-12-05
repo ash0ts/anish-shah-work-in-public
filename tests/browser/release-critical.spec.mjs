@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { ROOM_OBJECT_CONTRACT } from "../../components/play/room-platform/room-object-contract.ts";
 
 test("release smoke: public routes and protected owner routes", async ({ request }) => {
   for (const route of ["/", "/about", "/work", "/play?view=directory", "/sources", "/privacy"]) {
@@ -24,8 +25,8 @@ test("release smoke: directory and Work are usable without JavaScript", async ({
     page.on("request", (request) => requests.push(new URL(request.url()).pathname));
     await page.goto("/play?view=directory");
     await expect(page.locator("canvas, iframe")).toHaveCount(0);
-    for (const object of ["watch", "read", "listen", "collect", "play", "move", "travel"]) {
-      await expect(page.locator(`a[href="/play/${object}"]`).first()).toBeVisible();
+    for (const { route } of ROOM_OBJECT_CONTRACT) {
+      await expect(page.locator(`a[href="${route}"]`).first()).toBeVisible();
     }
     expect(requests.filter((url) => /^\/api\/(connectors|travel|simulation)/.test(url))).toEqual([]);
     await page.goto("/work");
