@@ -9,6 +9,12 @@ function sha256(value) {
   return createHash("sha256").update(value).digest("hex");
 }
 
+export function deployableArtifactSetSha256(artifacts) {
+  return sha256(`${artifacts.map(({ path: artifactPath, bytes, sha256: hash }) =>
+    `${artifactPath}\0${bytes}\0${hash}`
+  ).join("\n")}\n`);
+}
+
 async function filesUnder(root, relativeDirectory) {
   const directory = path.join(root, relativeDirectory);
   const entries = await readdir(directory, { withFileTypes: true });
@@ -49,14 +55,9 @@ export async function buildDeployableArtifactManifest(root) {
       };
     }),
   );
-  const artifactSetSha256 = sha256(
-    `${artifacts.map((artifact) =>
-      `${artifact.path}\0${artifact.bytes}\0${artifact.sha256}`
-    ).join("\n")}\n`,
-  );
   return {
     schemaVersion: "1.0",
-    artifactSetSha256,
+    artifactSetSha256: deployableArtifactSetSha256(artifacts),
     fileCount: artifacts.length,
     totalBytes: artifacts.reduce((total, artifact) => total + artifact.bytes, 0),
     artifacts,

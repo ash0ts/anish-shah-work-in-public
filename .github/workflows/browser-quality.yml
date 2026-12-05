@@ -51,9 +51,16 @@ env:
 
 jobs:
   browser:
-    name: browser
+    name: browser (${{ matrix.lane }})
+    strategy:
+      fail-fast: true
+      max-parallel: 2
+      matrix:
+        lane: ${{ fromJSON(inputs.runner_target == 'owner-arm64' && '["complete"]' || '["pages","interaction"]') }}
     runs-on: ${{ fromJSON(inputs.runner_target == 'owner-arm64' && format('["self-hosted","linux","arm64","{0}"]', inputs.jit_label) || '["ubuntu-24.04-arm"]') }}
     timeout-minutes: 20
+    env:
+      BROWSER_RELEASE_LANE: ${{ matrix.lane }}
     steps:
       - name: Validate owner exact-SHA dispatch
         env:
@@ -61,11 +68,17 @@ jobs:
           VALIDATE_RUN_ID: ${{ inputs.validate_run_id }}
           RUNNER_TARGET: ${{ inputs.runner_target }}
           JIT_LABEL: ${{ inputs.jit_label }}
+          BASE_SHA: ${{ inputs.base_sha }}
+          FEATURE_MODES: ${{ inputs.feature_modes }}
         run: |
           set -euo pipefail
           test "$GITHUB_ACTOR" = "$GITHUB_REPOSITORY_OWNER"
+          test "$GITHUB_SHA" = "$REQUESTED_SHA"
           [[ "$REQUESTED_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$VALIDATE_RUN_ID" =~ ^[1-9][0-9]{0,19}$ ]]
+          if [[ -z "$BASE_SHA" ]]; then
+            jq -e '. == {"simulationExperienceMode":"disabled","simulationAiMode":"authored-only","travelAtlasMode":"atlas-v1"}' <<<"$FEATURE_MODES" >/dev/null
+          fi
           case "$RUNNER_TARGET" in
             github-hosted) test -z "$JIT_LABEL" ;;
             owner-arm64) [[ "$JIT_LABEL" =~ ^anish-release-[a-f0-9]{12}$ ]] ;;
@@ -137,31 +150,37 @@ jobs:
         run: node scripts/ci/release-browser-plan.mjs
       - name: Install Chromium on GitHub-hosted runners
         if: inputs.runner_target == 'github-hosted'
-        run: npx --no-install playwright install --with-deps chromium webkit
+        run: |
+          if [[ "$BROWSER_RELEASE_LANE" == interaction ]]; then
+            npx --no-install playwright install --with-deps chromium
+          else
+            npx --no-install playwright install --with-deps chromium webkit
+          fi
       - name: Verify baked Chromium and WebKit on the disposable runner
         if: inputs.runner_target == 'owner-arm64'
         run: npx --no-install playwright install --dry-run chromium webkit
       - name: Run bounded release browser, accessibility, WebKit, and Lighthouse coverage
         env:
           RELEASE_VALIDATED_SHA: ${{ inputs.commit_sha }}
+          BROWSER_VALIDATE_RUN_ID: ${{ inputs.validate_run_id }}
           BROWSER_RELEASE_COVERAGE_PATH: ${{ inputs.base_sha != '' && '.wrangler/release-coverage.json' || '' }}
-        run: npm run browser:release:existing
+        run: npm run browser:release:existing -- "$BROWSER_RELEASE_LANE"
       - name: Upload coverage and phase timings
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-evidence-${{ env.BROWSER_SOURCE_SHA }}
+          name: browser-evidence-${{ env.BROWSER_SOURCE_SHA }}-${{ matrix.lane }}
           path: |
             .wrangler/release-coverage.json
             .wrangler/browser-quality-timing.json
           include-hidden-files: true
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
       - name: Upload browser failure evidence
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-quality-failure-${{ env.BROWSER_SOURCE_SHA }}
+          name: browser-quality-failure-${{ env.BROWSER_SOURCE_SHA }}-${{ matrix.lane }}
           path: |
             .playwright/results-*
             .playwright/report-*

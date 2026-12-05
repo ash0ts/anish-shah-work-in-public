@@ -2,7 +2,8 @@ import { spawnSync } from "node:child_process";
 import { access, cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import { assertBrowserArtifact, selectReleaseEvidence, runnerMinutes } from "./lib/release-resume.mjs";
+import { selectReleaseEvidence, runnerMinutes } from "./lib/release-resume.mjs";
+import { browserBuildIdentity, githubEvidence as gh, verifyGithubBrowserEvidence } from "./lib/github-browser-evidence.mjs";
 import { gitRead, digest } from "./lib/release-coverage.mjs";
 import { readVerifiedDeployableArtifactManifest } from "./lib/deployable-artifact-contract.mjs";
 import { verifyReleaseBuildCheckpoint } from "./lib/release-build-checkpoint.mjs";
@@ -13,11 +14,6 @@ const sha = gitRead(root, ["rev-parse", "HEAD"]).trim();
 if (process.env.RELEASE_VALIDATED_SHA && process.env.RELEASE_VALIDATED_SHA !== sha) throw new Error("Release SHA differs from HEAD.");
 const repository = githubRepositoryFromRemoteUrl(gitRead(root, ["remote", "get-url", "origin"]).trim());
 if (repository !== CANONICAL_GITHUB_REPOSITORY) throw new Error("Release repository mismatch.");
-function gh(...args) {
-  const result = spawnSync("gh", args, { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
-  if (result.error || result.status !== 0) throw new Error("GitHub evidence could not be read. No release action was taken.");
-  return result.stdout;
-}
 const runList = JSON.parse(gh("api", `repos/${repository}/actions/runs?head_sha=${sha}&per_page=100`)).workflow_runs;
 const evidence = selectReleaseEvidence(runList, sha);
 const timings = [];
@@ -58,24 +54,29 @@ if (evidence.some(({ status }) => status !== "passed")) {
   const artifact = artifacts.find(({ name, expired }) => name === `validated-dist-${sha}` && !expired);
   if (!artifact) throw new Error("Validate did not produce a current build; dispatch full Validate for this SHA.");
   const temporary = await mkdtemp(path.join(tmpdir(), "anish-validated-artifact-"));
-  gh("run", "download", String(validate.runId), "--repo", repository, "--name", artifact.name, "--dir", path.join(temporary, "dist"));
-  const { manifest } = await readVerifiedDeployableArtifactManifest(temporary);
   const browser = evidence.find(({ kind }) => kind === "browser");
-  const browserDirectory = path.join(temporary, "browser");
-  gh("run", "download", String(browser.runId), "--repo", repository, "--name", `browser-evidence-${sha}`, "--dir", browserDirectory);
-  const browserReport = JSON.parse(await readFile(path.join(browserDirectory, "browser-quality-timing.json"), "utf8"));
-  assertBrowserArtifact(browserReport, { sha, artifactSha256: manifest.artifactSetSha256, baseSha: process.env.RELEASE_BASE_SHA, modes: {
-    simulationExperienceMode: process.env.SIMULATION_EXPERIENCE_MODE,
-    simulationAiMode: process.env.SIMULATION_AI_MODE,
-    travelAtlasMode: process.env.TRAVEL_ATLAS_MODE,
-  } });
-  // Never overwrite a different local candidate. Retain it for recovery.
+  let manifest;
   try {
-    await access("dist");
-    await rename("dist", `.wrangler/previous-dist-${Date.now()}`);
-  } catch (error) { if (error.code !== "ENOENT") throw error; }
-  await cp(path.join(temporary, "dist"), "dist", { recursive: true, errorOnExist: true });
-  await rm(temporary, { recursive: true });
+    gh("run", "download", String(validate.runId), "--repo", repository, "--name", artifact.name, "--dir", path.join(temporary, "dist"));
+    ({ manifest } = await readVerifiedDeployableArtifactManifest(temporary));
+    await verifyGithubBrowserEvidence({
+      repository, browserRunId: browser.runId, sha, validateRunId: validate.runId,
+      ...browserBuildIdentity(manifest), baseSha: process.env.RELEASE_BASE_SHA,
+      modes: {
+        simulationExperienceMode: process.env.SIMULATION_EXPERIENCE_MODE,
+        simulationAiMode: process.env.SIMULATION_AI_MODE,
+        travelAtlasMode: process.env.TRAVEL_ATLAS_MODE,
+      },
+    });
+    // Never overwrite a different local candidate. Retain it for recovery.
+    try {
+      await access("dist");
+      await rename("dist", `.wrangler/previous-dist-${Date.now()}`);
+    } catch (error) { if (error.code !== "ENOENT") throw error; }
+    await cp(path.join(temporary, "dist"), "dist", { recursive: true, errorOnExist: true });
+  } finally {
+    await rm(temporary, { recursive: true });
+  }
   console.log(`Downloaded verified build ${manifest.artifactSetSha256}; previous dist retained when present.`);
   const environmentNames = { validate: "RELEASE_VALIDATION_URL", gitleaks: "RELEASE_GITLEAKS_URL", codeql: "RELEASE_CODEQL_URL", browser: "RELEASE_BROWSER_URL" };
   const env = { ...process.env, RELEASE_VALIDATED_SHA: sha };

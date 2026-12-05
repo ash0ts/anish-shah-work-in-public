@@ -233,7 +233,7 @@ test("targeted PR lanes generate copy before checking a clean checkout", async (
 });
 
 test("release browser evidence reuses the exact Validate artifact", async () => {
-  const [validate, browser, soak, runner, playwrightConfig, webkitConfig] = await Promise.all([
+  const [validate, browser, soak, runner, playwrightConfig, webkitConfig, schedule] = await Promise.all([
     text(".github/workflows/ci.yml"),
     text(".github/workflows/browser-quality.yml"),
     text(".github/workflows/browser-stability.yml"),
@@ -242,6 +242,7 @@ test("release browser evidence reuses the exact Validate artifact", async () => 
     import(new URL("../playwright.spotify-webkit.config.mjs", import.meta.url)).then(
       ({ default: configuration }) => configuration,
     ),
+    text("scripts/lib/release-browser-schedule.mjs"),
   ]);
   assert.match(validate, /name: validated-dist-\$\{\{ env\.VALIDATE_SOURCE_SHA \}\}/u);
   assert.match(validate, /npm run deployable:attest:write/u);
@@ -259,24 +260,29 @@ test("release browser evidence reuses the exact Validate artifact", async () => 
   assert.match(browser, /npm run browser:release:existing/u);
   assert.match(browser, /timeout-minutes: 20/u);
   assert.match(browser, /\|\| '\["ubuntu-24\.04-arm"\]'/u);
+  assert.match(browser, /fromJSON\(inputs.runner_target == 'owner-arm64' && '\["complete"\]' \|\| '\["pages","interaction"\]'\)/u);
+  assert.match(browser, /max-parallel: 2/u);
+  assert.match(browser, /test "\$GITHUB_SHA" = "\$REQUESTED_SHA"/u);
+  assert.match(browser, /BROWSER_VALIDATE_RUN_ID: \$\{\{ inputs\.validate_run_id \}\}/u);
+  assert.match(browser, /name: browser-evidence-\$\{\{ env\.BROWSER_SOURCE_SHA \}\}-\$\{\{ matrix\.lane \}\}/u);
   assert.doesNotMatch(browser, /ubuntu-latest/u);
   assert.doesNotMatch(browser, /Capture room review evidence/u);
-  assert.match(runner, /playwright\.spotify-webkit\.config\.mjs/u);
-  assert.match(runner, /Spotify rank navigation and consent remain keyboard-first/u);
+  assert.match(schedule, /playwright\.spotify-webkit\.config\.mjs/u);
+  assert.match(schedule, /Spotify rank navigation and consent remain keyboard-first/u);
   assert.match(runner, /--retries=0/u);
   assert.match(runner, /--max-failures=1/u);
-  assert.match(runner, /segment: "release-public"/u);
-  assert.doesNotMatch(runner, /segment: "release-simulation-fallbacks"/u);
-  assert.match(runner, /if \(scopes.includes\("simulation"\)\)/u);
-  assert.match(runner, /simulationExperienceMode: "campaign-v1"/u);
+  assert.match(runner, /releaseBrowserSchedule\(browserCoverage, lane\)/u);
+  assert.doesNotMatch(schedule, /segment: "release-simulation-fallbacks"/u);
+  assert.match(schedule, /if \(scopes.includes\("simulation"\)\)/u);
+  assert.match(schedule, /simulationExperienceMode: "campaign-v1"/u);
   assert.match(runner, /BROWSER_SIMULATION_EXPERIENCE_MODE/u);
   assert.match(runner, /spawnSync\("ps", \["-axo", "pid=,ppid=,pgid="\]/u);
   assert.match(runner, /process\.kill\(-groupId, name\)/u);
   assert.match(runner, /detached: usesProcessGroups/u);
-  assert.match(runner, /timeoutMs: 525_000/u);
-  assert.match(runner, /label: "WebKit Spotify coverage"/u);
-  assert.match(runner, /label: "Lighthouse coverage"/u);
-  assert.match(runner, /timeoutMs: 3 \* 60_000/u);
+  assert.match(schedule, /CHROMIUM_TIMEOUT_MS = 525_000/u);
+  assert.match(schedule, /label: "WebKit Spotify coverage"/u);
+  assert.match(schedule, /label: "Lighthouse coverage"/u);
+  assert.match(schedule, /timeoutMs: 3 \* 60_000/u);
   assert.match(playwrightConfig, /const inspectorPort = port \+ 5_000/u);
   assert.match(playwrightConfig, /BROWSER_SIMULATION_EXPERIENCE_MODE/u);
   assert.match(playwrightConfig, /"disabled", "coming-soon", "campaign-v1"/u);

@@ -6,7 +6,9 @@ import test from "node:test";
 import { classifyCiChanges } from "../scripts/lib/ci-change-classifier.mjs";
 import { changesBetween, gitRead, releaseCoverage, verifyCoverage, versionOnlyChange } from "../scripts/lib/release-coverage.mjs";
 import { reusableReceipt, validationIdentity } from "../scripts/lib/validation-receipt.mjs";
-import { assertBrowserArtifact, selectReleaseEvidence, runnerMinutes } from "../scripts/lib/release-resume.mjs";
+import { assertBrowserArtifacts, browserEvidenceArtifacts, selectReleaseEvidence, runnerMinutes } from "../scripts/lib/release-resume.mjs";
+import { DEFAULT_BROWSER_COVERAGE, HOSTED_BROWSER_LANES, releaseBrowserSchedule } from "../scripts/lib/release-browser-schedule.mjs";
+import { browserBuildIdentity } from "../scripts/lib/github-browser-evidence.mjs";
 
 const modes = { simulationExperienceMode: "disabled", simulationAiMode: "authored-only", travelAtlasMode: "atlas-v1" };
 const input = { baseSha: "a".repeat(40), candidateSha: "b".repeat(40), previousModes: modes, modes };
@@ -118,15 +120,93 @@ test("resume does not reuse an older passing run after a newer failure", () => {
   assert.equal(selectReleaseEvidence([row, { ...row, id: 2, conclusion: "failure" }], input.candidateSha)[0].status, "failed");
   assert.equal(selectReleaseEvidence([{ ...row, head_sha: input.baseSha }], input.candidateSha)[0].status, "missing");
   assert.equal(selectReleaseEvidence([{ ...row, path: "lookalike.yml" }], input.candidateSha)[0].status, "missing");
+  const browser = { ...row, name: "Browser Quality", path: ".github/workflows/browser-quality.yml" };
+  assert.equal(selectReleaseEvidence([browser], input.candidateSha).at(-1).status, "missing");
+  assert.equal(selectReleaseEvidence([{ ...browser, event: "workflow_dispatch", run_attempt: 2 }], input.candidateSha).at(-1).runAttempt, 2);
   assert.equal(runnerMinutes([{ started_at: "2026-11-15T10:00:00Z", completed_at: "2026-11-15T10:02:30Z" }, { started_at: null }]), 2.5);
 });
 
+test("hosted browser lanes preserve the complete plan and run supplemental phases once", () => {
+  const coverages = [DEFAULT_BROWSER_COVERAGE, plan(["docs/testing.md"]), plan(["content/copy/pages/home.md"]),
+    plan(["components/play/room-3d/RoomStage.tsx"]), plan(["lib/server/travel/media.ts"]),
+    plan([], { modes: { ...modes, simulationExperienceMode: "campaign-v1", travelAtlasMode: "disabled" } })];
+  for (const coverage of coverages) {
+    const complete = releaseBrowserSchedule(coverage);
+    const schedules = HOSTED_BROWSER_LANES.map((lane) => releaseBrowserSchedule(coverage, lane));
+    const chromium = schedules.map(([phase]) => phase);
+    const files = (phase) => phase.arguments_.slice(0, -3);
+    const split = chromium.flatMap(files);
+    assert.deepEqual(split, files(complete[0]));
+    assert.equal(split.length, new Set(split).size);
+    for (const phase of chromium) {
+      assert.deepEqual(phase.arguments_.slice(-3), complete[0].arguments_.slice(-3));
+      assert.equal(phase.timeoutMs, complete[0].timeoutMs);
+    }
+    assert.equal(chromium.reduce((sum, phase) => sum + phase.workers, 0), 2);
+    const extra = schedules.flatMap((schedule) => schedule.slice(1));
+    assert.deepEqual(extra.map((phase) => phase.id).sort(), complete.slice(1).map((phase) => phase.id).sort());
+    assert.equal(new Set(extra.map((phase) => phase.id)).size, extra.length);
+  }
+});
+
+const expected = {
+  sha: input.candidateSha, artifactSha256: "d".repeat(64), configurationSha256: "e".repeat(64),
+  baseSha: input.baseSha, validateRunId: 1234, modes,
+};
+function browserReport(lane, coverage = plan(["worker/index.ts"])) {
+  return {
+    schemaVersion: 1, lane, validateRunId: String(expected.validateRunId), status: "passed", coverage,
+    identity: {
+      schemaVersion: 1, suite: "browser", sourceSha: expected.sha, artifactSha256: expected.artifactSha256,
+      configurationSha256: expected.configurationSha256, suiteSha256: "f".repeat(64), inputsSha256: "c".repeat(64),
+      node: "v24.18.0", platform: "linux", architecture: "arm64",
+    },
+    phases: releaseBrowserSchedule(coverage, lane).map(({ id }) => ({ id, status: "passed", durationMs: 10 })),
+  };
+}
+
 test("release preparation binds Browser Quality to the producing Validate artifact and deployed baseline", () => {
-  const expected = { sha: input.candidateSha, artifactSha256: "d".repeat(64), baseSha: input.baseSha };
-  const report = { status: "passed", identity: { sourceSha: expected.sha, artifactSha256: expected.artifactSha256 }, phases: [{ status: "passed" }], coverage: plan(["content/copy/pages/home.md"]) };
-  assert.doesNotThrow(() => assertBrowserArtifact(report, expected));
-  assert.throws(() => assertBrowserArtifact(report, { ...expected, artifactSha256: "e".repeat(64) }), /validated build/);
-  assert.throws(() => assertBrowserArtifact(report, { ...expected, baseSha: "c".repeat(40) }), /baseline/);
-  assert.throws(() => assertBrowserArtifact({ ...report, status: "failed" }, expected), /validated build/);
-  assert.throws(() => assertBrowserArtifact(report, { ...expected, modes: { ...modes, travelAtlasMode: "disabled" } }), /feature modes/);
+  const reports = HOSTED_BROWSER_LANES.map((lane) => browserReport(lane));
+  assert.doesNotThrow(() => assertBrowserArtifacts(reports, expected));
+  assert.doesNotThrow(() => assertBrowserArtifacts([browserReport("complete")], expected));
+  assert.doesNotThrow(() => assertBrowserArtifacts([browserReport("complete", DEFAULT_BROWSER_COVERAGE)], expected));
+  assert.throws(() => assertBrowserArtifacts(reports, { ...expected, artifactSha256: "a".repeat(64) }), /validated build/);
+  assert.throws(() => assertBrowserArtifacts(reports, { ...expected, configurationSha256: "a".repeat(64) }), /configuration/);
+  assert.throws(() => assertBrowserArtifacts(reports, { ...expected, validateRunId: 9999 }), /validated build/);
+  assert.throws(() => assertBrowserArtifacts(reports, { ...expected, baseSha: "c".repeat(40) }), /baseline/);
+  assert.throws(() => assertBrowserArtifacts(reports, { ...expected, modes: { ...modes, travelAtlasMode: "disabled" } }), /feature modes/);
+});
+
+test("a missing, skipped, or mismatched browser phase or lane never counts as release evidence", () => {
+  const pages = browserReport("pages");
+  const interaction = browserReport("interaction");
+  assert.throws(() => assertBrowserArtifacts([pages], expected), /both hosted lanes/);
+  assert.throws(() => assertBrowserArtifacts([pages, pages], expected), /both hosted lanes/);
+  assert.throws(() => assertBrowserArtifacts([pages, browserReport("complete")], expected), /both hosted lanes/);
+  for (const partial of [
+    { ...pages, phases: pages.phases.slice(0, -1) },
+    { ...pages, phases: pages.phases.map((phase) => phase.id === "webkit" ? { ...phase, status: "skipped" } : phase) },
+    { ...pages, phases: pages.phases.map((phase) => phase.id === "lighthouse" ? { ...phase, durationMs: -1 } : phase) },
+  ]) assert.throws(() => assertBrowserArtifacts([partial, interaction], expected), /passing phases/);
+  assert.throws(() => assertBrowserArtifacts([{ ...pages, status: "failed" }, interaction], expected), /validated build/);
+  assert.throws(() => assertBrowserArtifacts([pages, { ...interaction, identity: { ...interaction.identity, suiteSha256: "a".repeat(64) } }], expected), /validated build/);
+  assert.throws(() => assertBrowserArtifacts([pages, browserReport("interaction", plan(["docs/testing.md"]))], expected), /coverage/);
+});
+
+test("browser artifact discovery rejects expired, legacy, and incomplete evidence", () => {
+  const artifact = (lane, expired = false) => ({ name: `browser-evidence-${expected.sha}-${lane}`, expired });
+  assert.deepEqual(browserEvidenceArtifacts([artifact("interaction"), artifact("pages")], expected.sha).map(({ lane }) => lane), HOSTED_BROWSER_LANES);
+  assert.deepEqual(browserEvidenceArtifacts([artifact("complete")], expected.sha).map(({ lane }) => lane), ["complete"]);
+  for (const entries of [[artifact("pages"), artifact("interaction", true)], [artifact("complete"), artifact("pages")], [{ name: `browser-evidence-${expected.sha}`, expired: false }]]) {
+    assert.throws(() => browserEvidenceArtifacts(entries, expected.sha), /both hosted lanes/);
+  }
+});
+
+test("the direct release planner excludes only the generated production config from the validated byte set", () => {
+  const file = (name) => ({ path: name, bytes: 10, sha256: "d".repeat(64) });
+  const artifacts = [file("dist/client/index.js"), file("dist/server/wrangler.json")];
+  const raw = browserBuildIdentity({ artifacts });
+  assert.deepEqual(browserBuildIdentity({ artifacts: [...artifacts, file("dist/server/wrangler.public.json")] }, { prepared: true }), raw);
+  assert.notDeepEqual(browserBuildIdentity({ artifacts: [...artifacts, file("dist/server/wrangler.other.json")] }, { prepared: true }), raw);
+  assert.notDeepEqual(browserBuildIdentity({ artifacts: [{ ...artifacts[0], bytes: 11 }, artifacts[1]] }, { prepared: true }), raw);
 });
