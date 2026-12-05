@@ -17,11 +17,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  isRoomObjectId,
-  ROOM_OBJECT_BY_ID,
-  ROOM_OBJECTS,
-} from "./room-registry";
+import { isRoomObjectId, ROOM_OBJECT_IDS } from "./room-object-contract";
 import {
   previewFixtureFromSearch,
   routeWithPreviewFixture,
@@ -100,10 +96,12 @@ class LazyRoomBoundary extends Component<
 }
 
 export function RoomExperienceProvider({
+  announcementLabels,
   children,
   simulationEnabled,
   travelEnabled = false,
 }: {
+  announcementLabels: Readonly<Record<RoomObjectId, { title: string; label: string; object: string }>>;
   children: ReactNode;
   simulationEnabled: boolean;
   travelEnabled?: boolean;
@@ -154,9 +152,7 @@ export function RoomExperienceProvider({
   const roomEntered = useRef(state.entered);
   const enabledObjectIds = useMemo<readonly RoomObjectId[]>(
     () =>
-      travelEnabled
-        ? ROOM_OBJECTS.map(({ id }) => id)
-        : ROOM_OBJECTS.filter(({ id }) => id !== "travel").map(({ id }) => id),
+      travelEnabled ? ROOM_OBJECT_IDS : ROOM_OBJECT_IDS.filter((id) => id !== "travel"),
     [travelEnabled],
   );
 
@@ -228,7 +224,7 @@ export function RoomExperienceProvider({
       }
       activeObjectRouteOrigin.current = enteredFromRoom ? "room" : "direct";
       pendingRoomNavigation.current = null;
-      const object = ROOM_OBJECT_BY_ID[activeRouteObject];
+      const object = announcementLabels[activeRouteObject];
       announce(`Opened ${object.label}: ${object.title}.`);
       if (enteredFromRoom) focusAfterPaint("[data-room-screen-entry-focus]");
       return;
@@ -240,7 +236,7 @@ export function RoomExperienceProvider({
       const target = pendingFocus.current ?? lastInvoker.current;
       if (!target) return;
       pendingFocus.current = null;
-      const object = ROOM_OBJECT_BY_ID[target];
+      const object = announcementLabels[target];
       announce(`Returned to the room. ${object.label} is selected.`);
       focusAfterPaint(
         roomEntered.current
@@ -254,7 +250,7 @@ export function RoomExperienceProvider({
     }
 
     if (priorRouteObject) pendingFocus.current = null;
-  }, [announce, finishTransitionVisuals, focusAfterPaint, pathname, router]);
+  }, [announce, announcementLabels, finishTransitionVisuals, focusAfterPaint, pathname, router]);
 
   useEffect(() => {
     const roomIsForeground =
@@ -301,7 +297,7 @@ export function RoomExperienceProvider({
       const epoch = transitionEpoch.current;
       lastInvoker.current = id;
       pendingRoomNavigation.current = id;
-      const object = ROOM_OBJECT_BY_ID[id];
+      const object = announcementLabels[id];
       playCue("interface-confirm");
       announce(`Opening the ${object.object.toLowerCase()}: ${object.label}.`);
       dispatch({ type: "select", id });
@@ -375,6 +371,7 @@ export function RoomExperienceProvider({
     },
     [
       announce,
+      announcementLabels,
       cancelTransition,
       guaranteeTransitionCompletion,
       playCue,
@@ -392,7 +389,7 @@ export function RoomExperienceProvider({
     if (target) { pendingFocus.current = target; lastInvoker.current = target; }
     announce(
       target
-        ? `Returning to the room. ${ROOM_OBJECT_BY_ID[target].label} remains selected.`
+        ? `Returning to the room. ${announcementLabels[target].label} remains selected.`
         : "Returning to the room.",
     );
     playCue("interface-return");
@@ -427,6 +424,7 @@ export function RoomExperienceProvider({
     requestAnimationFrame(navigate);
   }, [
     announce,
+    announcementLabels,
     cancelTransition,
     pathname,
     playCue,

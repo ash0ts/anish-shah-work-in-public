@@ -34,7 +34,9 @@ the poster and eight illustrated, ordinary links server-side. Visiting `/play` o
 eligible Room or Pocket Room directly. `?view=directory` selects the static
 list. The original poster and links stay usable until the scene reports stable
 frames; only then does the runtime take focus and make the overview inert.
-The loading runtime stays measurable but hidden, without a second poster.
+The loading runtime stays measurable but hidden, without a second poster or
+hidden shell animation. The server owns the overview styles and sends only
+the entry status and announcement strings through the early client boundary.
 Entry and renderer share one WebGL2 verdict. Preflight follows first paint
 or two frames, and a twelve-second foreground startup deadline covers a stalled
 probe, import, or scene. Hiding the tab pauses startup without reporting failure.
@@ -160,7 +162,7 @@ The platter and globe rotate around their authored centers, music-player
 buttons depress, the selected book advances, and screens briefly illuminate.
 These are bounded, reversible responses, not idle loops or provider content.
 It uses one Canvas, bounded rotation, explicit view
-controls, no physics, no orbit controls, no zoom/pan/inertia, and no autoplay or
+controls, bounded zoom, no physics, no orbit controls, no pan/inertia, and no autoplay or
 scroll capture. The room has no idle animation requirement.
 
 When the reviewed neutral room composition changes, capture that pose and run
