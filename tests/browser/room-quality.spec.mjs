@@ -1002,6 +1002,8 @@ test.describe("My Room 2001 browser quality", () => {
       await watch.focus();
       await expect(watch).toBeFocused();
       await expect(page.locator("[data-room-runtime]")).not.toBeVisible();
+      await expect(page.locator("[data-room-runtime] canvas")).toHaveCount(0);
+      await expect(page.locator("[data-room-view-controls]")).toHaveCount(0);
       await expect(page.locator("[data-room-poster-fallback]")).toHaveCount(0);
     } finally { releaseModel(); }
     await expectRoomReady(page);

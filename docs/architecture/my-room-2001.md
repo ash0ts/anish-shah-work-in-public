@@ -38,6 +38,10 @@ The loading runtime stays measurable but hidden, without a second poster or
 hidden shell animation. The server owns the overview styles and sends only
 the entry, announcement, and live control strings through the client boundary.
 The two renderers read the structural object registry, not the site copy deck.
+Pocket decodes the shared GLB before allocating its canvas. The live controls
+mount at readiness in pre-reserved space, so loading chrome cannot resize
+the drawing buffer. Demand frames prepare the shared texture and shaders
+before the first completed draws instead of blocking on all three at once.
 Entry and renderer share one WebGL2 verdict. Preflight follows first paint
 or two frames, and a twelve-second foreground startup deadline covers a stalled
 probe, import, or scene. Hiding the tab pauses startup without reporting failure.

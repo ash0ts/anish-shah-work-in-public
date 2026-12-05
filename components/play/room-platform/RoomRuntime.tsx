@@ -298,7 +298,8 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
         ) : null}
       </div>
 
-      <RoomControls panel={activePanel} onPanelChange={setPanel} onTurn={nudgeView} />
+      {ready ? <RoomControls panel={activePanel} onPanelChange={setPanel} onTurn={nudgeView} />
+        : <div className={styles.loadingControls} aria-hidden="true" />}
     </section>
   );
 }

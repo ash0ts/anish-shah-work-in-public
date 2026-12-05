@@ -9,12 +9,14 @@ import {
   useRef,
   useState,
 } from "react";
+import type { Mesh, MeshBasicMaterial, Texture } from "three";
 
 import { ROOM_OBJECT_CONTRACT_BY_ID } from "../room-platform/room-object-contract";
 import type { RoomObjectId } from "../room-platform/room-types";
 import { ROOM_PALETTE } from "./room-palette";
 import { ROOM_CAMERA_FRAMING } from "./room-camera-framing";
 import { RoomViewCamera, useRoomSurface } from "./RoomViewCamera";
+import { useDioramaScene } from "./DioramaObjects";
 import { RoomScene } from "./RoomScene";
 import type { RoomRotation } from "./room-math";
 import styles from "./RoomStage.module.css";
@@ -72,12 +74,15 @@ function ContextAndFrameMonitor({
 }) {
   const { gl, invalidate } = useThree();
   const frames = useRef(0);
+  const preparation = useRef<"texture" | "shader" | "compiling" | "ready">("texture");
+  const mounted = useRef(true);
   const consecutiveMisses = useRef(0);
   const observedInteractionEpoch = useRef(0);
   const stableSent = useRef(false);
   const performanceTripped = useRef(false);
 
   useEffect(() => {
+    mounted.current = true;
     const canvas = gl.domElement;
     const handleContextLoss = (event: Event) => {
       event.preventDefault();
@@ -85,14 +90,51 @@ function ContextAndFrameMonitor({
     };
     canvas.addEventListener("webglcontextlost", handleContextLoss, { once: true });
     invalidate();
-    return () => canvas.removeEventListener("webglcontextlost", handleContextLoss);
+    return () => {
+      mounted.current = false;
+      canvas.removeEventListener("webglcontextlost", handleContextLoss);
+    };
   }, [gl, invalidate, onContextLoss]);
 
-  useFrame((_, rawDelta) => {
+  useFrame(({ scene, camera }, rawDelta) => {
     if (document.visibilityState !== "visible" || performanceTripped.current) {
       return;
     }
 
+    // One cold frame used to upload the shared atlas, compile its shaders,
+    // and draw the model in the same blocking task. Prepare those resources
+    // on separate demand frames while the semantic poster remains visible.
+    if (preparation.current === "texture") {
+      const textures = new Set<Texture>();
+      scene.traverse((object) => {
+        const mesh = object as Mesh;
+        if (!mesh.isMesh || !mesh.visible) return;
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const material of materials as MeshBasicMaterial[]) {
+          if (material.map) textures.add(material.map);
+        }
+      });
+      for (const texture of textures) gl.initTexture(texture);
+      preparation.current = "shader";
+      invalidate();
+      return;
+    }
+    if (preparation.current === "shader") {
+      preparation.current = "compiling";
+      const resume = () => {
+        if (!mounted.current) return;
+        preparation.current = "ready";
+        invalidate();
+      };
+      try {
+        void gl.compileAsync(scene, camera).then(resume, resume);
+      } catch {
+        resume(); // The renderer can still use its normal compile-on-draw path.
+      }
+      return;
+    }
+    if (preparation.current !== "ready") return;
+    gl.render(scene, camera);
     frames.current += 1;
     const duration = rawDelta * 1_000;
     if (!interactionActive.current) {
@@ -120,7 +162,7 @@ function ContextAndFrameMonitor({
       performanceTripped.current = true;
       queueMicrotask(onPerformanceMiss);
     }
-  });
+  }, 1);
 
   return null;
 }
@@ -141,6 +183,11 @@ export function PocketRoomStage({
   zoom,
   selectedId,
 }: PocketRoomStageProps) {
+  // Resolve the shared loader before allocating the Pocket Canvas. Suspending
+  // after Canvas mount made the renderer root prepare an empty scene, then
+  // resume when parsing finished. The poster stays usable during the load,
+  // and RoomScene reads the same resolved loader cache.
+  useDioramaScene();
   const [failed, setFailed] = useState(false);
   const { ref: surfaceRef, surface } = useRoomSurface(true);
   const [hoveredId, setHoveredId] = useState<RoomObjectId | null>(null);

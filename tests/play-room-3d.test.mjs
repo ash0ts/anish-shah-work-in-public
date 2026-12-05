@@ -752,6 +752,8 @@ test("pocket renderer is a separate intent-loaded perspective stage", async () =
   assert.match(runtime, /readyCapability === capability/);
   assert.doesNotMatch(runtime, /animate\(|setPocketEntryPhase/);
   assert.match(runtime, /data-pocket-entry-phase/);
+  assert.match(runtime, /ready \? <RoomControls[\s\S]*styles\.loadingControls/);
+  assert.match(runtimeStyles, /\.loadingControls \{ min-height: 44px; \}/);
   assert.match(runtimeStyles, /grid-template-rows: auto minmax\(0, 1fr\) auto/);
   assert.doesNotMatch(runtimeStyles, /pocket-dock-rise|480px/);
   assert.match(overviewStyles, /@media \(max-width: 900px\)/);
@@ -759,6 +761,10 @@ test("pocket renderer is a separate intent-loaded perspective stage", async () =
   assert.match(pocket, /data-projection="pocket-perspective"/);
   assert.match(pocket, /dpr=\{surface\.dpr\}/);
   assert.match(pocket, /useRoomSurface\(true\)/);
+  assert.ok(pocket.indexOf("useDioramaScene();") < pocket.indexOf("useRoomSurface(true)"));
+  assert.ok(pocket.indexOf("gl.initTexture(texture)") < pocket.indexOf("gl.compileAsync(scene, camera)"));
+  assert.ok(pocket.indexOf("gl.compileAsync(scene, camera)") < pocket.indexOf("gl.render(scene, camera)"));
+  assert.ok(pocket.indexOf("gl.render(scene, camera)") < pocket.indexOf("frames.current += 1"));
   assert.match(pocket, /<RoomViewCamera[\s\S]*zoom=\{zoom\}/);
   assert.match(pocket, /frameloop="demand"/);
   assert.match(pocket, /presentation="pocket"/);
