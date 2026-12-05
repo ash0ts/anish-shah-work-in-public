@@ -20,9 +20,9 @@ jobs:
       - name: Reuse the immutable repaired candidate
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: pr-build-3d0aa8620a915b1dd55bfe161172ce71e26c18e2
+          name: pr-build-954957d5ad7158fa095ffae6b480b9453bcd9ade
           path: dist
-          run-id: 47549074932
+          run-id: 47549720421
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Verify the test build bytes
         run: npm run deployable:attest
