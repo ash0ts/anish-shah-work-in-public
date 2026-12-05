@@ -1,4 +1,5 @@
 import { chromium, expect, test } from "@playwright/test";
+import * as chromeLauncher from "chrome-launcher";
 
 // Diagnostic only. Each observation is one cold Chromium process drawing the
 // same loopback /play document at the release viewport. This records raw time,
@@ -6,9 +7,11 @@ import { chromium, expect, test } from "@playwright/test";
 test("profile three cold Pocket Room draws", async ({ baseURL }) => {
   test.setTimeout(90_000);
   for (let sample = 1; sample <= 3; sample += 1) {
-    const browser = await chromium.launch({
-      args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-angle=swiftshader"],
+    const chrome = await chromeLauncher.launch({
+      chromePath: chromium.executablePath(),
+      chromeFlags: ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--enable-webgl", "--ignore-gpu-blocklist", "--use-angle=swiftshader"],
     });
+    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${chrome.port}`);
     try {
       const page = await browser.newPage({
         viewport: { width: 390, height: 844 },
@@ -117,6 +120,7 @@ test("profile three cold Pocket Room draws", async ({ baseURL }) => {
       console.log("ROOM_DRAW_PROFILE", JSON.stringify({ sample, ...profile }));
     } finally {
       await browser.close();
+      await chrome.kill();
     }
   }
 });

@@ -28,9 +28,24 @@ jobs:
         run: npm run deployable:attest
       - name: Install pinned Chromium
         run: npx --no-install playwright install --with-deps chromium
+      - name: Collect traces from the unchanged release audit
+        continue-on-error: true # Diagnostic branch only; the PR gate still blocks.
+        env:
+          LIGHTHOUSE_ROUTES: '["/play"]'
+          LIGHTHOUSE_DIAGNOSTICS: "1"
+        run: node scripts/run-lighthouse-quality.mjs
       - name: Profile first draw on Linux ARM64
         env:
           BROWSER_TRAVEL_ATLAS_MODE: disabled
           BROWSER_QUALITY_SEGMENT: draw-profile
           BROWSER_QUALITY_STATE_DIR: .wrangler/browser-room-draw-profile
         run: npx --no-install playwright test tests/browser/room-first-draw-profile.spec.mjs --grep 'profile three cold Pocket Room draws' --reporter=line
+      - name: Preserve loopback-only audit traces
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-room-audit-traces
+          path: .lighthouse
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 2
