@@ -217,6 +217,7 @@ jobs:
         if: contains(needs.classify.outputs.browser_scopes, '"room-smoke"')
         env:
           LIGHTHOUSE_ROUTES: '["/play"]'
+          LIGHTHOUSE_DIAGNOSTICS: ${{ github.event.pull_request.head.repo.full_name == github.repository && '1' || '0' }}
         run: node scripts/run-lighthouse-quality.mjs
       - name: Run only affected browser surfaces
         env:
