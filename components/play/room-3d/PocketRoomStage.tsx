@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 
-import { ROOM_OBJECT_BY_ID } from "../room-platform/room-registry";
+import { ROOM_OBJECT_CONTRACT_BY_ID } from "../room-platform/room-object-contract";
 import type { RoomObjectId } from "../room-platform/room-types";
 import { ROOM_PALETTE } from "./room-palette";
 import { ROOM_CAMERA_FRAMING } from "./room-camera-framing";
@@ -152,7 +152,7 @@ export function PocketRoomStage({
   const readySent = useRef(false);
   const performanceArmedAt = useRef(Number.POSITIVE_INFINITY);
   const approachPoseId = selectedId
-    ? ROOM_OBJECT_BY_ID[selectedId].approachPoseId
+    ? ROOM_OBJECT_CONTRACT_BY_ID[selectedId].approachPoseId
     : null;
 
   const fail = useCallback(() => {

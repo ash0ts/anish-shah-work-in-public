@@ -18,6 +18,7 @@ import {
   useState,
 } from "react";
 import { isRoomObjectId, ROOM_OBJECT_IDS } from "./room-object-contract";
+import type { RoomRuntimeCopy } from "./room-runtime-copy";
 import {
   previewFixtureFromSearch,
   routeWithPreviewFixture,
@@ -26,7 +27,6 @@ import {
   INITIAL_ROOM_STATE,
   roomExperienceReducer,
 } from "./room-reducer";
-import styles from "./RoomExperienceProvider.module.css";
 import { isRoomOverview, requestsRoomDirectory, roomDirectoryHref, shouldOpenRoom, watchRoomStartupDeadline } from "./room-entry-policy";
 import { useRoomCapability } from "../room-3d/useRoomCapability";
 import { detectRoomCapability, type RoomCapabilityResult } from "../room-3d/room-capability";
@@ -42,6 +42,8 @@ import type {
 } from "./room-types";
 
 type RoomExperienceContextValue = RoomExperienceState & {
+  announcementLabels: RoomAnnouncementLabels;
+  runtimeCopy: RoomRuntimeCopy;
   cancelRoomStartup(): void;
   exitRoom(): void;
   focusObject(id: RoomObjectId | null): void;
@@ -62,6 +64,7 @@ type RoomExperienceContextValue = RoomExperienceState & {
 };
 
 type ObjectRouteOrigin = "direct" | "room";
+type RoomAnnouncementLabels = Readonly<Record<RoomObjectId, { title: string; label: string; object: string }>>;
 
 const RoomExperienceContext = createContext<RoomExperienceContextValue | null>(
   null,
@@ -97,11 +100,13 @@ class LazyRoomBoundary extends Component<
 
 export function RoomExperienceProvider({
   announcementLabels,
+  runtimeCopy,
   children,
   simulationEnabled,
   travelEnabled = false,
 }: {
-  announcementLabels: Readonly<Record<RoomObjectId, { title: string; label: string; object: string }>>;
+  announcementLabels: RoomAnnouncementLabels;
+  runtimeCopy: RoomRuntimeCopy;
   children: ReactNode;
   simulationEnabled: boolean;
   travelEnabled?: boolean;
@@ -577,6 +582,8 @@ export function RoomExperienceProvider({
   const value = useMemo<RoomExperienceContextValue>(
     () => ({
       ...state,
+      announcementLabels,
+      runtimeCopy,
       cancelRoomStartup,
       capability,
       entry,
@@ -596,6 +603,8 @@ export function RoomExperienceProvider({
       statusMessage,
     }),
     [
+      announcementLabels,
+      runtimeCopy,
       cancelRoomStartup,
       capability,
       entry,
@@ -626,7 +635,7 @@ export function RoomExperienceProvider({
             ? "off"
             : "polite"
         }
-        className={styles.announcer}
+        className="site-visually-hidden"
         data-room-announcer
         role="status"
       >

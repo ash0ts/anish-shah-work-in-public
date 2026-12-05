@@ -158,8 +158,11 @@ interaction soak and is not release-plan evidence.
 
 ## Exact-SHA owner evidence capacity
 
-Ordinary PRs use the path-classified `PR Gate`; full exact-SHA release evidence
-is owner-dispatched. Follow the sole
+Ordinary PRs use the path-classified `PR Gate`. When it selects Room coverage,
+the browser job runs on native ARM64 and checks the real `/play` Lighthouse
+budget against the existing PR artifact before running the longer browser
+suite. Other PR scopes do not add this check. Exact-SHA release Browser Quality
+still uses the complete deployed-to-candidate range. Follow the sole
 [runner and local-evidence guide](../.github/runner/README.md) for the normal
 disposable workflow path and the explicit artifact-capacity fallback, including
 the exact local command, safe receipt, CodeQL container, corporate-CA handling,

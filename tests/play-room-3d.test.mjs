@@ -677,7 +677,7 @@ test("room renderer remains demand-driven and first-party", async () => {
   assert.match(stage, /<FisheyeFrameMonitor/);
   assert.match(stage, /"fisheye" \| "wide-perspective"/);
   assert.match(stage, /sessionStorage\.setItem\(FISHEYE_SESSION_DOWNGRADE_KEY/);
-  assert.match(stage, /ROOM_OBJECT_BY_ID\[selectedId\]\.approachPoseId/);
+  assert.match(stage, /ROOM_OBJECT_CONTRACT_BY_ID\[selectedId\]\.approachPoseId/);
   assert.match(stage, /webglcontextlost/);
   assert.match(stage, /failIfMajorPerformanceCaveat: true/);
   assert.doesNotMatch(`${stage}\n${objects}`, /https?:\/\//);
@@ -763,6 +763,7 @@ test("pocket renderer is a separate intent-loaded perspective stage", async () =
   assert.match(pocket, /frameloop="demand"/);
   assert.match(pocket, /presentation="pocket"/);
   assert.match(pocket, /failIfMajorPerformanceCaveat: true/);
+  assert.doesNotMatch(`${runtime}\n${pocket}\n${desktop}`, /@\/lib\/copy|room-platform\/room-registry/);
   assert.match(pocket, /duration > 33/);
   assert.match(pocket, /}, 450\)/);
   assert.match(pocket, /}, 520\)/);
@@ -778,7 +779,8 @@ test("the first Play render keeps overview styles and copy on the server side of
   assert.match(overview, /RoomOverview\.module\.css/);
   assert.match(overview, /messages=\{entryMessages\} classes=\{entryClasses\}/);
   assert.doesNotMatch(entry, /RoomOverview\.module\.css|@\/lib\/copy/);
-  assert.doesNotMatch(provider, /room-registry|@\/lib\/copy/);
+  assert.doesNotMatch(provider, /room-registry|@\/lib\/copy|\.module\.css/);
+  assert.match(provider, /className="site-visually-hidden"/);
   assert.match(provider, /announcementLabels\[activeRouteObject\]/);
 });
 
