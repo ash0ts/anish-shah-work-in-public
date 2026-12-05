@@ -1,5 +1,5 @@
 import { useThree } from "@react-three/fiber";
-import { type Mesh } from "three";
+import type { Mesh, Object3D } from "three";
 import { useCallback, useRef, useState } from "react";
 
 import {
@@ -55,13 +55,13 @@ export function RoomScene({
 }: RoomSceneProps) {
   const { invalidate } = useThree();
   const motionRig = useRef<RoomApproachRigHandle>(null);
-  const hitTargets = useRef(new Map<RoomObjectId, Mesh>());
+  const hitTargets = useRef(new Map<RoomObjectId, Object3D>());
   const occluders = useRef(new Set<Mesh>());
   const [hoveredId, setHoveredId] = useState<RoomObjectId | null>(null);
 
   const registerHitTarget = useCallback(
-    (id: RoomObjectId, mesh: Mesh | null) => {
-      if (mesh) hitTargets.current.set(id, mesh);
+    (id: RoomObjectId, root: Object3D | null) => {
+      if (root) hitTargets.current.set(id, root);
       else hitTargets.current.delete(id);
       invalidate();
     },

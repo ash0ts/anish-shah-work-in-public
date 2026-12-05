@@ -140,8 +140,9 @@ To edit and export:
 
 `room-scene-layout.ts` adds the original code-authored music corner to this baked
 base. `rig-room-model.ts` builds deterministic colored triangles for all seven
-music devices; `RigRoomObject.tsx` renders them as one unlit mesh and one material
-with a separate hit proxy. It requires no texture, inventory or provider preload.
+music devices; `RigRoomObject.tsx` renders them as one unlit mesh and one material.
+It uses that same mesh for hit testing, so gaps between gear stay clickable
+through to props behind it. It requires no texture, inventory or provider preload.
 Keep this explicit source distinction: never modify the generated manifest to
 claim the new mesh exists inside the old GLB. The static directory supplements
 the original poster with the music-corner illustration and semantic link.
@@ -212,7 +213,9 @@ fisheye and its perspective fallback.
 gesture help, and opt-in sound. Escape closes an open panel and restores
 focus before it can exit the Room. An eight-pixel desktop threshold separates
 click from drag, pointer down/up must resolve to the same hit target, and
-occluders win nearest-hit resolution.
+occluders win nearest-hit resolution. The globe and guitar rig use their
+rendered surfaces rather than bounding boxes that cover the Music player
+through gaps. Other props retain their forgiving hit proxies.
 
 Anime.js handles short acknowledgement, approach, match-cut, return, and screen
 reveals. Transitions are cancellable; route state wins over animation state.

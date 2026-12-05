@@ -450,6 +450,9 @@ async function projectedRoomPoints(page) {
     room.add(objectRoot);
     const hit = new Object3D();
     hit.position.fromArray(geometry.hit);
+    // Aim at the visible right reel beside the globe, not the center of the stand.
+    if (object.id === "listen") hit.position.set(.15, 1.08, .29);
+    if (object.id === "travel") hit.position.fromArray(ROOM_SCENE_OBJECTS.travel.layout.motionPivot);
     // Aim at a physical piece of rig hardware, not at its empty layout center.
     if (object.id === "rig") hit.position.copy(rigAmpCenter());
     objectRoot.add(hit);
@@ -1440,6 +1443,18 @@ test.describe("My Room 2001 browser quality", () => {
       await page.mouse.move(point.x, point.y);
       await expect(stage).toHaveAttribute("data-room-hovered-object", id);
     }
+    // The globe's former box stole this visible reel at the compact size.
+    // Use its exact point, not a search result elsewhere on the Music player.
+    const musicPlayer = (await projectedRoomPoints(page)).get("listen");
+    await page.mouse.move(musicPlayer.x, musicPlayer.y);
+    await expect(stage).toHaveAttribute("data-room-hovered-object", "listen");
+    await page.mouse.click(musicPlayer.x, musicPlayer.y);
+    await expect(page).toHaveURL(/\/play\/listen$/, { timeout: 10_000 });
+    await page.keyboard.press("Escape");
+    await expectPlayOverview(page, { timeout: 10_000 });
+    await expect(page.getByRole("main", { name: "Interactive room" })).toHaveAttribute(
+      "data-room-transition-phase", "idle",
+    );
     const collectBeforeDrag = resizedPoints.get("collect");
     if (!collectBeforeDrag) {
       throw new Error("The record crate has no pointer hit region.");

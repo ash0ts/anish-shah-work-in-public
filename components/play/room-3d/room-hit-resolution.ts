@@ -14,8 +14,12 @@ export function resolveRoomRayHit(
     0,
     80,
   );
-  const nearest = raycaster.intersectObjects(candidates, false)[0];
-  if (!nearest || nearest.object.userData.roomOccluder === true) return null;
-
-  return nearest.object.userData.roomObjectId ?? null;
+  const nearest = raycaster.intersectObjects(candidates, true)[0];
+  // Targets may be single meshes or registered prop roots with multiple
+  // visible meshes. The nearest surface still wins over everything behind it.
+  for (let part: Object3D | null = nearest?.object ?? null; part; part = part.parent) {
+    if (part.userData.roomOccluder === true) return null;
+    if (part.userData.roomObjectId) return part.userData.roomObjectId;
+  }
+  return null;
 }

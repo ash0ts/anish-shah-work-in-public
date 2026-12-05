@@ -6,7 +6,7 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { gzipSync } from "node:zlib";
 import { stripTypeScriptTypes } from "node:module";
-import { BoxGeometry, Mesh, MeshBasicMaterial, Ray, Vector3 } from "three";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Ray, SphereGeometry, Vector3 } from "three";
 
 import {
   collectViteStaticDependencyClosure,
@@ -583,6 +583,39 @@ test("room hit resolution accepts only the nearest unoccluded object", () => {
 
   geometry.dispose();
   material.dispose();
+});
+
+test("rays hit the grouped globe on its surface and hit the Music player through the gap beside its stand", () => {
+  const material = new MeshBasicMaterial();
+  const ballGeometry = new SphereGeometry(.5);
+  const standGeometry = new BoxGeometry(.16, .7, .16);
+  const playerGeometry = new BoxGeometry(1.4, 1.8, .3);
+  const globe = new Group();
+  globe.position.z = -2;
+  globe.userData.roomObjectId = "travel";
+  const ball = new Mesh(ballGeometry, material);
+  const stand = new Mesh(standGeometry, material);
+  ball.position.y = .8;
+  stand.position.y = .35;
+  globe.add(ball, stand);
+  globe.updateMatrixWorld(true);
+  const player = new Mesh(playerGeometry, material);
+  player.position.set(0, .7, -4);
+  player.userData.roomObjectId = "listen";
+  player.updateMatrixWorld(true);
+  const hitAt = (x, y) => resolveRoomRayHit(
+    new Ray(new Vector3(x, y, 0), new Vector3(0, 0, -1)), [player, globe], [],
+  );
+  try {
+    assert.equal(hitAt(.35, .2), "listen");
+    assert.equal(hitAt(.35, .8), "travel");
+    assert.equal(hitAt(0, .2), "travel");
+  } finally {
+    ballGeometry.dispose();
+    standGeometry.dispose();
+    playerGeometry.dispose();
+    material.dispose();
+  }
 });
 
 test("room presentation rotation clamps to reviewed bounds", () => {

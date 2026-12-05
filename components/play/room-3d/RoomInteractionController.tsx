@@ -1,6 +1,6 @@
 import type { ThreeEvent } from "@react-three/fiber";
 import { usePathname } from "next/navigation";
-import { Ray, type Mesh } from "three";
+import { Ray, type Mesh, type Object3D } from "three";
 import {
   type MutableRefObject,
   useCallback,
@@ -54,7 +54,7 @@ type PointerIntent =
 
 type RoomInteractionControllerProps = {
   disabled: boolean;
-  hitTargets: MutableRefObject<Map<RoomObjectId, Mesh>>;
+  hitTargets: MutableRefObject<Map<RoomObjectId, Object3D>>;
   occluders: MutableRefObject<Set<Mesh>>;
   onHoverChange: (id: RoomObjectId | null) => void;
   onInteractionActiveChange?: (active: boolean) => void;
@@ -81,7 +81,7 @@ function touchDistance(touches: Map<number, TouchPoint>) {
 
 function resolveObjectFromRay(
   ray: Ray,
-  hitTargets: MutableRefObject<Map<RoomObjectId, Mesh>>,
+  hitTargets: MutableRefObject<Map<RoomObjectId, Object3D>>,
   occluders: MutableRefObject<Set<Mesh>>,
 ) {
   const candidate = resolveRoomRayHit(
