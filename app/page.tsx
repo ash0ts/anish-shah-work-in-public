@@ -33,6 +33,10 @@ export default async function Home() {
 
   return (
     <main id="main" className={`site-main ${styles.home}`}>
+      {/* Home is text-led. Preload its body and metric-label fonts here
+          instead of competing with the Play poster on every route. */}
+      <link rel="preload" href="/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      <link rel="preload" href="/fonts/ibm-plex-mono-medium-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       <script
         nonce={nonce}
         suppressHydrationWarning

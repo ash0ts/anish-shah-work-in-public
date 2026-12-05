@@ -1,3 +1,11 @@
+/* Styles needed together for the first server-rendered paint. */
+@import "../components/site-header.css";
+@import "../components/site-footer.css";
+@import "./site-not-found.css";
+@import "../components/experience-audio/experience-audio-controls.css";
+@import "../components/play/room-platform/room-announcer.css";
+@import "../components/play/room-platform/room-overview.css";
+
 @font-face {
   font-family: "Recursive Local";
   src: url("/fonts/recursive-latin.woff2") format("woff2");

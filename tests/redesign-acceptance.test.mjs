@@ -858,12 +858,12 @@ test("the CSS architecture is scoped and has no page-level overflow masking", as
     "selector": ".stage"
   },
   {
-    "file": "components/play/room-platform/RoomExperienceProvider.module.css",
-    "selector": ".announcer"
+    "file": "components/play/room-platform/room-announcer.css",
+    "selector": ".room-experience-announcer"
   },
   {
-    "file": "components/play/room-platform/RoomOverview.module.css",
-    "selector": ".posterField"
+    "file": "components/play/room-platform/room-overview.css",
+    "selector": ".room-overview__poster-field"
   },
   {
     "file": "components/play/room-platform/RoomRuntime.module.css",

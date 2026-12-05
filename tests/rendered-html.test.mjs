@@ -252,6 +252,23 @@ test("homepage renders four illustrated work types and one qualified signal circ
   assert.doesNotMatch(markup, /<canvas\b/i);
 });
 
+test("the Play poster and controls have first-paint styles without a stylesheet round trip", async () => {
+  const response = await renderHtml("/play");
+  const html = documentMarkup(response);
+  const links = html.match(/<link\b[^>]*>/giu) ?? [];
+  const stylesheets = links.filter(link => /\brel="stylesheet"/iu.test(link));
+  assert.deepEqual(stylesheets, [], "the initial Room shell must not wait for a stylesheet");
+  const css = response.match(/<style id="site-foundation">([\s\S]*?)<\/style>/iu)?.[1];
+  assert.ok(css && Buffer.byteLength(css) < 25_000, "the in-document shell CSS is missing or exceeds its budget");
+  for (const selector of [".site-primary-nav", ".site-audio-control", ".room-experience-announcer", ".room-overview__poster-field"]) {
+    assert.ok(css.includes(selector), `critical style missing: ${selector}`);
+  }
+  const fontPreloads = links.filter(link => /\brel="preload"/iu.test(link) && /\bas="font"/iu.test(link));
+  assert.equal(fontPreloads.length, 1);
+  assert.match(fontPreloads[0], /\/fonts\/recursive-latin\.woff2/u);
+  assert.match(html, /rel="preload"[^>]*as="image"/iu);
+});
+
 test("all public routes expose useful server-rendered content", async () => {
   const routes = [
     {

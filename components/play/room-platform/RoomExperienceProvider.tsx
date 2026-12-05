@@ -26,7 +26,6 @@ import {
   INITIAL_ROOM_STATE,
   roomExperienceReducer,
 } from "./room-reducer";
-import styles from "./RoomExperienceProvider.module.css";
 import { isRoomOverview, requestsRoomDirectory, roomDirectoryHref, shouldOpenRoom, watchRoomStartupDeadline } from "./room-entry-policy";
 import { useRoomCapability } from "../room-3d/useRoomCapability";
 import { detectRoomCapability, type RoomCapabilityResult } from "../room-3d/room-capability";
@@ -626,7 +625,7 @@ export function RoomExperienceProvider({
             ? "off"
             : "polite"
         }
-        className={styles.announcer}
+        className="room-experience-announcer"
         data-room-announcer
         role="status"
       >

@@ -21,7 +21,8 @@ test("the simulation ingress is gated and lazy-isolated from disabled Play", asy
   assert.match(layout, /simulationExperienceVisible\(\)/);
   assert.match(layout, /simulationEnabled=\{simulationExperienceVisible\(\)\}/);
   assert.match(page, /simulationEnabled=\{simulationExperienceVisible\(\)\}/);
-  assert.match(overview, /\{simulationEnabled \? \(/);
+  assert.match(overview, /simulationEnabled\s*\? \(await import\("\.\/RevealSimulationControl"\)\)\.RevealSimulationControl\s*:\s*null/);
+  assert.match(overview, /\{RevealSimulationControl \? \(/);
   assert.match(runtime, /lazy\(\(\) =>[\s\S]*import\("\.\/RevealSimulationControl"\)/);
   assert.match(runtime, /\{room\.simulationEnabled \?/);
   assert.doesNotMatch(panels, /RevealSimulationControl/);

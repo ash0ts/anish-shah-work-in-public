@@ -8,7 +8,7 @@ import { ExperienceAudioProvider } from "@/components/experience-audio/Experienc
 import { runtimeRootMetadata } from "@/lib/server/root-metadata";
 import { runtimeSiteMeasurementConfigured } from "@/lib/server/runtime-env";
 import { SITE_COPY } from "@/lib/copy";
-import "./globals.css";
+import siteStyles from "./globals.css?inline";
 
 export async function generateMetadata(): Promise<Metadata> {
   return runtimeRootMetadata();
@@ -22,24 +22,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <style id="site-foundation">{siteStyles}</style>
         <link rel="icon" href="/favicon.png" />
         <link
           rel="preload"
           href="/fonts/recursive-latin.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="preload"
-          href="/fonts/hanken-grotesk-latin.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="preload"
-          href="/fonts/ibm-plex-mono-medium-latin.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"

@@ -1,4 +1,4 @@
-.page {
+.site-not-found {
   display: grid;
   min-height: calc(100svh - var(--header-height) - 5rem);
   align-content: center;
@@ -7,13 +7,13 @@
   border-bottom: 1px solid var(--blueprint-ink);
 }
 
-.code,
-.page h1,
-.page > p {
+.site-not-found__code,
+.site-not-found h1,
+.site-not-found > p {
   margin: 0;
 }
 
-.code {
+.site-not-found__code {
   color: #1745c7;
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -22,26 +22,26 @@
   text-transform: uppercase;
 }
 
-.page h1 {
+.site-not-found h1 {
   max-width: 10ch;
   font-size: clamp(3.5rem, 11vw, 9rem);
 }
 
-.page > p:not(.code) {
+.site-not-found > p:not(.site-not-found__code) {
   max-width: 42rem;
   color: var(--ink-muted);
   font-size: clamp(1rem, 1.4vw, 1.2rem);
   line-height: 1.55;
 }
 
-.page nav {
+.site-not-found nav {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem 1.5rem;
   margin-top: 0.75rem;
 }
 
-.page nav a {
+.site-not-found nav a {
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;

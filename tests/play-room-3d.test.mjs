@@ -731,7 +731,7 @@ test("pocket renderer is a separate intent-loaded perspective stage", async () =
     ),
     readFile(
       new URL(
-        "../components/play/room-platform/RoomOverview.module.css",
+        "../components/play/room-platform/room-overview.css",
         import.meta.url,
       ),
       "utf8",

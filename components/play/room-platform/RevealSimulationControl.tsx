@@ -15,7 +15,7 @@ import {
 import { createPortal } from "react-dom";
 import { useExperienceAudio } from "@/components/experience-audio/ExperienceAudioProvider";
 import { SITE_COPY } from "@/lib/copy";
-import styles from "./RevealSimulationControl.module.css";
+import revealStyles from "./simulation-reveal.css?inline";
 
 export function RevealSimulationControl({
   className,
@@ -197,34 +197,36 @@ export function RevealSimulationControl({
             <section
               aria-label="Revealing the Anish simulation"
               aria-modal="true"
-              className={styles.simulationReveal}
+              className="sim-reveal"
               data-reduced-motion={reducedMotion || undefined}
               data-simulation-reveal-overlay
               onKeyDown={containFocus}
               role="dialog"
             >
-              <div aria-hidden="true" className={styles.simulationField}>
-                <div className={styles.memoryWafer} data-simulation-memory-wafer>
+              {/* Only the opened portal needs these trusted build-time styles. */}
+              <style>{revealStyles}</style>
+              <div aria-hidden="true" className="sim-reveal__field">
+                <div className="sim-reveal__wafer" data-simulation-memory-wafer>
                   <i />
                   <i />
                   <i />
                   <i />
                   <span>ROOM / MEMORY</span>
                 </div>
-                <div className={styles.simulationRobot} data-simulation-robot>
-                  <i className={styles.robotAntenna} />
-                  <div className={styles.robotHead}>
+                <div className="sim-reveal__robot" data-simulation-robot>
+                  <i className="sim-reveal__antenna" />
+                  <div className="sim-reveal__head">
                     <i />
                     <i />
                     <span />
                   </div>
-                  <div className={styles.robotBody}>
+                  <div className="sim-reveal__body">
                     <b>ME</b>
                     <span>SIM</span>
                   </div>
                 </div>
               </div>
-              <div className={styles.simulationCopy}>
+              <div className="sim-reveal__copy">
                 <p>{SITE_COPY.simulation["transition-eyebrow"]}</p>
                 <h2>{SITE_COPY.simulation["transition-title"]}</h2>
                 <span role="status">
