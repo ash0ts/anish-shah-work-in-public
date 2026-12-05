@@ -134,8 +134,9 @@ To edit and export:
 2. Run `npm run room:author` with the pinned Blender available on PATH. This
    regenerates the editable `.blend`, source GLB, atlas, and provenance. Avoid
    hand-editing generated outputs; port reviewed Blender edits into the script.
-3. Run `npm run room:assets`. glTF Transform batches/optimizes the source with
-   Meshopt, strips PNG metadata, and writes the hashed deployable GLB plus its
+3. Run `npm run room:assets`. glTF Transform removes unused normals and
+   tangents from the unlit meshes before welding and Meshopt compression.
+   It strips PNG metadata and writes the hashed deployable GLB plus its
    measured manifest. CI needs Node, not Blender: `room:assets:check` verifies
    source/provenance hashes and reproduces the optimized bytes offline.
 4. Review desktop and Pocket views before replacing the posters.
