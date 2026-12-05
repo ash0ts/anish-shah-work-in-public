@@ -125,7 +125,7 @@ export function RoomExperienceProvider({
   const overview = isRoomOverview(pathname);
   const directory = overview && requestsRoomDirectory(search);
   const wantsStartup = overview && !directory && !startupSuppressed && !state.fallbackReason;
-  const capability = useRoomCapability(overview || state.entered, wantsStartup || state.entered);
+  const { capability, releaseGraphicsProbe } = useRoomCapability(overview || state.entered, wantsStartup || state.entered);
   const { cancelAssetRetry, retryRoomAssets } = useRoomAssetRetry(
     overview && !directory && !startupSuppressed && !runtimeMounted,
   );
@@ -437,8 +437,9 @@ export function RoomExperienceProvider({
     activeRuntimeId.current = null;
     runtimeIsReady.current = false;
     runtimeWasReady.current = false;
+    releaseGraphicsProbe();
     cancelTransition();
-  }, [cancelTransition]);
+  }, [cancelTransition, releaseGraphicsProbe]);
 
   const cancelRoomStartup = useCallback(() => {
     // A real directory Link navigation wins even before the destination's
@@ -488,6 +489,7 @@ export function RoomExperienceProvider({
     runtimeIsReady.current = ready;
     setRuntimeReady(ready);
     if (!ready) return;
+    releaseGraphicsProbe();
     runtimeWasReady.current = true;
     if (!isCurrentRoomEntry()) return;
     const focusedLink = document.activeElement?.closest("[data-room-overview] [data-room-object-link]");
@@ -495,7 +497,7 @@ export function RoomExperienceProvider({
     if (isRoomObjectId(focusedId)) dispatch({ type: "focus", id: focusedId });
     announce("Interactive room opened.");
     focusAfterPaint("[data-room-runtime-entry-focus]");
-  }, [announce, focusAfterPaint]);
+  }, [announce, focusAfterPaint, releaseGraphicsProbe]);
 
   useEffect(() => {
     if (!wantsStartup || (!capability?.eligible && !capability?.reasons.includes("probe-failed"))) return;

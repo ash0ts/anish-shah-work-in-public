@@ -6,11 +6,11 @@ try {
     failIfMajorPerformanceCaveat: true, powerPreference: "low-power", stencil: false,
   });
   supported = context !== null;
-  // Report before driver teardown. WEBGL_lose_context can block longer than
-  // the probe deadline; the parent always terminates this worker on receipt
-  // (or timeout), releasing its canvas without delaying the capability reply.
+  // Keep the actual context reachable until the parent terminates the worker.
+  // Tearing it down before the visible context exists can stall GPU startup.
+  if (context) Object.assign(self, { roomProbeContext: context });
 } catch {
   // A thrown probe is not a confirmed lack of WebGL2.
 }
 self.postMessage({ supported });
-self.close();
+if (supported !== true) self.close();

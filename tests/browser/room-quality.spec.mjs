@@ -983,6 +983,25 @@ test.describe("My Room 2001 browser quality", () => {
 
   test("the original poster stays usable until the mobile scene is ready", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      const probe = { started: 0, released: 0, readyOnRelease: false };
+      window.__roomProbeHandoff = probe;
+      const NativeWorker = window.Worker;
+      window.Worker = class extends NativeWorker {
+        constructor(url, options) {
+          super(url, options);
+          this.roomProbe = String(url).includes("room-capability.worker-");
+          if (this.roomProbe) probe.started += 1;
+        }
+        terminate() {
+          if (this.roomProbe) {
+            probe.released += 1;
+            probe.readyOnRelease = Boolean(document.querySelector('[data-room-ready="true"] canvas'));
+          }
+          super.terminate();
+        }
+      };
+    });
     let releaseModel;
     let modelRequested;
     const released = new Promise(resolve => { releaseModel = resolve; });
@@ -1003,10 +1022,12 @@ test.describe("My Room 2001 browser quality", () => {
       await expect(watch).toBeFocused();
       await expect(page.locator("[data-room-runtime]")).not.toBeVisible();
       await expect(page.locator("[data-room-poster-fallback]")).toHaveCount(0);
+      expect(await page.evaluate(() => window.__roomProbeHandoff)).toEqual({ started: 1, released: 0, readyOnRelease: false });
     } finally { releaseModel(); }
     await expectRoomReady(page);
     await expect(page.locator("[data-room-runtime]")).toBeVisible();
     await expect(page.locator("[data-room-overview]")).toHaveAttribute("inert", "");
+    await expect.poll(() => page.evaluate(() => window.__roomProbeHandoff)).toEqual({ started: 1, released: 1, readyOnRelease: true });
   });
 
   test("direct routes render the selected provider foundation without unrelated browser reads", async ({ page }) => {
