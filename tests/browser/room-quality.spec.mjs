@@ -1908,25 +1908,6 @@ test.describe("My Room 2001 browser quality", () => {
     });
     const page = await context.newPage();
     await page.goto("/play", { waitUntil: "networkidle" });
-    await page.evaluate(() => {
-      const states = [];
-      Object.defineProperty(window, "__pocketBootStates", {
-        configurable: true,
-        value: states,
-      });
-      const record = () => {
-        const value = document
-          .querySelector("[data-room-boot-status]")
-          ?.textContent?.trim();
-        if (value && states.at(-1) !== value) states.push(value);
-      };
-      new MutationObserver(record).observe(document.body, {
-        childList: true,
-        characterData: true,
-        subtree: true,
-      });
-      record();
-    });
     await openRoomIfNeeded(page);
     let room = await expectRoomReady(page, {
       context: "testing Pocket Room activation",
@@ -1984,6 +1965,23 @@ test.describe("My Room 2001 browser quality", () => {
 
     await selectPocketView(room, 2);
     await dispatchTouch(client, "touchStart", [directPoint]);
+    await page.evaluate(() => {
+      // Observe actual capability and readiness, not copy for a removed
+      // intermediate loading animation. The poster stays usable until ready.
+      const states = [];
+      window.__pocketBootStates = states;
+      const runtime = document.querySelector("[data-room-runtime]");
+      const record = () => {
+        const state = runtime.dataset.roomPresentationTier === "static"
+          ? "static" : runtime.dataset.pocketEntryPhase;
+        if (state && states.at(-1) !== state) states.push(state);
+      };
+      new MutationObserver(record).observe(runtime, {
+        attributes: true,
+        attributeFilter: ["data-room-presentation-tier", "data-pocket-entry-phase"],
+      });
+      record();
+    });
     await page.setViewportSize({ width: 844, height: 500 });
     await dispatchTouch(client, "touchEnd");
     const hiddenRuntime = page.locator("[data-room-runtime]");
@@ -2003,9 +2001,7 @@ test.describe("My Room 2001 browser quality", () => {
       expectedTier: "pocket",
     });
     const bootStates = await page.evaluate(() => window.__pocketBootStates);
-    expect(bootStates).toContain("Opening the room");
-    expect(bootStates).toContain("Placing objects");
-    expect(bootStates.at(-1)).toBe("Room ready");
+    expect(bootStates).toEqual(["ready", "static", "opening", "ready"]);
 
     await context.close();
   });
