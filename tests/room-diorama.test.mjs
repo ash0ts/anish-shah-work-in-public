@@ -76,6 +76,8 @@ test("the optimized first-party asset matches its hash, registry, and actual mes
     assert.ok(primitive.getAttribute("COLOR_0"), "baked vertex lighting retained");
     assert.ok(primitive.getAttribute("TEXCOORD_0"), "atlas UVs retained");
     assert.ok(primitive.getMaterial().getExtension("KHR_materials_unlit"), "no live-lighting cost");
+    assert.equal(primitive.getAttribute("NORMAL"), null, "unlit normals must not ship");
+    assert.equal(primitive.getAttribute("TANGENT"), null, "unlit tangents must not ship");
   }
 });
 

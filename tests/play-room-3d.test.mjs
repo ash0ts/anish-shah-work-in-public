@@ -6,7 +6,8 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { gzipSync } from "node:zlib";
 import { stripTypeScriptTypes } from "node:module";
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Ray, SphereGeometry, Vector3 } from "three";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Ray, Scene, SphereGeometry, Vector3 } from "three";
+import { linkPocketRoomPrograms } from "../components/play/room-3d/room-program-handoff.ts";
 
 import {
   collectViteStaticDependencyClosure,
@@ -132,59 +133,86 @@ test("graphics startup follows paint or two frames, including when a paint obser
   assert.equal(frames.length, 0);
 });
 
-test("the graphics worker reports capability without waiting for driver teardown", async () => {
+test("the graphics worker keeps only a successful probe context alive for handoff", async () => {
   const source = stripTypeScriptTypes(await readFile(new URL("../components/play/room-3d/room-capability.worker.ts", import.meta.url), "utf8"));
   for (const mode of ["supported", "unavailable", "throws"]) {
     const replies = [];
     let extensionRequests = 0;
     let closed = 0;
+    const context = { getExtension() { extensionRequests += 1; throw Error("Driver teardown stalled"); } };
+    const scope = {
+      postMessage(data) { replies.push(data.supported); },
+      close() { closed += 1; },
+    };
     runInNewContext(source, {
       OffscreenCanvas: class {
         getContext(kind) {
           assert.equal(kind, "webgl2");
           if (mode === "throws") throw Error("Graphics unavailable");
           if (mode === "unavailable") return null;
-          return { getExtension() { extensionRequests += 1; throw Error("Driver teardown stalled"); } };
+          return context;
         }
       },
-      self: {
-        postMessage(data) { replies.push(data.supported); },
-        close() { closed += 1; },
-      },
+      self: scope,
     });
     assert.deepEqual(replies, [mode === "throws" ? null : mode === "supported"]);
     assert.equal(extensionRequests, 0, "worker termination owns context cleanup");
-    assert.equal(closed, 1);
+    assert.equal(closed, mode === "supported" ? 0 : 1);
+    assert.equal(scope.roomProbeContext, mode === "supported" ? context : undefined);
   }
 });
 
-test("the off-thread probe distinguishes confirmed results from malformed replies and always terminates", async () => {
-  for (const [data, expected] of [[{ supported: true }, "supported"], [{ supported: false }, "unsupported"], [{ supported: "true" }, "probe-failed"], [null, "probe-failed"]]) {
+test("the off-thread probe terminates immediately for unsupported or malformed replies", async () => {
+  for (const [data, verdict] of [[{ supported: false }, "unsupported"], [{ supported: "true" }, "probe-failed"], [null, "probe-failed"]]) {
     let terminated = 0;
     const worker = { onmessage: null, onerror: null, terminate() { terminated += 1; } };
     const result = probeWebGL2InWorker(() => worker);
-    worker.onmessage({ data });
-    assert.equal(await result, expected);
-    worker.onmessage({ data: { supported: expected !== "supported" } });
+    const reply = worker.onmessage;
+    reply({ data });
+    assert.deepEqual(await result, { verdict });
+    reply({ data: { supported: true } });
     assert.equal(terminated, 1);
   }
 });
 
+test("a successful probe stays live until handoff, cancellation, worker error, or its wall-clock deadline", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const end of ["handoff", "abort", "error", "timeout"]) {
+    const controller = new AbortController();
+    let terminated = 0;
+    const worker = { onmessage: null, onerror: null, terminate() { terminated += 1; } };
+    const result = probeWebGL2InWorker(() => worker, 3_000, controller.signal);
+    worker.onmessage({ data: { supported: true } });
+    const probe = await result;
+    assert.equal(probe.verdict, "supported");
+    t.mock.timers.tick(3_001);
+    assert.equal(terminated, 0, "reply deadline does not kill the active handoff");
+    if (end === "handoff") probe.release();
+    if (end === "abort") controller.abort();
+    if (end === "error") worker.onerror({});
+    if (end === "timeout") t.mock.timers.tick(12_000);
+    assert.equal(terminated, 1, end);
+    probe.release();
+    controller.abort();
+    assert.equal(terminated, 1, "cleanup is idempotent");
+  }
+});
+
 test("blocked, failed, stalled, and cancelled graphics workers never claim unsupported hardware", async () => {
-  assert.equal(await probeWebGL2InWorker(() => { throw Error("blocked"); }), "probe-failed");
+  assert.deepEqual(await probeWebGL2InWorker(() => { throw Error("blocked"); }), { verdict: "probe-failed" });
   for (const fail of [true, false]) {
     let terminated = 0;
     const worker = { onmessage: null, onerror: null, terminate() { terminated += 1; } };
     const result = probeWebGL2InWorker(() => worker, 5);
     if (fail) worker.onerror({});
-    assert.equal(await result, "probe-failed");
+    assert.deepEqual(await result, { verdict: "probe-failed" });
     assert.equal(terminated, 1);
   }
   const controller = new AbortController();
   let terminated = 0;
   const slow = probeWebGL2InWorker(() => ({ onmessage: null, onerror: null, terminate() { terminated += 1; } }), undefined, controller.signal);
   controller.abort();
-  assert.equal(await slow, "cancelled");
+  assert.deepEqual(await slow, { verdict: "cancelled" });
   assert.equal(terminated, 1);
 });
 
@@ -202,10 +230,72 @@ test("a failed graphics worker does not poison the cache for later attempts", as
       terminate() {}
     },
   });
-  assert.equal(await prepare(), "probe-failed");
-  assert.equal(await prepare(), "supported");
-  assert.equal(await prepare(), "supported");
+  assert.equal((await prepare()).verdict, "probe-failed");
+  const successful = await prepare();
+  assert.equal(successful.verdict, "supported");
+  successful.release();
+  const cached = await prepare();
+  assert.equal(cached.verdict, "supported");
+  assert.equal(cached.release, undefined, "only the verdict is cached");
   assert.equal(workers, 2);
+});
+
+test("Pocket prelinks shared visible materials and runs normal first-use checks one program at a time", () => {
+  const scene = new Scene();
+  const camera = new PerspectiveCamera();
+  const atlas = new MeshBasicMaterial();
+  const rig = new MeshBasicMaterial({ vertexColors: true });
+  const geometry = new BoxGeometry();
+  const invisible = new Group();
+  invisible.visible = false;
+  invisible.add(new Mesh(geometry, new MeshBasicMaterial()));
+  scene.add(new Mesh(geometry, atlas), new Mesh(geometry, atlas), new Mesh(geometry, rig), invisible);
+  const setup = (parallel) => {
+    let finished = false;
+    const reflected = [];
+    const programs = [0, 1].map(index => ({
+      program: {},
+      getUniforms() { reflected.push(index); },
+    }));
+    const context = {
+      getExtension(name) {
+        assert.equal(name, "KHR_parallel_shader_compile");
+        return parallel ? { COMPLETION_STATUS_KHR: 0x91b1 } : null;
+      },
+      getProgramParameter(program, property) {
+        assert.ok(parallel);
+        assert.ok(programs.some(candidate => candidate.program === program));
+        assert.equal(property, 0x91b1);
+        return finished;
+      },
+    };
+    const linked = linkPocketRoomPrograms({
+      compile(samples, view, target) {
+        assert.deepEqual(samples.children.map(mesh => mesh.material), [atlas, rig]);
+        assert.ok(samples.children.every(mesh => mesh.geometry === geometry));
+        assert.equal(view, camera);
+        assert.equal(target, scene);
+      },
+      getContext: () => context,
+      info: { programs },
+    }, scene, camera);
+    return { linked, reflected, finish: () => { finished = true; } };
+  };
+  const parallel = setup(true);
+  assert.equal(parallel.linked(), false);
+  assert.deepEqual(parallel.reflected, []);
+  parallel.finish();
+  assert.equal(parallel.linked(), false);
+  assert.deepEqual(parallel.reflected, [0]);
+  assert.equal(parallel.linked(), false);
+  assert.equal(parallel.linked(), true);
+  assert.deepEqual(parallel.reflected, [0, 1]);
+  const sequential = setup(false);
+  assert.equal(sequential.linked(), false);
+  assert.deepEqual(sequential.reflected, [0]);
+  assert.equal(sequential.linked(), false);
+  assert.equal(sequential.linked(), true);
+  assert.deepEqual(sequential.reflected, [0, 1]);
 });
 
 test("room capability fails closed for every ineligible environment", () => {

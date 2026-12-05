@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   detectRoomCapability,
   prepareRoomWebGL2Support,
@@ -17,6 +17,11 @@ function staticCapability(reason: RoomCapabilityReason): RoomCapabilityResult {
 /** One preflight for the entry control and both scene variants. No renderer imports. */
 export function useRoomCapability(active: boolean, probe: boolean) {
   const [result, setResult] = useState<RoomCapabilityResult | null>(null);
+  const releaseProbe = useRef<(() => void) | null>(null);
+  const releaseGraphicsProbe = useCallback(() => {
+    releaseProbe.current?.();
+    releaseProbe.current = null;
+  }, []);
 
   useEffect(() => {
     if (!active) return;
@@ -32,7 +37,11 @@ export function useRoomCapability(active: boolean, probe: boolean) {
       previous?.eligible === next.eligible && previous.tier === next.tier &&
       previous.reasons.join() === next.reasons.join() ? previous : next,
     );
-    const cancel = () => { request?.abort(); request = null; };
+    const cancel = () => {
+      request?.abort();
+      request = null;
+      releaseGraphicsProbe();
+    };
 
     const update = () => {
       const policy = detectRoomCapability(true);
@@ -55,9 +64,13 @@ export function useRoomCapability(active: boolean, probe: boolean) {
         await afterRoomFirstPaint(controller.signal);
         if (controller.signal.aborted) return;
         const support = await prepareRoomWebGL2Support(controller.signal);
-        if (controller.signal.aborted || support === "cancelled") return;
+        if (controller.signal.aborted || support.verdict === "cancelled") {
+          support.release?.();
+          return;
+        }
         request = null;
-        verdict = support;
+        releaseProbe.current = support.release ?? null;
+        verdict = support.verdict;
         update();
       })();
     };
@@ -74,7 +87,7 @@ export function useRoomCapability(active: boolean, probe: boolean) {
       window.visualViewport?.removeEventListener("resize", update);
       for (const query of mediaQueries) query.removeEventListener("change", update);
     };
-  }, [active, probe]);
+  }, [active, probe, releaseGraphicsProbe]);
 
-  return active ? result : null;
+  return { capability: active ? result : null, releaseGraphicsProbe };
 }

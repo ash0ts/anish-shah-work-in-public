@@ -158,8 +158,10 @@ interaction soak and is not release-plan evidence.
 
 ## Exact-SHA owner evidence capacity
 
-Ordinary PRs use the path-classified `PR Gate`; full exact-SHA release evidence
-is owner-dispatched. Follow the sole
+Ordinary PRs use the path-classified `PR Gate`. Room changes check the same
+`/play` Lighthouse budget on native Linux ARM64 using the existing PR build
+before running the longer interaction suite. Exact-SHA release Browser Quality
+still covers the full deployed-to-candidate range. Follow the sole
 [runner and local-evidence guide](../.github/runner/README.md) for the normal
 disposable workflow path and the explicit artifact-capacity fallback, including
 the exact local command, safe receipt, CodeQL container, corporate-CA handling,

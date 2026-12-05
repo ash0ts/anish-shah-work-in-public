@@ -11,18 +11,31 @@ export type RigRoomMesh = { positions: number[]; colors: number[]; objects: { id
 export function buildRigRoomMesh(): RigRoomMesh {
   const positions: number[] = [], colors: number[] = [];
   const objects: RigRoomMesh["objects"] = [];
+  const palette = new Map<number, Vec3>();
   let offset: Vec3 = [0, 0, 0];
+  function linear(channel: number) {
+    const s = channel / 255;
+    return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4;
+  }
   function triangle(a: Vec3, b: Vec3, c: Vec3, hex: number) {
-    const u = b.map((v,i) => v-a[i]), v = c.map((n,i) => n-a[i]);
-    const n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
-    const length = Math.hypot(...n);
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const length = Math.hypot(nx, ny, nz);
     if (length < 1e-10) throw new Error("Degenerate rig face");
-    const shade = .66 + .34 * Math.max(0, (n[0]*.3+n[1]*.8+n[2]*.5)/length);
-    const rgb = [hex>>16&255, hex>>8&255, hex&255].map(channel => {
-      const s = channel/255;
-      return (s <= .04045 ? s/12.92 : ((s+.055)/1.055)**2.4) * shade;
-    });
-    for (const point of [a,b,c]) { positions.push(...point.map((n,i) => n+offset[i])); colors.push(...rgb); }
+    const shade = .66 + .34 * Math.max(0, (nx * .3 + ny * .8 + nz * .5) / length);
+    let rgb = palette.get(hex);
+    if (!rgb) {
+      rgb = [linear(hex >> 16 & 255), linear(hex >> 8 & 255), linear(hex & 255)];
+      palette.set(hex, rgb);
+    }
+    // Same triangles and baked lighting, without temporary arrays or
+    // repeated color-space conversion per face during the first scene mount.
+    positions.push(a[0] + offset[0], a[1] + offset[1], a[2] + offset[2],
+      b[0] + offset[0], b[1] + offset[1], b[2] + offset[2],
+      c[0] + offset[0], c[1] + offset[1], c[2] + offset[2]);
+    const r = rgb[0] * shade, g = rgb[1] * shade, bColor = rgb[2] * shade;
+    colors.push(r, g, bColor, r, g, bColor, r, g, bColor);
   }
   function box(x:number,y:number,z:number,w:number,h:number,d:number,color:number) {
     const p: Vec3[] = [[x-w/2,y-h/2,z-d/2],[x+w/2,y-h/2,z-d/2],[x+w/2,y+h/2,z-d/2],[x-w/2,y+h/2,z-d/2],

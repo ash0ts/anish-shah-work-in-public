@@ -190,7 +190,8 @@ jobs:
     name: targeted browser coverage
     if: needs.classify.outputs.browser_scopes != '[]'
     needs: [classify, validate]
-    runs-on: ubuntu-latest
+    # Match the release runner for changes that affect Room startup.
+    runs-on: ${{ contains(needs.classify.outputs.browser_scopes, '"room-smoke"') && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - name: Check out exact source
@@ -212,6 +213,11 @@ jobs:
           node scripts/check-artifact.mjs --bundle-only
       - name: Install the pinned Chromium build
         run: npx --no-install playwright install --with-deps chromium
+      - name: Check Play performance before the Room browser suite
+        if: contains(needs.classify.outputs.browser_scopes, '"room-smoke"')
+        env:
+          LIGHTHOUSE_ROUTES: '["/play"]'
+        run: node scripts/run-lighthouse-quality.mjs
       - name: Run only affected browser surfaces
         env:
           CI_BROWSER_SCOPES: ${{ needs.classify.outputs.browser_scopes }}
@@ -225,6 +231,7 @@ jobs:
             .playwright/results-*
             .playwright/report-*
             .wrangler/browser-quality-*.log
+            .lighthouse
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7

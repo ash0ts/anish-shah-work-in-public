@@ -98,10 +98,18 @@ The capability gate requires all of the following:
 - a successful WebGL2 probe.
 
 Eligible Room entry probes WebGL2 in a short-lived, first-party OffscreenCanvas
-worker when supported. It loads no renderer or content, returns one boolean,
-and terminates after a result, error, or three-second deadline. Older browsers
-retain the DOM-canvas probe. Motion/data-saving/viewport exclusions are checked
-first, and late results cannot override a newer capability decision.
+worker when supported. It loads no renderer or content and has three seconds to
+report its verdict. On success the tiny context stays alive through the first
+stable scene draw, so allocating the visible canvas does not block on the
+probe's teardown. The parent releases it on readiness, cancellation, error, or
+after at most twelve seconds of handoff time. Older browsers retain the
+DOM-canvas probe. Motion/data-saving/viewport exclusions are checked first, and
+late results cannot override a newer capability decision.
+
+Pocket links the atlas and rig shaders before its first full draw. With parallel
+shader compilation it checks completion without blocking, then lets Three
+reflect one program per demand frame, including the ordinary link diagnostics.
+The poster remains in place until completed scene draws, not merely linked programs.
 
 An ineligible device never requests the 3D chunk and keeps the poster plus
 directory. Context loss or runtime failure permanently falls back for the
@@ -134,8 +142,9 @@ To edit and export:
 2. Run `npm run room:author` with the pinned Blender available on PATH. This
    regenerates the editable `.blend`, source GLB, atlas, and provenance. Avoid
    hand-editing generated outputs; port reviewed Blender edits into the script.
-3. Run `npm run room:assets`. glTF Transform batches/optimizes the source with
-   Meshopt, strips PNG metadata, and writes the hashed deployable GLB plus its
+3. Run `npm run room:assets`. glTF Transform removes unused normals and
+   tangents from the unlit meshes before welding and Meshopt compression.
+   It strips PNG metadata and writes the hashed deployable GLB plus its
    measured manifest. CI needs Node, not Blender: `room:assets:check` verifies
    source/provenance hashes and reproduces the optimized bytes offline.
 4. Review desktop and Pocket views before replacing the posters.

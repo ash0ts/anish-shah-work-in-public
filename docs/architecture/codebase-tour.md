@@ -255,9 +255,10 @@ The eight objects are Watch, Read, Listen, Collect, Play, Move, Travel, and Rig.
 Room's renderer-free capability gate uses a bounded first-party worker for its
 WebGL2 probe, with a legacy DOM-canvas fallback. This keeps graphics-driver
 initialization out of the main-thread eligibility check; errors retain the
-semantic directory. The probe reports before graphics-driver teardown; the
-parent terminates its worker on reply, error, or the unchanged three-second
-deadline instead of waiting for synchronous context-loss cleanup.
+semantic directory. A successful probe keeps its 1×1 context alive until the
+Room reports a stable draw: tearing it down first can block the new context on
+Linux. The parent releases it on handoff, cancellation, failure, or a twelve-second
+wall-clock limit. The probe reply itself still has a three-second deadline.
 The first six pair one literal room screen with one server adapter. Travel owns
 its concrete route because atlas queries, trip pages, fixtures, and metadata
 have a different contract. Rig likewise owns a concrete, local-data route.

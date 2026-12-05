@@ -78,21 +78,42 @@ let cachedWebGL2Support: boolean | null = null;
 
 type CapabilityWorker = Pick<Worker, "onmessage" | "onerror" | "terminate">;
 export type RoomGraphicsVerdict = "supported" | "unsupported" | "probe-failed" | "cancelled";
+type GraphicsProbe = Readonly<{ verdict: RoomGraphicsVerdict; release?: () => void }>;
+const ROOM_GRAPHICS_HANDOFF_MS = 12_000;
 
-export function probeWebGL2InWorker(createWorker: () => CapabilityWorker, timeoutMs = 3_000, signal?: AbortSignal): Promise<RoomGraphicsVerdict> {
+export function probeWebGL2InWorker(createWorker: () => CapabilityWorker, timeoutMs = 3_000, signal?: AbortSignal): Promise<GraphicsProbe> {
   return new Promise((resolve) => {
     let worker: CapabilityWorker | undefined;
     let settled = false;
     let timeout: ReturnType<typeof setTimeout> | undefined;
+    const release = () => {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", cancel);
+      if (!worker) return;
+      worker.onmessage = null;
+      worker.onerror = null;
+      worker.terminate();
+      worker = undefined;
+    };
     const finish = (verdict: RoomGraphicsVerdict) => {
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
-      signal?.removeEventListener("abort", cancel);
-      worker?.terminate();
-      resolve(verdict);
+      if (verdict === "supported" && worker) {
+        // Destroying the only context before the renderer starts can make the
+        // next getContext synchronously wait on driver teardown (Linux/ANGLE).
+        // The first stable Room draw releases this tiny context. The deadline
+        // bounds its lifetime even if no renderer ever mounts.
+        worker.onmessage = null;
+        worker.onerror = release;
+        timeout = setTimeout(release, ROOM_GRAPHICS_HANDOFF_MS);
+        resolve({ verdict, release });
+      } else {
+        release();
+        resolve({ verdict });
+      }
     };
-    const cancel = () => finish("cancelled");
+    const cancel = () => settled ? release() : finish("cancelled");
     if (signal?.aborted) { cancel(); return; }
     signal?.addEventListener("abort", cancel, { once: true });
     try {
@@ -106,18 +127,21 @@ export function probeWebGL2InWorker(createWorker: () => CapabilityWorker, timeou
   });
 }
 
-export async function prepareRoomWebGL2Support(signal?: AbortSignal): Promise<RoomGraphicsVerdict> {
-  if (signal?.aborted) return "cancelled";
-  if (cachedWebGL2Support !== null) return cachedWebGL2Support ? "supported" : "unsupported";
+export async function prepareRoomWebGL2Support(signal?: AbortSignal): Promise<GraphicsProbe> {
+  if (signal?.aborted) return { verdict: "cancelled" };
+  if (cachedWebGL2Support !== null) return { verdict: cachedWebGL2Support ? "supported" : "unsupported" };
   // Older browsers retain the existing fail-closed DOM-canvas probe.
-  const verdict = typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined"
-    ? probeDomWebGL2()
+  const probe: GraphicsProbe = typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined"
+    ? { verdict: probeDomWebGL2() }
     : await probeWebGL2InWorker(() => new Worker(
       new URL("./room-capability.worker.ts", import.meta.url), { type: "module" },
     ), undefined, signal);
-  if (signal?.aborted) return "cancelled";
-  cacheGraphicsVerdict(verdict);
-  return verdict;
+  if (signal?.aborted) {
+    probe.release?.();
+    return { verdict: "cancelled" };
+  }
+  cacheGraphicsVerdict(probe.verdict);
+  return probe;
 }
 
 function cacheGraphicsVerdict(verdict: RoomGraphicsVerdict) {

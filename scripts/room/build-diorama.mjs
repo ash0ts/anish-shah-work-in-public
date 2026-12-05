@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, KHRMaterialsUnlit } from "@gltf-transform/extensions";
-import { dedup, meshopt, weld } from "@gltf-transform/functions";
+import { dedup, meshopt, prune, weld } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import sharp from "sharp";
 
@@ -42,7 +42,15 @@ for (const material of root.listMaterials()) {
     .setEmissiveTexture(null).setEmissiveFactor([0, 0, 0])
     .setExtension("KHR_materials_unlit", unlit.createUnlit());
 }
-await doc.transform(weld(), dedup(), meshopt({ encoder: MeshoptEncoder, level: "medium" }));
+// Lighting is baked into COLOR_0 and the atlas. Normals and tangents cannot
+// affect this unlit scene; removing them before welding lets visible corners
+// with identical position, UV and color share one vertex across hard edges.
+for (const mesh of root.listMeshes()) {
+  for (const primitive of mesh.listPrimitives()) {
+    primitive.setAttribute("NORMAL", null).setAttribute("TANGENT", null);
+  }
+}
+await doc.transform(weld(), dedup(), prune(), meshopt({ encoder: MeshoptEncoder, level: "medium" }));
 const primitives = root.listNodes().flatMap(node => node.getMesh()?.listPrimitives() ?? []);
 const triangles = primitives.reduce((sum, primitive) => sum + (primitive.getIndices()?.getCount() ?? primitive.getAttribute("POSITION").getCount()) / 3, 0);
 const draws = primitives.length;
