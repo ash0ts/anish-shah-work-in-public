@@ -100,11 +100,15 @@ function DioramaFamiliar({ source, attentionId }: { source: Object3D; attentionI
 }
 
 /** One shared, first-party GLB; all decoder bytes are bundled locally. */
+export function useDioramaScene() {
+  return useLoader(GLTFLoader, manifest.assetPath, loader => loader.setMeshoptDecoder(MeshoptDecoder).register(roomAtlasPlugin)).scene;
+}
+
 export function DioramaObjects({ objectIds, focusedId, hoveredId, selectedId, registerHitTarget, registerOccluder, onLoaded }: {
   objectIds: readonly RoomObjectId[]; focusedId: RoomObjectId | null; hoveredId: RoomObjectId | null;
   selectedId: RoomObjectId | null; registerHitTarget: RegisterHit; registerOccluder: RegisterOccluder; onLoaded?: () => void;
 }) {
-  const { scene } = useLoader(GLTFLoader, manifest.assetPath, loader => loader.setMeshoptDecoder(MeshoptDecoder).register(roomAtlasPlugin));
+  const scene = useDioramaScene();
   const shell = useMemo(() => scene.getObjectByName("room-shell")!.clone(), [scene]);
   useEffect(() => { onLoaded?.(); }, [scene, onLoaded]);
   return <>

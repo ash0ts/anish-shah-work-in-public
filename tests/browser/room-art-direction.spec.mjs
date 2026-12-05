@@ -46,6 +46,7 @@ for (const width of [320, 390, 768, 944, 1024, 1440, 1920]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     expect(requests.filter(path => /\/api\/(?:connectors|connector-artwork|travel|simulation)/.test(path))).toEqual([]);
     expect(requests.filter(path => /(?:Simulation|Campaign|phaser|gemini).*\.js$/i.test(path))).toEqual([]);
+    expect(requests.filter(path => /\/_next\/static\/chunks\/copy-[^/]+\.js$/u.test(path))).toEqual([]);
     expect(errors).toEqual([]);
     await page.screenshot({ path: `.playwright/room-art/room-${width}.png`, fullPage: true });
     if (width === 1440 || width === 390 || width === 944) {

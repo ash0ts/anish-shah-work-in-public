@@ -11,7 +11,7 @@ import {
 
 import type { RoomObjectId } from "../room-platform/room-types";
 import { zoomFromPinch } from "../room-platform/room-view";
-import { isRoomObjectId } from "../room-platform/room-registry";
+import { isRoomObjectId } from "../room-platform/room-object-contract";
 import { detectRoomCapability } from "./room-capability";
 import { ROOM_BASIC_MATERIALS } from "./room-materials";
 import { resolveRoomRayHit } from "./room-hit-resolution";

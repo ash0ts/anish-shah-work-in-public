@@ -12,7 +12,7 @@ import {
 } from "react";
 
 import type { RoomObjectId } from "../room-platform/room-types";
-import { ROOM_OBJECT_BY_ID } from "../room-platform/room-registry";
+import { ROOM_OBJECT_CONTRACT_BY_ID } from "../room-platform/room-object-contract";
 import { ROOM_PALETTE } from "./room-palette";
 import { ROOM_CAMERA_FRAMING, ROOM_FISHEYE_LENS } from "./room-camera-framing";
 import { RoomViewCamera, useRoomSurface } from "./RoomViewCamera";
@@ -226,7 +226,7 @@ export function RoomStage({
   const sceneSettled = useRef(false);
   const initializationWatchdog = useRef<number | null>(null);
   const approachPoseId = selectedId
-    ? ROOM_OBJECT_BY_ID[selectedId].approachPoseId
+    ? ROOM_OBJECT_CONTRACT_BY_ID[selectedId].approachPoseId
     : null;
 
   const fail = useCallback(() => {

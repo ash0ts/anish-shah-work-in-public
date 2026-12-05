@@ -13,10 +13,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { SITE_COPY } from "@/lib/copy";
 import type { RoomCapabilityResult } from "../room-3d/room-capability";
 import { adjacentPocketRoomRotation } from "../room-3d/room-math";
-import { ROOM_OBJECTS } from "./room-registry";
 import { RoomControls, type RoomDirection, type RoomPanel } from "./RoomControls";
 import { useRoomExperience } from "./RoomExperienceProvider";
 import { stepRoomZoom } from "./room-view";
@@ -63,6 +61,7 @@ class RoomRuntimeBoundary extends Component<
 
 export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
   const room = useRoomExperience();
+  const { runtimeCopy } = room;
   const notifyRuntimeMounted = room.notifyRuntimeMounted;
   const setRoomFallback = room.setFallback;
   const runtimeRef = useRef<HTMLElement>(null);
@@ -156,7 +155,7 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
     }
     event.preventDefault();
   };
-  const bootStatus = ready ? SITE_COPY.play["pocket-stage-ready"] : SITE_COPY.play["room-opening-status"];
+  const bootStatus = ready ? runtimeCopy["pocket-stage-ready"] : runtimeCopy["room-opening-status"];
 
   const trackCanvasTouch = (event: ReactPointerEvent<HTMLElement>) => {
     if (event.pointerType !== "touch" || !event.isPrimary) return;
@@ -239,7 +238,7 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
       </p>
       <div className={styles.runtimeBar}>
         <h1>
-          {SITE_COPY.play[pocket ? "room-pocket-title" : "intro-title"]}
+          {runtimeCopy[pocket ? "room-pocket-title" : "intro-title"]}
         </h1>
         <small className={styles.announcer} data-room-boot-status>{bootStatus}</small>
         {/* The optional reveal owns its own modal and return focus. Nesting it
@@ -251,7 +250,7 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
         ) : null}
       </div>
 
-      <div aria-label={SITE_COPY.play["room-camera-label"]} className={styles.stageSlot}
+      <div aria-label={runtimeCopy["room-camera-label"]} className={styles.stageSlot}
         data-room-stage-shell onKeyDown={handleCameraKey} role="group" tabIndex={0}>
         {capability.eligible ? (
           <RoomRuntimeBoundary onFailure={reportRuntimeFailure}>
@@ -293,13 +292,14 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
         ) : null}
         {room.focusedId ? (
           <p aria-hidden="true" className={styles.objectCue} data-room-object-cue>
-            <span>{ROOM_OBJECTS.find(({ id }) => id === room.focusedId)?.object}</span>
-            <strong>{ROOM_OBJECTS.find(({ id }) => id === room.focusedId)?.label}</strong>
+            <span>{room.announcementLabels[room.focusedId].object}</span>
+            <strong>{room.announcementLabels[room.focusedId].label}</strong>
           </p>
         ) : null}
       </div>
 
-      <RoomControls panel={activePanel} onPanelChange={setPanel} onTurn={nudgeView} />
+      {ready ? <RoomControls panel={activePanel} onPanelChange={setPanel} onTurn={nudgeView} />
+        : <div className={styles.loadingControls} aria-hidden="true" />}
     </section>
   );
 }

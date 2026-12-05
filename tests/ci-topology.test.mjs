@@ -313,6 +313,18 @@ test("release browser evidence reuses the exact Validate artifact", async () => 
   assert.doesNotMatch(soak, /runs-on: ubuntu-latest/u);
 });
 
+test("Room PRs check Play startup on release hardware before the larger affected browser suite", async () => {
+  const workflow = await text(".github/workflows/pr-gate.yml");
+  const browser = workflow.slice(workflow.indexOf("  browser:"), workflow.indexOf("  pr_gate:"));
+  assert.match(browser, /runs-on: .*room-smoke.*ubuntu-24\.04-arm/u);
+  assert.match(browser, /name: Download the validated PR build/u);
+  assert.match(browser, /if: contains\(needs\.classify\.outputs\.browser_scopes, '"room-smoke"'\)/u);
+  assert.match(browser, /LIGHTHOUSE_ROUTES: '\["\/play"\]'/u);
+  assert.ok(browser.indexOf("node scripts/run-lighthouse-quality.mjs") > browser.indexOf("npm run deployable:attest"));
+  assert.ok(browser.indexOf("node scripts/run-lighthouse-quality.mjs") < browser.indexOf("node scripts/ci/run-browser-scopes.mjs"));
+  assert.doesNotMatch(browser, /continue-on-error|npm run build/u);
+});
+
 test("code previews are opt-in and janitor work is weekly and dependency-free", async () => {
   const [deploy, cleanup, copyValidation, copyPreview] = await Promise.all([
     text(".github/workflows/preview-deploy.yml"),

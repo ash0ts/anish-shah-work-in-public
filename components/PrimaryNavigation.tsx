@@ -8,7 +8,6 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
-import styles from "./SiteHeader.module.css";
 
 type NavigationKey = "home" | "about" | "work" | "play";
 
@@ -41,9 +40,11 @@ function navigationKeyForPath(pathname: string): NavigationKey | null {
 export function PrimaryNavigation({
   homeLabel,
   items,
+  classes,
 }: {
   homeLabel: string;
   items: readonly PrimaryNavigationItem[];
+  classes: { navigation: string; navigationIndicator: string; wordmark: string; navigationDestinations: string };
 }) {
   const pathname = usePathname();
   const activeKey = navigationKeyForPath(pathname);
@@ -175,7 +176,7 @@ export function PrimaryNavigation({
 
   return (
     <nav
-      className={styles.navigation}
+      className={classes.navigation}
       aria-label="Primary navigation"
       data-active-key={activeKey ?? "none"}
       data-primary-navigation
@@ -183,7 +184,7 @@ export function PrimaryNavigation({
     >
       <span
         aria-hidden="true"
-        className={styles.navigationIndicator}
+        className={classes.navigationIndicator}
         data-primary-navigation-indicator
         ref={indicatorRef}
       >
@@ -192,7 +193,7 @@ export function PrimaryNavigation({
       <Link
         aria-current={activeKey === "home" ? "page" : undefined}
         aria-label={`${homeLabel}, home`}
-        className={styles.wordmark}
+        className={classes.wordmark}
         data-navigation-key="home"
         href="/"
         onNavigate={() => {
@@ -215,7 +216,7 @@ export function PrimaryNavigation({
       >
         {homeLabel}
       </Link>
-      <span className={styles.navigationDestinations}>
+      <span className={classes.navigationDestinations}>
         {items.map(([label, href]) => {
           const key = href.slice(1) as Exclude<NavigationKey, "home">;
           const current = activeKey === key;

@@ -77,6 +77,10 @@
   gap: .25rem;
 }
 
+/* All eligible widths fit one touch-sized row. Reserve that space so
+   mounting the controls at readiness never reallocates the canvas. */
+.loadingControls { min-height: 44px; }
+
 .controls button,
 .panel button {
   min-width: 44px;

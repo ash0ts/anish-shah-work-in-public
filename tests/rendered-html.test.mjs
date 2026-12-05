@@ -248,6 +248,11 @@ test("homepage renders four illustrated work types and one qualified signal circ
       ),
     );
   }
+  assert.match(html, /<link[^>]+href="[^"]*\/fonts\/recursive-latin\.woff2"[^>]+fetchpriority="high"/i);
+  for (const font of ["hanken-grotesk-latin", "ibm-plex-mono-medium-latin"]) {
+    assert.match(html, new RegExp(`<link[^>]+href="[^"]*\/fonts\/${font}\\.woff2"[^>]+fetchpriority="low"`, "i"));
+  }
+  assert.doesNotMatch(html, /<link[^>]+href="[^"]*\/PrimaryNavigation\.[^"]+\.css"/i);
   assert.match(html, /href="#main"[^>]*>Skip to content/i);
   assert.doesNotMatch(markup, /<canvas\b/i);
 });

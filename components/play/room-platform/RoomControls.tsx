@@ -2,15 +2,11 @@
 
 import { type MouseEvent, useEffect, useLayoutEffect, useRef } from "react";
 import { ExperienceAudioControl, useExperienceAudio } from "@/components/experience-audio/ExperienceAudioProvider";
-import { SITE_COPY } from "@/lib/copy";
 import { RoomObjectGlyph } from "./RoomObjectGlyph";
-import { ROOM_OBJECTS } from "./room-registry";
 import { useRoomExperience } from "./RoomExperienceProvider";
 import type { RoomObjectId } from "./room-types";
 import { ROOM_FIT_ZOOM, ROOM_ZOOM_STEPS, stepRoomZoom } from "./room-view";
 import styles from "./RoomRuntime.module.css";
-
-const copy = SITE_COPY.play;
 
 export type RoomPanel = "objects" | "view" | null;
 export type RoomDirection = "left" | "right" | "up" | "down";
@@ -19,6 +15,7 @@ export function RoomControls({ panel, onPanelChange, onTurn }: {
   panel: RoomPanel; onPanelChange(panel: RoomPanel): void; onTurn(direction: RoomDirection): void;
 }) {
   const room = useRoomExperience();
+  const copy = room.runtimeCopy;
   const { registerEmbeddedControl } = useExperienceAudio();
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -84,18 +81,18 @@ export function RoomControls({ panel, onPanelChange, onTurn }: {
       </header>
       {panel === "objects" ? <>
         <ol className={styles.objectCards} data-room-object-dock>
-          {ROOM_OBJECTS.filter(({ id }) => room.enabledObjectIds.includes(id)).map((object) => (
-            <li key={object.id}>
-              <button type="button" data-room-object-control={object.id} data-room-object-link={object.id}
-                data-focused={room.focusedId === object.id || undefined}
-                aria-pressed={room.selectedId === object.id}
-                onFocus={() => room.focusObject(object.id)}
+          {room.enabledObjectIds.map((id) => (
+            <li key={id}>
+              <button type="button" data-room-object-control={id} data-room-object-link={id}
+                data-focused={room.focusedId === id || undefined}
+                aria-pressed={room.selectedId === id}
+                onFocus={() => room.focusObject(id)}
                 onClick={() => {
                   close();
-                  room.selectObject(object.id);
+                  room.selectObject(id);
                 }}>
-                <RoomObjectGlyph id={object.id} className={styles.glyph} />
-                <span><strong>{object.object}</strong><small>{object.label}</small></span>
+                <RoomObjectGlyph id={id} className={styles.glyph} />
+                <span><strong>{room.announcementLabels[id].object}</strong><small>{room.announcementLabels[id].label}</small></span>
               </button>
             </li>
           ))}
