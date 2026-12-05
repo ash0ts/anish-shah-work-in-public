@@ -21,6 +21,7 @@ import {
 import { verifyOwnerLocalCodeqlEvidence } from "./lib/owner-local-codeql.mjs";
 import { verifyOwnerLocalRemoteMain } from "./lib/owner-local-source.mjs";
 import { readVerifiedDeployableArtifactManifest } from "./lib/deployable-artifact-contract.mjs";
+import { browserBuildIdentity, verifyGithubBrowserEvidence } from "./lib/github-browser-evidence.mjs";
 import {
   RELEASE_BUILD_CHECKPOINT_PATH,
   verifyReleaseBuildCheckpoint,
@@ -366,6 +367,19 @@ assertReleaseValidationEvidence(
     localReceiptBytes,
   },
 );
+if (evidenceMode === RELEASE_EVIDENCE_MODES.githubActions) {
+  const runId = (kind) => new URL(validationRuns.find((run) => run.kind === kind).url).pathname.split("/").at(-1);
+  await verifyGithubBrowserEvidence({
+    repository, sha: head, browserRunId: runId("browser"), validateRunId: runId("validate"),
+    ...browserBuildIdentity(deployableArtifactResult.manifest, { prepared: true }),
+    baseSha: process.env.RELEASE_BASE_SHA,
+    modes: {
+      simulationExperienceMode: releaseConfig.vars?.SIMULATION_EXPERIENCE_MODE,
+      simulationAiMode: releaseConfig.vars?.SIMULATION_AI_MODE,
+      travelAtlasMode,
+    },
+  });
+}
 
 const record = {
   schemaVersion: "1.4",

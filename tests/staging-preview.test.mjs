@@ -1850,7 +1850,7 @@ test("browser quality isolates workerd lifecycles without weakening review evide
   assert.match(runner, /BROWSER_QUALITY_SCOPE/);
   assert.match(runner, /BROWSER_QUALITY_SHARD/);
   assert.match(runner, /ROOM_CAPTURE_VISUALS: "0"/);
-  assert.match(runner, /segment: "release-public"/);
+  assert.match(runner, /releaseBrowserSchedule\(browserCoverage, lane\)/);
   assert.doesNotMatch(runner, /segment: "release-simulation-fallbacks"/);
   assert.match(runner, /simulationExperienceMode: "campaign-v1"/);
   assert.match(runner, /BROWSER_SIMULATION_EXPERIENCE_MODE/);

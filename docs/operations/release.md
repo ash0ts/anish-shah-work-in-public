@@ -69,6 +69,11 @@ hosted state. After all four pass, `npm run release:resume -- --prepare`
 downloads and verifies the Validate artifact, retains any previous local
 `dist`, runs candidate validation, and writes the guarded plan using the
 read-only production coordinates below. No rebuild or deployment occurs.
+The plan requires all expected Browser Quality phases, from both hosted lanes
+or the complete disposable-runner lane. These reports must match the producing
+Validate run, artifact bytes, build configuration, and coverage. The direct
+`npm run release:plan` path verifies the same browser evidence; only the
+prepared production Wrangler config is excluded from the original byte set.
 
 For affected release browser coverage, set `RELEASE_BASE_SHA` to the **currently
 deployed** SHA from owner health, not the most recent repair commit. Set
@@ -88,8 +93,9 @@ collect new Browser Quality evidence. Full regression and stability runs remain
 manual, not automatic for unrelated edits.
 
 Merge through a reviewed PR, then collect successful Validate, Gitleaks,
-CodeQL, and Browser Quality evidence for the same full commit SHA. The default
-is four manually dispatched GitHub workflow runs. When GitHub-hosted minutes or
+CodeQL, and Browser Quality evidence for the same full commit SHA. Reuse
+qualifying pushed-main evidence and dispatch only missing checks; Browser
+Quality is always owner-dispatched. When GitHub-hosted minutes or
 artifact storage are unavailable, the explicit hybrid owner-local procedure in
 the [runner and local-evidence guide](../../.github/runner/README.md) runs
 Validate, Gitleaks, and Browser Quality directly on the owner machine against

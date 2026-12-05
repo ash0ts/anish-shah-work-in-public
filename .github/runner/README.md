@@ -159,10 +159,13 @@ selected SHA must equal the pushed head of `WORKFLOW_REF`; ancestors, arbitrary
 feature commits, and other SHAs are rejected.
 
 Wait for Validate to finish and record its numeric run ID. Browser Quality
-downloads and verifies that run's immutable `dist`; it never rebuilds. The
-bounded release-smoke suite stays on Chromium except for one Spotify Ranked Groove interaction
-in WebKit. That check complements rather than replaces the manual Safari staging
-acceptance in the staging runbook:
+downloads and verifies that run's immutable `dist`; it never rebuilds. The two
+hosted ARM64 lanes isolate their Chromium workers. Only the pages lane runs
+WebKit's Spotify check and Lighthouse. A dispatched disposable owner runner
+uses one complete lane instead, with the same assertions and phase deadlines.
+The release planner requires every expected phase and rejects missing or
+mismatched reports. WebKit complements the manual Safari acceptance in the
+staging runbook.
 
 `npm run release:resume` collects existing exact-SHA workflow URLs and timing
 instead of dispatching duplicates. Standard hosted ARM64 remains the default;

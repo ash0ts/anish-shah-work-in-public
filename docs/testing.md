@@ -145,8 +145,12 @@ testing sessions. Never put a Gateway token, BYOK alias, provider key, or hosted
 approval record in a fixture or checked-in environment file.
 
 Before release, collect Validate, Gitleaks, CodeQL, and Browser Quality evidence
-for the same full 40-character pushed SHA. Four manually dispatched workflows
-are the default. If hosted minutes or artifact storage are unavailable, the
+for the same full 40-character pushed SHA. Reuse eligible evidence from the
+merged commit and owner-dispatch Browser Quality. Hosted Browser Quality splits
+Chromium into two isolated ARM64 lanes, with one worker per lane and the same
+8m45s deadline. WebKit and Lighthouse run once. Both lanes must pass and bind
+to the exact producing Validate artifact. If hosted minutes or artifact
+storage are unavailable, the
 documented owner-local mode runs the first, second, and fourth gates directly
 against one immutable build while CodeQL remains a pinned exact-SHA action on a
 disposable owner runner. Browser stability is a separate, optional exhaustive

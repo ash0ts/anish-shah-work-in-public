@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { verifyCoverage, changesBetween } from "./lib/release-coverage.mjs";
+import { DEFAULT_BROWSER_COVERAGE, HOSTED_BROWSER_LANES, releaseBrowserSchedule, releaseStressPattern } from "./lib/release-browser-schedule.mjs";
 import { validationIdentity } from "./lib/validation-receipt.mjs";
 
 const phaseResults = [];
@@ -77,7 +78,7 @@ function releaseCommand({
   return { binary, arguments_, environment, label };
 }
 
-async function runConcurrentReleaseCommands(commands, { label, timeoutMs }) {
+async function runConcurrentReleaseCommands(commands, { id, label, timeoutMs }) {
   const started = performance.now();
   let phaseStatus = "failed";
   const children = new Set();
@@ -195,7 +196,7 @@ async function runConcurrentReleaseCommands(commands, { label, timeoutMs }) {
     }
     phaseStatus = "passed";
   } finally {
-    phaseResults.push({ label, status: phaseStatus, durationMs: Math.round(performance.now() - started) });
+    phaseResults.push({ id, label, status: phaseStatus, durationMs: Math.round(performance.now() - started) });
     clearTimeout(timeout);
     stopAll();
   }
@@ -236,16 +237,7 @@ function releasePlaywrightCommand({
   });
 }
 
-const releaseStressPattern = [
-  "twenty real drags never open an object",
-  "twenty real Canvas pin clicks",
-  "Pocket Room rejects twenty 3D swipe activations",
-  "Pocket Room activates every object",
-  "Pocket Room ignores idle gaps",
-  "sustained slow completed fisheye frames",
-].join("|");
-
-async function runReleaseBrowserGate() {
+async function runReleaseBrowserGate(lane) {
   const coveragePath = process.env.BROWSER_RELEASE_COVERAGE_PATH;
   const coverage = coveragePath ? verifyCoverage(JSON.parse(await readFile(coveragePath, "utf8"))) : null;
   if (coverage && coverage.candidateSha !== process.env.RELEASE_VALIDATED_SHA) throw new Error("Browser coverage does not match the candidate SHA.");
@@ -256,81 +248,23 @@ async function runReleaseBrowserGate() {
     }
   }
   // No range is not permission to skip anything. Local/full checks stay conservative.
-  const scopes = coverage?.scopes ?? ["critical", "public", "objects", "room", "travel"];
-  browserCoverage = coverage ?? { scopes, mode: "conservative-full" };
+  browserCoverage = coverage ?? DEFAULT_BROWSER_COVERAGE;
   browserIdentity = await validationIdentity(root, "browser", browserCoverage);
-  const files = [
-    "tests/browser/release-critical.spec.mjs",
-    ...(scopes.includes("public") ? ["tests/browser/public-quality.spec.mjs", "tests/browser/balanced-portfolio.spec.mjs", "tests/browser/site-measurement.spec.mjs"] : []),
-    ...(scopes.includes("objects") ? ["tests/browser/object-screens.spec.mjs"] : []),
-    ...(scopes.includes("room") ? ["tests/browser/room-quality.spec.mjs", "tests/browser/room-art-direction.spec.mjs"] : []),
-    ...(scopes.includes("travel") ? ["tests/browser/travel-atlas.spec.mjs"] : []),
-  ];
-  await runConcurrentReleaseCommands(
-    [
-      releasePlaywrightCommand({
-        port: 4174,
-        segment: "release-public",
-        workers: 2,
-        arguments_: [
-          ...files,
-          "tests/browser/release-config.spec.mjs",
-          "--fully-parallel",
-          "--grep-invert",
-          releaseStressPattern,
-        ],
-      }),
-    ],
-    { label: "Critical Chromium coverage", timeoutMs: 525_000 },
-  );
-
-  if (coverage && (coverage.modes.simulationExperienceMode !== "disabled" || coverage.modes.travelAtlasMode !== "atlas-v1")) {
-    await runConcurrentReleaseCommands([releasePlaywrightCommand({
-      port: 4182, segment: "release-feature-modes",
-      simulationExperienceMode: coverage.modes.simulationExperienceMode,
-      travelAtlasMode: coverage.modes.travelAtlasMode,
-      arguments_: ["tests/browser/release-config.spec.mjs"],
-    })], { label: "Candidate feature configuration", timeoutMs: 60_000 });
-  }
-
-  if (scopes.includes("simulation")) {
-    await runConcurrentReleaseCommands([releasePlaywrightCommand({
-      port: 4180, segment: "release-simulation", simulationExperienceMode: "campaign-v1",
-      arguments_: ["tests/browser/simulation-quality.spec.mjs"],
-    })], { label: "Enabled Simulation coverage", timeoutMs: 525_000 });
-  }
-
-  if (!coverage || coverage.webkit) {
-  await runConcurrentReleaseCommands(
-    [
-      releasePlaywrightCommand({
-        port: 4191,
-        segment: "release-spotify-webkit",
-        config: "playwright.spotify-webkit.config.mjs",
-        arguments_: [
-          "tests/browser/public-quality.spec.mjs",
-          "--grep",
-          "Spotify rank navigation and consent remain keyboard-first",
-        ],
-      }),
-    ],
-    { label: "WebKit Spotify coverage", timeoutMs: 75_000 },
-  );
-  }
-
-  // Linux WebKit and Lighthouse each launch their own browser and Worker.
-  // Starting both simultaneously on the bounded ARM64 runner can cancel
-  // WebKit's provisional navigation before either product assertion runs.
-  if (!coverage || coverage.lighthouseRoutes.length) await runConcurrentReleaseCommands(
-    [
-      releaseCommand({
+  // WebKit and Lighthouse remain sequential on their own runner. They must
+  // not contend for the same browser/Worker resources as another phase.
+  for (const phase of releaseBrowserSchedule(browserCoverage, lane)) {
+    const command = phase.id === "lighthouse"
+      ? releaseCommand({
         label: "Lighthouse budgets",
         arguments_: ["scripts/run-lighthouse-quality.mjs"],
-        environment: { BROWSER_QUALITY_RELEASE: "1", ...(coverage ? { LIGHTHOUSE_ROUTES: JSON.stringify(coverage.lighthouseRoutes) } : {}) },
-      }),
-    ],
-    { label: "Lighthouse coverage", timeoutMs: 3 * 60_000 },
-  );
+        environment: {
+          BROWSER_QUALITY_RELEASE: "1",
+          ...(phase.lighthouseRoutes ? { LIGHTHOUSE_ROUTES: JSON.stringify(phase.lighthouseRoutes) } : {}),
+        },
+      })
+      : releasePlaywrightCommand(phase);
+    await runConcurrentReleaseCommands([command], phase);
+  }
   if (JSON.stringify(await validationIdentity(root, "browser", browserCoverage)) !== JSON.stringify(browserIdentity)) {
     throw new Error("Browser-tested artifact or inputs changed during execution.");
   }
@@ -368,15 +302,23 @@ if (scope !== "room-shard" && configuredShard) {
 let failed = false;
 
 if (scope === "release") {
+  const lane = process.argv[2] ?? "complete";
+  if (process.argv.length > 3 || (lane !== "complete" && !HOSTED_BROWSER_LANES.includes(lane))) {
+    throw new Error("Pass at most one known release browser lane.");
+  }
+  const validateRunId = process.env.BROWSER_VALIDATE_RUN_ID?.trim() || null;
+  if ((validateRunId && !/^[1-9][0-9]{0,19}$/.test(validateRunId)) || (lane !== "complete" && !validateRunId)) {
+    throw new Error("A hosted lane requires a valid producing Validate run ID.");
+  }
   let status = "passed";
   try {
-    await runReleaseBrowserGate();
+    await runReleaseBrowserGate(lane);
   } catch (error) {
     status = "failed";
     console.error(error instanceof Error ? error.message : String(error));
   } finally {
     await mkdir(path.join(root, ".wrangler"), { recursive: true });
-    const report = { status, identity: browserIdentity, coverage: browserCoverage, phases: phaseResults };
+    const report = { schemaVersion: 1, lane, validateRunId, status, identity: browserIdentity, coverage: browserCoverage, phases: phaseResults };
     await writeFile(path.join(root, ".wrangler/browser-quality-timing.json"), JSON.stringify(report, null, 2) + "\n", { mode: 0o600 });
     console.log(JSON.stringify(report, null, 2));
   }
