@@ -185,9 +185,7 @@ remains dormant and separate from the Room draft.
 
 Eligible coarse-pointer viewports receive a separate portrait composition only
 after Play navigation and capability checks. It reuses the first-party GLB but
-uses a normal perspective camera and three authored horizontal stops. The
-existing handoff starts while the model parses; the renderer mounts only once
-the shared GLB cache is ready, so it never paints a blank scene. It
+uses a normal perspective camera and three authored horizontal stops. It
 shares the live Room toolbar, not a permanent object dock. It never downloads the desktop
 fisheye module. Save-Data, reduced motion, forced colors, high zoom, failed
 WebGL, sustained frame misses, or context loss keep the complete poster and

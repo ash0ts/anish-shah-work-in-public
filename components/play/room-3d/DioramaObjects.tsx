@@ -99,18 +99,12 @@ function DioramaFamiliar({ source, attentionId }: { source: Object3D; attentionI
   return <primitive ref={rootRef} object={object} dispose={null} />;
 }
 
-/** One shared loader cache; resolving before Canvas does not fetch twice. */
-export function useDioramaScene() {
-  return useLoader(GLTFLoader, manifest.assetPath,
-    loader => loader.setMeshoptDecoder(MeshoptDecoder).register(roomAtlasPlugin)).scene;
-}
-
 /** One shared, first-party GLB; all decoder bytes are bundled locally. */
 export function DioramaObjects({ objectIds, focusedId, hoveredId, selectedId, registerHitTarget, registerOccluder, onLoaded }: {
   objectIds: readonly RoomObjectId[]; focusedId: RoomObjectId | null; hoveredId: RoomObjectId | null;
   selectedId: RoomObjectId | null; registerHitTarget: RegisterHit; registerOccluder: RegisterOccluder; onLoaded?: () => void;
 }) {
-  const scene = useDioramaScene();
+  const { scene } = useLoader(GLTFLoader, manifest.assetPath, loader => loader.setMeshoptDecoder(MeshoptDecoder).register(roomAtlasPlugin));
   const shell = useMemo(() => scene.getObjectByName("room-shell")!.clone(), [scene]);
   useEffect(() => { onLoaded?.(); }, [scene, onLoaded]);
   return <>

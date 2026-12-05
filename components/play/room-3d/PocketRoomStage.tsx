@@ -3,7 +3,6 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Component,
-  Suspense,
   type ReactNode,
   useCallback,
   useEffect,
@@ -16,7 +15,6 @@ import type { RoomObjectId } from "../room-platform/room-types";
 import { ROOM_PALETTE } from "./room-palette";
 import { ROOM_CAMERA_FRAMING } from "./room-camera-framing";
 import { RoomViewCamera, useRoomSurface } from "./RoomViewCamera";
-import { useDioramaScene } from "./DioramaObjects";
 import { RoomScene } from "./RoomScene";
 import type { RoomRotation } from "./room-math";
 import styles from "./RoomStage.module.css";
@@ -125,14 +123,6 @@ function ContextAndFrameMonitor({
   });
 
   return null;
-}
-
-function ReadyDiorama({ children }: { children: ReactNode }) {
-  // Let the model parse before allocating a WebGL buffer or mounting a
-  // second React root. The poster remains usable and the scene uses the
-  // same resolved cache entry inside Canvas.
-  useDioramaScene();
-  return children;
 }
 
 export function PocketRoomStage({
@@ -245,7 +235,7 @@ export function PocketRoomStage({
         data-room-poster-stage
         ref={surfaceRef}
       >
-        {surface ? <Suspense fallback={null}><ReadyDiorama><Canvas
+        {surface ? <Canvas
           aria-hidden="true"
           camera={{
             far: 110,
@@ -306,7 +296,7 @@ export function PocketRoomStage({
             zoom={zoom}
             selectedId={selectedId}
           />
-        </Canvas></ReadyDiorama></Suspense> : null}
+        </Canvas> : null}
       </div>
     </PocketStageBoundary>
   );

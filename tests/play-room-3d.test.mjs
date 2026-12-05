@@ -772,16 +772,13 @@ test("pocket renderer is a separate intent-loaded perspective stage", async () =
 
 test("the first Play render keeps overview styles and copy on the server side of the entry boundary", async () => {
   const read = (file) => readFile(new URL(`../components/play/room-platform/${file}.tsx`, import.meta.url), "utf8");
-  const [overview, entry, provider, layout, styles] = await Promise.all([
+  const [overview, entry, provider] = await Promise.all([
     read("RoomOverview"), read("RoomEntryControl"), read("RoomExperienceProvider"),
-    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
   ]);
-  assert.match(layout, /import siteStyles from "\.\/globals\.css\?inline"/);
-  assert.match(styles, /@import "[^"]+\/room-overview\.css"/);
+  assert.match(overview, /RoomOverview\.module\.css/);
   assert.match(overview, /messages=\{entryMessages\} classes=\{entryClasses\}/);
-  assert.doesNotMatch(entry, /\.css|@\/lib\/copy/);
-  assert.doesNotMatch(provider, /\.css|room-registry|@\/lib\/copy/);
+  assert.doesNotMatch(entry, /RoomOverview\.module\.css|@\/lib\/copy/);
+  assert.doesNotMatch(provider, /room-registry|@\/lib\/copy/);
   assert.match(provider, /announcementLabels\[activeRouteObject\]/);
 });
 

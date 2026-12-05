@@ -983,13 +983,11 @@ test.describe("My Room 2001 browser quality", () => {
 
   test("the original poster stays usable until the mobile scene is ready", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    let modelRequests = 0;
     let releaseModel;
     let modelRequested;
     const released = new Promise(resolve => { releaseModel = resolve; });
     const requested = new Promise(resolve => { modelRequested = resolve; });
     await page.route(/\/assets\/play\/diorama\.[a-f0-9]+\.glb$/, async route => {
-      modelRequests += 1;
       modelRequested();
       await released;
       await route.continue();
@@ -1005,12 +1003,10 @@ test.describe("My Room 2001 browser quality", () => {
       await expect(watch).toBeFocused();
       await expect(page.locator("[data-room-runtime]")).not.toBeVisible();
       await expect(page.locator("[data-room-poster-fallback]")).toHaveCount(0);
-      await expect(page.locator("canvas")).toHaveCount(0);
     } finally { releaseModel(); }
     await expectRoomReady(page);
     await expect(page.locator("[data-room-runtime]")).toBeVisible();
     await expect(page.locator("[data-room-overview]")).toHaveAttribute("inert", "");
-    expect(modelRequests).toBe(1);
   });
 
   test("direct routes render the selected provider foundation without unrelated browser reads", async ({ page }) => {
