@@ -106,6 +106,11 @@ after at most twelve seconds of handoff time. Older browsers retain the
 DOM-canvas probe. Motion/data-saving/viewport exclusions are checked first, and
 late results cannot override a newer capability decision.
 
+Pocket starts linking the visible atlas and rig shaders before its first full
+draw. With parallel shader compilation it checks completion over demand frames;
+other browsers draw on the next frame. Normal link diagnostics stay enabled.
+The poster remains in place until completed scene draws, not merely linked programs.
+
 An ineligible device never requests the 3D chunk and keeps the poster plus
 directory. Context loss or runtime failure permanently falls back for the
 session. The reviewed high tier uses Drei Fisheye; frame-health checks downgrade

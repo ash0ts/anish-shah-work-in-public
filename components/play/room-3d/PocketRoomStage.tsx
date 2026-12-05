@@ -17,6 +17,7 @@ import { ROOM_CAMERA_FRAMING } from "./room-camera-framing";
 import { RoomViewCamera, useRoomSurface } from "./RoomViewCamera";
 import { RoomScene } from "./RoomScene";
 import type { RoomRotation } from "./room-math";
+import { linkPocketRoomPrograms } from "./room-program-handoff";
 import styles from "./RoomStage.module.css";
 
 export type PocketRoomStageProps = {
@@ -76,6 +77,8 @@ function ContextAndFrameMonitor({
   const observedInteractionEpoch = useRef(0);
   const stableSent = useRef(false);
   const performanceTripped = useRef(false);
+  const shaderLinksReady = useRef<(() => boolean) | null>(null);
+  const drewScene = useRef(false);
 
   useEffect(() => {
     const canvas = gl.domElement;
@@ -88,11 +91,31 @@ function ContextAndFrameMonitor({
     return () => canvas.removeEventListener("webglcontextlost", handleContextLoss);
   }, [gl, invalidate, onContextLoss]);
 
-  useFrame((_, rawDelta) => {
+  useFrame(({ gl, scene, camera }, rawDelta) => {
     if (document.visibilityState !== "visible" || performanceTripped.current) {
       return;
     }
 
+    if (!drewScene.current) {
+      try {
+        if (!shaderLinksReady.current) {
+          shaderLinksReady.current = linkPocketRoomPrograms(gl, scene, camera);
+          invalidate();
+          return;
+        }
+        if (!shaderLinksReady.current()) {
+          invalidate();
+          return;
+        }
+      } catch {
+        queueMicrotask(onContextLoss);
+        return;
+      }
+      shaderLinksReady.current = null;
+      drewScene.current = true;
+    }
+
+    gl.render(scene, camera);
     frames.current += 1;
     const duration = rawDelta * 1_000;
     if (!interactionActive.current) {
@@ -120,7 +143,7 @@ function ContextAndFrameMonitor({
       performanceTripped.current = true;
       queueMicrotask(onPerformanceMiss);
     }
-  });
+  }, 1);
 
   return null;
 }

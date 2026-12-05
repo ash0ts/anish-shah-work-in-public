@@ -6,7 +6,8 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { gzipSync } from "node:zlib";
 import { stripTypeScriptTypes } from "node:module";
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Ray, SphereGeometry, Vector3 } from "three";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Ray, Scene, SphereGeometry, Vector3 } from "three";
+import { linkPocketRoomPrograms } from "../components/play/room-3d/room-program-handoff.ts";
 
 import {
   collectViteStaticDependencyClosure,
@@ -237,6 +238,50 @@ test("a failed graphics worker does not poison the cache for later attempts", as
   assert.equal(cached.verdict, "supported");
   assert.equal(cached.release, undefined, "only the verdict is cached");
   assert.equal(workers, 2);
+});
+
+test("Pocket prelinks shared visible materials and checks completion without touching link diagnostics", () => {
+  const scene = new Scene();
+  const camera = new PerspectiveCamera();
+  const atlas = new MeshBasicMaterial();
+  const rig = new MeshBasicMaterial({ vertexColors: true });
+  const geometry = new BoxGeometry();
+  const invisible = new Group();
+  invisible.visible = false;
+  invisible.add(new Mesh(geometry, new MeshBasicMaterial()));
+  scene.add(new Mesh(geometry, atlas), new Mesh(geometry, atlas), new Mesh(geometry, rig), invisible);
+  const programs = [{ program: {} }, { program: {} }];
+  const setup = (parallel) => {
+    let finished = false;
+    const context = {
+      getExtension(name) {
+        assert.equal(name, "KHR_parallel_shader_compile");
+        return parallel ? { COMPLETION_STATUS_KHR: 0x91b1 } : null;
+      },
+      getProgramParameter(program, property) {
+        assert.ok(parallel);
+        assert.ok(programs.some(candidate => candidate.program === program));
+        assert.equal(property, 0x91b1);
+        return finished;
+      },
+    };
+    const linked = linkPocketRoomPrograms({
+      compile(samples, view, target) {
+        assert.deepEqual(samples.children.map(mesh => mesh.material), [atlas, rig]);
+        assert.ok(samples.children.every(mesh => mesh.geometry === geometry));
+        assert.equal(view, camera);
+        assert.equal(target, scene);
+      },
+      getContext: () => context,
+      info: { programs },
+    }, scene, camera);
+    return { linked, finish: () => { finished = true; } };
+  };
+  const parallel = setup(true);
+  assert.equal(parallel.linked(), false);
+  parallel.finish();
+  assert.equal(parallel.linked(), true);
+  assert.equal(setup(false).linked(), true);
 });
 
 test("room capability fails closed for every ineligible environment", () => {
