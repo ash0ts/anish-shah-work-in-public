@@ -1,5 +1,5 @@
 // One bounded capability probe. No renderer, assets, providers, or scene data.
-let supported = false;
+let supported: boolean | null = null;
 try {
   const context = new OffscreenCanvas(1, 1).getContext("webgl2", {
     alpha: true, antialias: false, depth: true,
@@ -10,7 +10,7 @@ try {
   // the probe deadline; the parent always terminates this worker on receipt
   // (or timeout), releasing its canvas without delaying the capability reply.
 } catch {
-  // Unsupported or blocked graphics retain the semantic directory.
+  // A thrown probe is not a confirmed lack of WebGL2.
 }
 self.postMessage({ supported });
 self.close();

@@ -71,7 +71,7 @@ async function writeDocumentationFixture(root) {
   );
   content.set(
     "docs/architecture/my-room-2001.md",
-    "# Room\nCapability-gated progressive enhancement with connector isolation.\n/play/watch /play/read /play/listen /play/collect /play/play /play/move /play/travel\n",
+    "# Room\nCapability-gated progressive enhancement with connector isolation.\n/play/watch /play/read /play/listen /play/collect /play/play /play/move /play/travel /play/rig\n",
   );
   content.set(
     "docs/operations/bootstrap.md",

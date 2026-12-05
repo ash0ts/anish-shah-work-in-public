@@ -208,19 +208,41 @@ avoids body-only canonical/social tags and does not special-case audit tools or
 trust crawler identities. The same request-scoped publication promise supplies
 metadata and page content.
 
+## Guitar collection and build plan
+
+`/play/rig` is a semantic, server-rendered route linked from the Play directory.
+It reads reviewed Git-owned gear and program manifests through `lib/gear-model.ts`;
+public explanations remain in the Play copy deck. Bounded GET selections choose a
+deck, preset, bank, guitar, setup and inspected gear without JavaScript or external
+requests. The lift-deck `RigScene.tsx` illustration and its readout share one projection from
+`lib/rig-scene.ts`: active pedals, visible gear, the selected audio route and separate
+control connections. Inspection leaves the route visible. Inventory, wiring and
+downloads stay in native disclosures with legacy gear anchors. Its static JSON
+feed and Equipboard checklist are generated from those same inputs and checked for
+drift. `lib/gear-reconciliation.ts` compares an owner-reviewed Equipboard snapshot
+with the manifest and missing-catalog plan. The CLI stages an ignored report; it
+never overwrites ownership or publishes remote data. There is no authenticated
+Equipboard integration or automatic synchronization. Planned positions do not imply
+ownership. Installed pickups stay in the instrument record, not a separate asset.
+See the [rig runbook](../../components/play/rig/README.md) for authoring and privacy.
+The `rig` object now shares room navigation, focus and return behavior. Its typed
+device contract joins illustrations and actions to inventory by stable ID. The
+public gear feed exposes these references without duplicating ownership facts.
+
 ## Play as progressive enhancement
 
 My Room 2001 is a semantic route system first and a 3D room second. A
-dependency-free contract defines seven objects and derives their route, focus,
+dependency-free contract defines eight objects and derives their route, focus,
 mesh, and smoke-test identities. Executable imports remain literal closed maps,
 so URL or provider data never becomes an import specifier.
 
 ```mermaid
 flowchart TD
-  play["GET /play"] --> directory["Server-rendered seven-object directory"]
+  play["GET /play"] --> directory["Server-rendered eight-object directory"]
   directory --> direct["Semantic /play/object route"]
   direct --> connector["One connector-backed screen"]
   direct --> travel["Travel atlas and trip routes"]
+  direct --> rig["Reviewed gear and music corner"]
   play --> intent["Play navigation is room intent"]
   intent --> capability["Capability, accessibility, and data-saving checks"]
   capability --> room["Lazy desktop or Pocket R3F room"]
@@ -229,7 +251,7 @@ flowchart TD
   direct -. "no JavaScript or WebGL" .-> semantic["Complete semantic HTML experience"]
 ```
 
-The seven objects are Watch, Read, Listen, Collect, Play, Move, and Travel.
+The eight objects are Watch, Read, Listen, Collect, Play, Move, Travel, and Rig.
 Room's renderer-free capability gate uses a bounded first-party worker for its
 WebGL2 probe, with a legacy DOM-canvas fallback. This keeps graphics-driver
 initialization out of the main-thread eligibility check; errors retain the
@@ -238,15 +260,21 @@ parent terminates its worker on reply, error, or the unchanged three-second
 deadline instead of waiting for synchronous context-loss cleanup.
 The first six pair one literal room screen with one server adapter. Travel owns
 its concrete route because atlas queries, trip pages, fixtures, and metadata
-have a different contract. `/play` itself performs no connector or Travel data
-read and does not preload provider, geography, or media data. Capable visits
-load the room after the poster and semantic links render. Those same links stay
+have a different contract. Rig likewise owns a concrete, local-data route.
+Connector IDs are derived by source kind. `/play` itself performs no connector,
+Travel or inventory data read and does not preload provider, geography, or media data. Capable visits
+load the room after the poster and illustrated semantic links render. Entry and
+renderer share one capability check; only confirmed probe verdicts are cached.
+The twelve-second startup deadline counts foreground time. An explicit retry
+refreshes failed first-party renderer preloads before opening a fresh document,
+with no automatic reload. The links stay
 usable until the scene reports stable frames; readiness, not module mounting,
 transfers focus and makes the overview inert. `?view=directory`
 opts out; exiting the room sets that state rather than immediately reopening it.
 
 `room-screens/ObjectScreen.tsx` supplies the shared hardware frame and navigation;
-the seven thin wrappers retain their provider isolation. Collection posters,
+the existing thin wrappers retain their provider isolation. Rig reuses the same
+shared navigation around its workbench. Collection posters,
 books, cartridges, and record sleeves use native `TactileDisclosure` details,
 with a short Anime.js spring layered over selectable, server-rendered content.
 Filtering stays in GET links/forms, not in a second 3D browsing runtime. Listen
@@ -267,6 +295,13 @@ permits `wasm-unsafe-eval` for the bundled Meshopt decoder, while JavaScript
 policy also covers Home-to-Play client navigation. Executable object maps stay
 literal and parity-tested.
 
+`room-scene-layout.ts` composes that baked base with the code-authored music corner.
+Its two guitar silhouettes, board, amps, recorder and controller are one unlit mesh
+with one material. Pointer hits use the visible hardware instead of a solid box,
+so the gaps don't block the Music player. The rig does not load the gear manifest
+into the room. Combined scene metrics include both representations, while the generated
+asset manifest and its provenance remain specific to the GLB bytes.
+
 Three.js/R3F is restricted to the intent-gated room and Travel globe. The
 Canvas is decorative; direct links, focus, browser Back, Escape, and semantic
 controls remain authoritative. A coarse pointer does not by itself force the
@@ -274,6 +309,10 @@ static experience: a device not admitted to the desktop tier can still enter
 the touch-oriented Pocket Room when it clears the independent size,
 reduced-motion, forced-colors, Save-Data, zoom, visibility, and WebGL checks.
 Context loss still returns the experience to its semantic fallback.
+The live scene fills the available view; camera fitting and bounded zoom
+share the render and pointer projection while the drawing buffer keeps its own
+budget. Illustrated object shortcuts and angle/sound controls open on demand.
+Back restores the camera and the Objects control, not a permanently visible dock.
 There is no alternate Classic mode; only bounded legacy query redirects remain.
 
 ## Repository map
@@ -281,7 +320,7 @@ There is no alternate Classic mode; only bounded legacy query redirects remain.
 | Path | Owns | Boundary to preserve |
 | --- | --- | --- |
 | `app/**` | App Router pages, metadata, route composition, thin API exports | Keep route files thin and server-render semantic foundations |
-| `app/play/**` | Play overview, six connector routes, and Travel routes | `/play` reads no collections; each direct route loads one source |
+| `app/play/**` | Play overview, six connector routes, Travel, and guitar rig | `/play` reads no collections; each direct route loads one source |
 | `app/simulation/**` | Simulation route gate and server-rendered campaign foundation | Disabled and coming-soon modes must not initialize campaign state |
 | `app/studio/**` | Owner operational UI, composed connector lifecycle, and Travel Desk | Connector rows expose one next action; Git copy is read-only and mutations use protected APIs |
 | `app/api/studio/**` | Canonical owner reads and writes | Same-origin, Access, owner allowlist, bounded exact validation |

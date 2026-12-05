@@ -4,6 +4,7 @@ import { animate } from "animejs";
 import {
   Component,
   lazy,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
@@ -13,13 +14,13 @@ import {
   useRef,
   useState,
 } from "react";
-import { ExperienceAudioControl } from "@/components/experience-audio/ExperienceAudioProvider";
 import { SITE_COPY } from "@/lib/copy";
-import { useRoomCapability } from "../room-3d/Room3DGate";
 import type { RoomCapabilityResult } from "../room-3d/room-capability";
 import { adjacentPocketRoomRotation } from "../room-3d/room-math";
 import { ROOM_OBJECTS } from "./room-registry";
+import { RoomControls, type RoomDirection, type RoomPanel } from "./RoomControls";
 import { useRoomExperience } from "./RoomExperienceProvider";
+import { stepRoomZoom } from "./room-view";
 import styles from "./RoomRuntime.module.css";
 
 const LazyRoomStage = lazy(() =>
@@ -41,6 +42,7 @@ const LazyRevealSimulationControl = lazy(() =>
 );
 
 type PocketEntryPhase = "opening" | "placing" | "ready";
+const checkingCapability: RoomCapabilityResult = { eligible: false, tier: "static", reasons: ["checking"] };
 
 class RoomRuntimeBoundary extends Component<
   { children: ReactNode; onFailure: () => void },
@@ -61,7 +63,7 @@ class RoomRuntimeBoundary extends Component<
   }
 }
 
-export function RoomRuntime() {
+export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
   const room = useRoomExperience();
   const notifyRuntimeMounted = room.notifyRuntimeMounted;
   const setRoomFallback = room.setFallback;
@@ -70,38 +72,41 @@ export function RoomRuntime() {
   const blockedRetargetedClick = useRef<{
     expiresAt: number;
   } | null>(null);
-  const capability = useRoomCapability();
+  const capability = room.capability ?? checkingCapability;
   const [readyCapability, setReadyCapability] =
     useState<RoomCapabilityResult | null>(null);
   const [pocketEntryPhase, setPocketEntryPhase] =
     useState<PocketEntryPhase>("opening");
+  const [panel, setPanel] = useState<RoomPanel>(null);
   const pocket = capability.tier === "pocket";
   const stageReady = capability.eligible && readyCapability === capability;
   const ready = stageReady && (!pocket || pocketEntryPhase === "ready");
   const returning = room.phase === "returning";
   const presenting = room.objectRouteActive && !returning;
   const blocked = presenting || returning;
+  const activePanel = ready && !blocked ? panel : null;
+  if (panel !== activePanel) setPanel(activePanel);
   const markReady = useCallback(() => {
     if (capability.eligible) setReadyCapability(capability);
   }, [capability]);
   const reportContextLoss = useCallback(
-    () => setRoomFallback("webgl-context-lost"),
-    [setRoomFallback],
+    () => setRoomFallback(runtimeId, "webgl-context-lost"),
+    [runtimeId, setRoomFallback],
   );
   const reportRuntimeFailure = useCallback(
-    () => setRoomFallback("room-runtime-failed"),
-    [setRoomFallback],
+    () => setRoomFallback(runtimeId, "room-runtime-failed"),
+    [runtimeId, setRoomFallback],
   );
   const reportPocketPerformanceMiss = useCallback(
-    () => setRoomFallback("pocket-performance-budget"),
-    [setRoomFallback],
+    () => setRoomFallback(runtimeId, "pocket-performance-budget"),
+    [runtimeId, setRoomFallback],
   );
 
   useEffect(() => {
     // Keep the server-rendered poster and object links usable until the real
     // scene is stable. Do not replace them with another late loading image.
-    notifyRuntimeMounted(ready);
-  }, [notifyRuntimeMounted, ready]);
+    notifyRuntimeMounted(runtimeId, ready);
+  }, [notifyRuntimeMounted, ready, runtimeId]);
 
   useEffect(() => {
     const blockInterruptedCanvasTouch = () => {
@@ -162,12 +167,31 @@ export function RoomRuntime() {
     return () => cancelAnimationFrame(frame);
   }, [pocket, stageReady]);
 
-  const atLeftBound = room.rotation.y <= -12;
-  const atRightBound = room.rotation.y >= 12;
-  const atUpperBound = room.rotation.x <= -7;
-  const atLowerBound = room.rotation.x >= 7;
-  const pocketAtFirst = room.rotation.y <= -12;
-  const pocketAtLast = room.rotation.y >= 12;
+  const nudgeView = (direction: RoomDirection) => {
+    if (direction === "left" || direction === "right") {
+      const step = direction === "left" ? -1 : 1;
+      room.rotate(pocket
+        ? adjacentPocketRoomRotation(room.rotation, step)
+        : { ...room.rotation, y: room.rotation.y + step * 4 });
+    } else {
+      room.rotate({ ...room.rotation, x: room.rotation.x + (direction === "up" ? -4 : 4) });
+    }
+  };
+  const handleCameraKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return;
+    switch (event.key) {
+      case "+":
+      case "=": room.setZoom(stepRoomZoom(room.zoom, 1)); break;
+      case "-": room.setZoom(stepRoomZoom(room.zoom, -1)); break;
+      case "0": room.resetView(); break;
+      case "ArrowLeft": nudgeView("left"); break;
+      case "ArrowRight": nudgeView("right"); break;
+      case "ArrowUp": nudgeView("up"); break;
+      case "ArrowDown": nudgeView("down"); break;
+      default: return;
+    }
+    event.preventDefault();
+  };
   const bootStatus = pocket
     ? pocketEntryPhase === "opening"
       ? SITE_COPY.play["pocket-stage-opening"]
@@ -234,6 +258,9 @@ export function RoomRuntime() {
       data-room-ready={ready ? "true" : "false"}
       data-pocket-entry-phase={pocket ? pocketEntryPhase : undefined}
       data-room-presentation-tier={capability.tier}
+      data-room-zoom={room.zoom.toFixed(2)}
+      data-room-turn={room.rotation.y}
+      data-room-tilt={room.rotation.x}
       data-room-runtime
       data-room-transition-phase={room.phase}
       data-presenting={presenting}
@@ -258,34 +285,26 @@ export function RoomRuntime() {
       </p>
       <div className={styles.runtimeBar}>
         <h1>
-          {pocket ? "Pocket Room, 2001" : "My Room, 2001"}
-          <small data-room-boot-status>{bootStatus}</small>
+          {SITE_COPY.play[pocket ? "room-pocket-title" : "intro-title"]}
         </h1>
-        <div className={styles.runtimeActions}>
-          <button
-            data-room-runtime-entry-focus
-            onClick={room.exitRoom}
-            type="button"
-          >
-            {SITE_COPY.play["room-directory-control"]}
-          </button>
-          {room.simulationEnabled ? (
-            <Suspense fallback={null}>
-              <LazyRevealSimulationControl className={styles.simulationButton} />
-            </Suspense>
-          ) : null}
-          {!presenting ? (
-            <ExperienceAudioControl className={styles.audioControl} />
-          ) : null}
-        </div>
+        <small className={styles.announcer} data-room-boot-status>{bootStatus}</small>
+        {/* The optional reveal owns its own modal and return focus. Nesting it
+            in View would keep its portal outside the interactive top layer. */}
+        {room.simulationEnabled ? (
+          <Suspense fallback={null}>
+            <LazyRevealSimulationControl className={styles.simulationButton} />
+          </Suspense>
+        ) : null}
       </div>
 
-      <div className={styles.stageSlot} data-room-stage-shell>
+      <div aria-label={SITE_COPY.play["room-camera-label"]} className={styles.stageSlot}
+        data-room-stage-shell onKeyDown={handleCameraKey} role="group" tabIndex={0}>
         {capability.eligible ? (
           <RoomRuntimeBoundary onFailure={reportRuntimeFailure}>
             <Suspense fallback={null}>
               {pocket ? (
                 <LazyPocketRoomStage
+                  controlsBlocked={activePanel !== null}
                   focusedId={room.focusedId}
                   objectIds={room.enabledObjectIds}
                   onContextLoss={reportContextLoss}
@@ -294,11 +313,14 @@ export function RoomRuntime() {
                   onReady={markReady}
                   onRotationChange={room.rotate}
                   onSelect={room.selectObject}
+                  onZoomChange={room.setZoom}
                   rotation={room.rotation}
                   selectedId={room.selectedId}
+                  zoom={room.zoom}
                 />
               ) : (
                 <LazyRoomStage
+                  controlsBlocked={activePanel !== null}
                   focusedId={room.focusedId}
                   objectIds={room.enabledObjectIds}
                   onContextLoss={reportContextLoss}
@@ -306,8 +328,10 @@ export function RoomRuntime() {
                   onReady={markReady}
                   onRotationChange={room.rotate}
                   onSelect={room.selectObject}
+                  onZoomChange={room.setZoom}
                   rotation={room.rotation}
                   selectedId={room.selectedId}
+                  zoom={room.zoom}
                 />
               )}
             </Suspense>
@@ -321,103 +345,7 @@ export function RoomRuntime() {
         ) : null}
       </div>
 
-      <div
-        className={styles.controls}
-        aria-label="Room view controls"
-        data-room-view-controls
-        role="group"
-      >
-        {pocket ? (
-          <>
-            <button
-              aria-disabled={pocketAtFirst}
-              disabled={pocketAtFirst}
-              onClick={() => room.rotate(adjacentPocketRoomRotation(room.rotation, -1))}
-              type="button"
-            >
-              Previous view
-            </button>
-            <span aria-live="polite" className={styles.viewPosition}>
-              View {room.rotation.y <= -12 ? 1 : room.rotation.y >= 12 ? 3 : 2} of 3
-            </span>
-            <button
-              aria-disabled={pocketAtLast}
-              disabled={pocketAtLast}
-              onClick={() => room.rotate(adjacentPocketRoomRotation(room.rotation, 1))}
-              type="button"
-            >
-              Next view
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              aria-disabled={atLeftBound}
-              disabled={atLeftBound}
-              onClick={() => room.rotate({ x: room.rotation.x, y: room.rotation.y - 4 })}
-              type="button"
-            >
-              Turn left
-            </button>
-            <button
-              aria-disabled={atRightBound}
-              disabled={atRightBound}
-              onClick={() => room.rotate({ x: room.rotation.x, y: room.rotation.y + 4 })}
-              type="button"
-            >
-              Turn right
-            </button>
-            <button
-              aria-disabled={atUpperBound}
-              disabled={atUpperBound}
-              onClick={() => room.rotate({ x: room.rotation.x - 4, y: room.rotation.y })}
-              type="button"
-            >
-              Tilt up
-            </button>
-            <button
-              aria-disabled={atLowerBound}
-              disabled={atLowerBound}
-              onClick={() => room.rotate({ x: room.rotation.x + 4, y: room.rotation.y })}
-              type="button"
-            >
-              Tilt down
-            </button>
-          </>
-        )}
-        <button onClick={room.resetView} type="button">
-          Reset view
-        </button>
-      </div>
-
-      <nav
-        className={styles.objects}
-        aria-label="Objects in the room"
-        data-room-object-dock
-      >
-        <ol>
-          {ROOM_OBJECTS.filter((object) =>
-            room.enabledObjectIds.includes(object.id),
-          ).map((object) => (
-            <li key={object.id}>
-              <button
-                aria-pressed={room.selectedId === object.id}
-                data-focused={room.focusedId === object.id || undefined}
-                data-room-object-control={object.id}
-                data-room-object-link={object.id}
-                onClick={() => room.selectObject(object.id)}
-                onFocus={() => room.focusObject(object.id)}
-                onMouseEnter={() => room.focusObject(object.id)}
-                onMouseLeave={() => room.focusObject(null)}
-                type="button"
-              >
-                <span>{object.object}</span>
-                <strong>{object.label}</strong>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <RoomControls panel={activePanel} onPanelChange={setPanel} onTurn={nudgeView} />
     </section>
   );
 }

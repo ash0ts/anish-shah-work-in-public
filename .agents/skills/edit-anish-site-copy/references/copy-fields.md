@@ -6,7 +6,7 @@
 - `content/copy/pages/home.md`: homepage framing, signal/overview headings, calls to action, and homepage metadata. The signal values, short signal explanations, icons, and bucket/illustration mapping are protected elsewhere.
 - `content/copy/pages/about.md`: concise biography, copyable speaker-profile prose, calls to action, and About metadata. The separate career manifest owns chronology periods, organizations, and trajectory labels.
 - `content/copy/pages/work.md`: Work archive introduction, search wording, and metadata.
-- `content/copy/pages/play.md`: room overview, object descriptions, Travel doorway/atlas framing, and Play metadata.
+- `content/copy/pages/play.md`: room overview, object descriptions, Room controls, guitar rig framing, Travel doorway/atlas framing, and Play metadata.
 - `content/copy/pages/simulation.md`: dormant Simulation introduction, CTA, nonfactual encounter flavor, instructions, and metadata. Editing it does not enable the route.
 - `content/copy/pages/sources.md`: Sources framing and approved methodology prose.
 - `content/copy/work-groups/<slug>.md`: one stable WorkGroup's display title, short title, summary, and role summary; optional fact-checked `detail-note` provides contribution or experiment limits inside Sources.
@@ -74,3 +74,9 @@ framing in the Play deck; route or literal-label changes use maintenance.
 Home's protected `content/presentation/home-overview.v2.json` is not an
 editable copy source. Request changes to its metric IDs, short signal explanations, icon
 IDs, bucket/illustration IDs, or ordering through engineering and owner review.
+
+Gear facts and instrument configurations live in `content/play/gear.v1.json`; public
+notes use `rig-note-<stable-id>` in the Play deck. Keep the FGN's Fluence Moderns
+inside its guitar note. The Duo-Sonic year and Desert Sand finish are unconfirmed.
+Catalog matches, a wishlist and confirmed ownership are separate facts. Pair with
+maintenance for corrections, new fields, and Equipboard reconciliation.

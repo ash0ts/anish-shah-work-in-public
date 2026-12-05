@@ -1,0 +1,204 @@
+.page {
+  --rig-paper: #f4f3ee;
+  --rig-ink: #242622;
+  --rig-muted: #575b51;
+  --rig-accent: #a43b1a;
+  --rig-control: #275373;
+  --line: #c5c4b8;
+  --ink: var(--rig-ink);
+  --muted: var(--rig-muted);
+  --screen-accent: var(--rig-accent);
+  --screen-nav-bg: var(--rig-paper);
+  max-width: 1300px;
+  margin-inline: auto;
+  padding: .75rem clamp(.75rem, 3.2vw, 2.6rem) 4rem;
+  color: var(--rig-ink);
+  background: var(--rig-paper);
+  font-family: var(--font-body), sans-serif;
+  overflow-wrap: anywhere;
+}
+.page a { color: inherit; text-decoration: none; }
+.page :is(a, summary):focus-visible { outline: 2px solid var(--rig-accent); outline-offset: 3px; }
+.page summary { cursor: pointer; }
+.page > nav { position: relative; background: var(--rig-paper); }
+/* This build plan does not play experience cues. Avoid covering footswitches
+   with the shared floating audio control here; the Room control is unchanged. */
+:global(body):has(.page) :global([data-experience-audio-placement="global"]) { display: none; }
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  border-bottom: 1px solid var(--rig-ink);
+  padding: .65rem 0 .75rem;
+}
+.header h1 { font: 600 clamp(1.75rem, 3.6vw, 2.75rem)/1.06 var(--font-display), sans-serif; letter-spacing: -.045em; margin: 0; }
+.eyebrow { color: var(--rig-muted); font: 600 .7rem/1.5 var(--font-mono), monospace; text-transform: uppercase; letter-spacing: .07em; margin: 0; }
+.header .eyebrow { color: var(--rig-accent); }
+.surface { min-width: 0; }
+.workbench, .toolbar, .readout, .switcher { scroll-margin-top: 1rem; }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem .8rem;
+  padding: .5rem 0;
+}
+.segment, .toolRight, .guitars, .banks { display: flex; flex-wrap: wrap; gap: .25rem; min-width: 0; }
+.toolRight { gap: .5rem; }
+.segment a, .guitars a, .lift, .banks a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: .4rem;
+  padding: .35rem .72rem;
+  border: 1px solid var(--line);
+  font: 600 .77rem/1.25 var(--font-mono), monospace;
+}
+.segment a[aria-current="true"], .guitars a[aria-current="true"] { background: var(--rig-ink); border-color: var(--rig-ink); color: var(--rig-paper); }
+.segment a:hover, .guitars a:hover { border-color: var(--rig-accent); }
+.toolbar .lift { color: var(--rig-accent); border-color: currentColor; }
+.lift:hover, .lift[data-open="true"] { background: #f6dfd1; }
+.lift svg { flex: none; }
+.visualGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 22%); border: 1px solid var(--line); }
+.figure { margin: 0; min-width: 0; align-self: start; }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem 1rem;
+  border-top: 1px solid var(--line);
+  padding: .45rem .8rem;
+  color: var(--rig-muted);
+  font: .7rem/1.4 var(--font-mono), monospace;
+}
+.legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.legend i { width: 1.2rem; border-top: 2px solid var(--rig-accent); }
+.legend .loopKey { width: .65rem; height: .65rem; border: 1px solid var(--rig-accent); background: #ffb062; }
+.legend .midiKey { border-top: 2px dashed var(--rig-control); }
+.legend .wirelessKey { border-top: 2px dotted var(--rig-control); }
+.legend .boardModel { margin-left: auto; }
+.readout { border-left: 1px solid var(--line); padding: clamp(.85rem, 1.5vw, 1.3rem); min-width: 0; }
+.readout:focus-visible { outline: 2px solid var(--rig-accent); outline-offset: -3px; }
+.readout h2 { margin: .2rem 0 .15rem; font: 600 1.65rem/1.05 var(--font-display), sans-serif; letter-spacing: -.045em; }
+.readout p { margin-block: 0 .5rem; }
+.readout .eyebrow { margin-bottom: .25rem; }
+.presetName { font-size: .95rem; font-weight: 650; color: var(--rig-accent); }
+.path {
+  display: flex;
+  flex-wrap: wrap;
+  margin: .8rem 0 .45rem;
+  padding: .6rem 0 0;
+  border-top: 1px solid var(--line);
+  gap: .1rem .38rem;
+  list-style: none;
+  font-size: .86rem;
+  font-weight: 650;
+  line-height: 1.48;
+}
+.path span { margin-right: .4rem; color: var(--rig-accent); }
+.routeNote, .inspection { font-size: .84rem; line-height: 1.5; }
+.routeNote { color: var(--rig-muted); }
+.activePedals { display: flex; flex-wrap: wrap; gap: .2rem .4rem; padding: 0; margin: .65rem 0 0; list-style: none; }
+.activePedals li { border: 1px solid var(--line); border-radius: 2px; padding: .1rem .25rem; font: .67rem/1.45 var(--font-mono), monospace; }
+.activePedals span { color: var(--rig-accent); font-weight: 700; }
+.inspection { margin-top: .75rem; padding-top: .65rem; border-top: 1px solid var(--line); }
+.inspection h3 { margin: .13rem 0 .27rem; font: 600 1.16rem/1.2 var(--font-display), sans-serif; }
+.inspection .status { font: 600 .7rem/1.38 var(--font-mono), monospace; color: var(--rig-accent); }
+.inspection .status[data-status="owned"] { color: #3b553e; }
+.ports { margin: .45rem 0 0; padding-left: .55rem; border-left: 2px solid var(--line); font-size: .78rem; }
+.ports div + div { margin-top: .25rem; }
+.ports dt { color: var(--rig-muted); font-size: .72rem; }
+.ports dd { margin: 0; }
+.gearPicker { margin-top: .75rem; border-top: 1px solid var(--line); }
+.gearPicker summary { padding: .65rem 0; min-height: 44px; font: 600 .75rem/1.45 var(--font-mono), monospace; }
+.gearPicker ul { list-style: none; margin: 0; padding: 0; }
+.gearPicker a { display: flex; align-items: center; min-height: 44px; padding-block: .38rem; border-top: 1px solid var(--line); font-size: .8rem; }
+.gearPicker a[aria-current="true"], .gearPicker a:hover { color: var(--rig-accent); text-decoration: underline; }
+.switcher { background: #2c302c; color: #f4f1e5; margin-top: .55rem; border: 1px solid #1c201d; border-radius: 4px; padding: .55rem .7rem .7rem; }
+.switchTop { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .15rem .65rem; }
+.switchModel { font: 700 .94rem/1.4 var(--font-mono), monospace; letter-spacing: .08em; margin: 0; }
+.banks a { color: #eeeae0; border-color: #6a7067; min-height: 44px; }
+.banks a:hover { border-color: #ffb062; }
+.banks a[aria-current="true"] { background: #e9e7dc; color: #292e28; border-color: #e9e7dc; }
+.presets { margin-top: .4rem; }
+.switchRow { display: grid; gap: .25rem; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.switchRow + .switchRow { margin-top: .25rem; }
+.switchRow a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: .1rem .44rem;
+  min-width: 0;
+  padding: .32rem .43rem;
+  border: 1px solid #696e63;
+  border-radius: 2px;
+  font: 600 .73rem/1.32 var(--font-mono), monospace;
+}
+.switchNumber { display: flex; flex: none; align-items: center; gap: .25rem; color: #cecec1; font-size: .69rem; }
+.switchNumber i { width: .62rem; height: .62rem; border: 1px solid #c6c7b9; border-radius: 50%; background: #5b6158; }
+.switchRow a[aria-current="true"], .switchRow a:hover { border-color: #ffb062; }
+.switchRow a[aria-current="true"] { background: #383a32; box-shadow: inset 0 -2px #ffb062; }
+.switchRow a[aria-current="true"] .switchNumber i { background: #ffad5d; border-color: #ffe3b4; }
+.page .switcher a:focus-visible { outline-color: #ffb062; }
+.commandLabel { border: 1px dashed #8e9388; color: #d6d7ce; padding: .38rem .43rem; margin-bottom: .3rem; font: .71rem/1.5 var(--font-mono), monospace; }
+.reference { margin-top: 1.25rem; border-top: 1px solid var(--rig-ink); }
+.disclosure { border-bottom: 1px solid var(--line); }
+.disclosure > summary { min-height: 44px; padding: .65rem 0; font-weight: 650; }
+.disclosure > summary span, .collection h2 span { margin-left: .4rem; color: var(--rig-muted); font: .75rem var(--font-mono), monospace; }
+.referenceBody { padding: 0 0 1rem .85rem; font-size: .9rem; line-height: 1.6; }
+.referenceBody h2, .referenceBody h3 { margin: .5rem 0 .3rem; font-size: 1rem; }
+.referenceBody p { max-width: 68ch; margin: 0 0 .6rem; }
+.collection { padding: .4rem 0; }
+.collection > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .35rem .65rem; }
+.record { border-top: 1px solid var(--line); }
+.record summary { padding: .4rem 0; min-height: 44px; }
+.record summary small, .record summary > span:last-child { color: var(--rig-muted); }
+.record summary small { margin-right: .35rem; }
+.record summary > span:last-child { margin-left: .5rem; font: .68rem var(--font-mono), monospace; }
+.recordBody { padding-left: .75rem; scroll-margin-top: 1.5rem; }
+.recordBody:target { border-left: 2px solid var(--rig-accent); }
+.recordBody dl { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: .1rem .5rem; margin: 0 0 .65rem; font-size: .79rem; }
+.recordBody dd { margin: 0; }
+.recordBody dt { color: var(--rig-muted); }
+.referenceLinks { display: flex; flex-wrap: wrap; gap: .25rem .8rem; }
+.referenceLinks a { border-bottom: 1px solid currentColor; color: var(--rig-accent); min-height: 44px; display: inline-flex; align-items: center; }
+.wiring { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem 1.25rem; }
+.wiring ul, .wiring ol { padding-inline-start: 1.2rem; }
+.wiringList li { margin-bottom: .4rem; }
+.wiringList span { display: block; color: var(--rig-muted); font: .73rem/1.5 var(--font-mono), monospace; }
+.commandList small { color: var(--rig-muted); }
+@media (max-width: 850px) {
+  .visualGrid { grid-template-columns: minmax(0, 1fr); }
+  .readout { border-left: 0; border-top: 1px solid var(--line); }
+  .gearPicker ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .65rem; }
+  .wiring { grid-template-columns: minmax(0, 1fr); }
+  .switchRow { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .page > nav { justify-content: space-between; }
+  .page > nav > span { display: none; }
+  .segment, .toolRight { width: 100%; }
+  .segment a, .guitars a, .lift { padding-inline: .45rem; }
+  .segment a { flex: 1 1 max-content; }
+  .toolRight { justify-content: space-between; }
+  .readout h2 { font-size: 1.45rem; }
+  .switchRow { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .collection > div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 359px) {
+  .switchRow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (forced-colors: active) {
+  .page { --rig-paper: Canvas; --rig-ink: CanvasText; --rig-muted: CanvasText; --rig-accent: LinkText; --rig-control: LinkText; --line: CanvasText; }
+  .switcher { background: Canvas; color: CanvasText; border-color: CanvasText; }
+  .switcher .banks a, .switcher .banks a[aria-current="true"], .switchNumber, .commandLabel { background: Canvas; color: CanvasText; }
+  .switcher .switchRow a[aria-current="true"] { background: Canvas; color: CanvasText; box-shadow: none; }
+  .toolbar a[aria-current="true"], .switcher a[aria-current="true"] { border: 2px solid Highlight; text-decoration: underline; }
+  .page .switcher a:focus-visible { outline-color: Highlight; }
+  .legend .loopKey, .switchRow a[aria-current="true"] .switchNumber i { forced-color-adjust: none; background: Highlight; }
+}

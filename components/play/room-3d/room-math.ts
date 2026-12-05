@@ -63,8 +63,9 @@ export function rotationFromPointerDelta(
 export function rotationFromPocketPointerDelta(
   start: RoomRotation,
   deltaX: number,
+  deltaY: number,
 ): RoomRotation {
-  return clampRoomRotation({ x: 0, y: start.y + deltaX * 0.2 });
+  return clampRoomRotation({ x: start.x + deltaY * 0.055, y: start.y + deltaX * 0.2 });
 }
 
 export function snapPocketRoomRotation(rotation: RoomRotation): RoomRotation {
@@ -73,17 +74,17 @@ export function snapPocketRoomRotation(rotation: RoomRotation): RoomRotation {
       ? stop
       : nearest,
   );
-  return { x: 0, y };
+  return { x: clampRoomRotation(rotation).x, y };
 }
 
 export function adjacentPocketRoomRotation(
   rotation: RoomRotation,
   direction: -1 | 1,
 ): RoomRotation {
-  const current = snapPocketRoomRotation(rotation).y;
+  const current = snapPocketRoomRotation(rotation);
   const index = POCKET_ROOM_YAW_STOPS.indexOf(
-    current as (typeof POCKET_ROOM_YAW_STOPS)[number],
+    current.y as (typeof POCKET_ROOM_YAW_STOPS)[number],
   );
   const nextIndex = clamp(index + direction, 0, POCKET_ROOM_YAW_STOPS.length - 1);
-  return { x: 0, y: POCKET_ROOM_YAW_STOPS[nextIndex] };
+  return { x: current.x, y: POCKET_ROOM_YAW_STOPS[nextIndex] };
 }

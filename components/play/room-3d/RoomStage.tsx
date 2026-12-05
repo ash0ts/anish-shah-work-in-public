@@ -14,7 +14,8 @@ import {
 import type { RoomObjectId } from "../room-platform/room-types";
 import { ROOM_OBJECT_BY_ID } from "../room-platform/room-registry";
 import { ROOM_PALETTE } from "./room-palette";
-import { ROOM_CAMERA_FRAMING } from "./room-camera-framing";
+import { ROOM_CAMERA_FRAMING, ROOM_FISHEYE_LENS } from "./room-camera-framing";
+import { RoomViewCamera, useRoomSurface } from "./RoomViewCamera";
 import { RoomScene } from "./RoomScene";
 import {
   createFisheyeHealthState,
@@ -36,8 +37,11 @@ export type RoomStageProps = {
   onReady?: () => void;
   objectIds?: readonly RoomObjectId[];
   onRotationChange: (rotation: RoomRotation) => void;
+  onZoomChange: (zoom: number) => void;
+  controlsBlocked: boolean;
   onSelect: (id: RoomObjectId) => void;
   rotation: RoomRotation;
+  zoom: number;
   selectedId: RoomObjectId | null;
 };
 
@@ -186,7 +190,7 @@ function ResponsiveFisheye({ children }: { children: ReactNode }) {
       renderPriority={1}
       resolution={640}
       segments={32}
-      zoom={0.72}
+      zoom={ROOM_FISHEYE_LENS}
     >
       {children}
     </Fisheye>
@@ -202,11 +206,15 @@ export function RoomStage({
   onReady,
   objectIds,
   onRotationChange,
+  onZoomChange,
+  controlsBlocked,
   onSelect,
   rotation,
+  zoom,
   selectedId,
 }: RoomStageProps) {
   const [failed, setFailed] = useState(false);
+  const { ref: surfaceRef, surface } = useRoomSurface(false);
   const [assetsLoaded, setAssetsLoaded] = useState(false);
   const [hasEntered, setHasEntered] = useState(false);
   const handleAssetsLoaded = useCallback(() => setAssetsLoaded(true), []);
@@ -297,6 +305,7 @@ export function RoomStage({
 
   const roomScene = (
     <RoomScene
+      interactionBlocked={controlsBlocked}
       animateEntry={!hasEntered}
       approachPoseId={approachPoseId}
       focusedId={focusedId}
@@ -304,9 +313,11 @@ export function RoomStage({
       onSettled={handleSceneSettled}
       onAssetsLoaded={handleAssetsLoaded}
       onRotationChange={onRotationChange}
+      onZoomChange={onZoomChange}
       objectIds={objectIds}
       onSelect={onSelect}
       rotation={rotation}
+      zoom={zoom}
       selectedId={selectedId}
     />
   );
@@ -331,16 +342,17 @@ export function RoomStage({
         data-room-poster-stage
         data-projection={projection}
         data-projection-reason={projectionReason}
+        ref={surfaceRef}
       >
-        <Canvas
+        {surface ? <Canvas
           aria-hidden="true"
           camera={{
-            far: 50,
+            far: 110,
             fov: ROOM_CAMERA_FRAMING.desktop.fov,
             near: 0.1,
             position: [...ROOM_CAMERA_FRAMING.desktop.position],
           }}
-          dpr={[1, 1.25]}
+          dpr={surface.dpr}
           frameloop="demand"
           // CSS approach/return transforms must not resize the GPU buffer.
           resize={{ offsetSize: true }}
@@ -363,6 +375,7 @@ export function RoomStage({
           role="presentation"
           tabIndex={-1}
         >
+          <RoomViewCamera width={surface.width} height={surface.height} projection={projection} zoom={zoom} />
           <ContextLossMonitor onContextLoss={fail} />
           {projectedRoom}
           {projection === "fisheye" ? (
@@ -374,7 +387,7 @@ export function RoomStage({
           ) : (
             <StableFrameSignal key={projection} onStable={handleStableFrame} />
           )}
-        </Canvas>
+        </Canvas> : null}
       </div>
     </RoomStageBoundary>
   );

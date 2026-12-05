@@ -1,5 +1,5 @@
 import { useThree } from "@react-three/fiber";
-import { type Mesh } from "three";
+import type { Mesh, Object3D } from "three";
 import { useCallback, useRef, useState } from "react";
 
 import {
@@ -26,9 +26,12 @@ export type RoomSceneProps = {
   onAssetsLoaded?: () => void;
   objectIds?: readonly RoomObjectId[];
   onRotationChange: (rotation: RoomRotation) => void;
+  onZoomChange: (zoom: number) => void;
+  interactionBlocked?: boolean;
   onSelect: (id: RoomObjectId) => void;
   presentation?: "desktop" | "pocket";
   rotation: RoomRotation;
+  zoom: number;
   selectedId: RoomObjectId | null;
 };
 
@@ -42,20 +45,23 @@ export function RoomScene({
   onAssetsLoaded,
   objectIds = ROOM_OBJECT_IDS,
   onRotationChange,
+  onZoomChange,
+  interactionBlocked = false,
   onSelect,
   presentation = "desktop",
   rotation,
+  zoom,
   selectedId,
 }: RoomSceneProps) {
   const { invalidate } = useThree();
   const motionRig = useRef<RoomApproachRigHandle>(null);
-  const hitTargets = useRef(new Map<RoomObjectId, Mesh>());
+  const hitTargets = useRef(new Map<RoomObjectId, Object3D>());
   const occluders = useRef(new Set<Mesh>());
   const [hoveredId, setHoveredId] = useState<RoomObjectId | null>(null);
 
   const registerHitTarget = useCallback(
-    (id: RoomObjectId, mesh: Mesh | null) => {
-      if (mesh) hitTargets.current.set(id, mesh);
+    (id: RoomObjectId, root: Object3D | null) => {
+      if (root) hitTargets.current.set(id, root);
       else hitTargets.current.delete(id);
       invalidate();
     },
@@ -102,16 +108,18 @@ export function RoomScene({
           <DioramaObjects objectIds={objectIds} focusedId={focusedId} hoveredId={hoveredId}
             selectedId={selectedId} registerHitTarget={registerHitTarget} registerOccluder={registerOccluder} onLoaded={onAssetsLoaded} />
           <RoomInteractionController
-            disabled={selectedId !== null}
+            disabled={selectedId !== null || interactionBlocked}
             hitTargets={hitTargets}
             occluders={occluders}
             onHoverChange={setHovered}
             onInteractionActiveChange={onInteractionActiveChange}
             onRotationCommit={onRotationChange}
             onRotationPreview={previewRotation}
+            onZoomChange={onZoomChange}
             onSelect={onSelect}
             presentation={presentation}
             rotation={rotation}
+            zoom={zoom}
           />
         </group>
       </RoomApproachRig>

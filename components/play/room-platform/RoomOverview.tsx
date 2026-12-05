@@ -1,8 +1,9 @@
-import Link from "next/link";
 import type { PreviewFixtureScenario } from "../connector-model";
 import { routeWithPreviewFixture } from "./preview-fixture-navigation";
 import { ROOM_OBJECTS } from "./room-registry";
+import { RoomDirectoryLink } from "./RoomDirectoryLink";
 import { RoomEntryControl } from "./RoomEntryControl";
+import { RoomObjectGlyph } from "./RoomObjectGlyph";
 import { RevealSimulationControl } from "./RevealSimulationControl";
 import styles from "./RoomOverview.module.css";
 import { SITE_COPY } from "@/lib/copy";
@@ -11,12 +12,10 @@ export function RoomOverview({
   fixture,
   simulationEnabled = false,
   travelEnabled = false,
-  directory = false,
 }: {
   fixture?: PreviewFixtureScenario;
   simulationEnabled?: boolean;
   travelEnabled?: boolean;
-  directory?: boolean;
 }) {
   const objects = travelEnabled
     ? ROOM_OBJECTS
@@ -34,7 +33,7 @@ export function RoomOverview({
       <header className={styles.intro}>
         <h1>{SITE_COPY.play["intro-title"]}</h1>
         <div>
-          <RoomEntryControl directory={directory} href={routeWithPreviewFixture("/play", fixture)} />
+          <RoomEntryControl href={routeWithPreviewFixture("/play", fixture)} />
           {simulationEnabled ? (
             <div className={styles.simulationIngress}>
               <RevealSimulationControl />
@@ -83,18 +82,15 @@ export function RoomOverview({
           <ol>
             {objects.map((object) => (
               <li key={object.id}>
-                <Link
-                  data-room-object-link={object.id}
-                  href={routeWithPreviewFixture(object.route, fixture)}
-                  prefetch={false}
-                >
-                  <strong>{object.object}</strong>
-                  <small>{object.label}</small>
-                  <b aria-hidden="true">↗</b>
-                </Link>
+                <RoomDirectoryLink id={object.id} href={routeWithPreviewFixture(object.route, fixture)}>
+                  <RoomObjectGlyph id={object.id} className={styles.glyph} />
+                  <span className={styles.cardLabels}><strong>{object.object}</strong><small>{object.label}</small></span>
+                  <span className={styles.cardArrow} aria-hidden="true">→</span>
+                </RoomDirectoryLink>
               </li>
             ))}
           </ol>
+
         </nav>
       </section>
     </main>

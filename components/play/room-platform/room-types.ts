@@ -6,7 +6,8 @@ import type {
 export { ROOM_OBJECT_IDS } from "./room-object-contract";
 export type { RoomObjectId } from "./room-object-contract";
 
-export type RoomConnectorObjectId = Exclude<RoomObjectId, "travel">;
+import type { RoomConnectorObjectId } from "./room-object-contract";
+export type { RoomConnectorObjectId } from "./room-object-contract";
 
 export type RoomProviderById = {
   readonly [Id in RoomConnectorObjectId]: Extract<
@@ -66,14 +67,25 @@ export type RoomTransitionPhase =
   | "presenting"
   | "returning";
 
+export type RoomFailureReason =
+  | "room-probe-failed"
+  | "room-startup-timeout"
+  | "room-runtime-chunk-failed"
+  | "room-runtime-failed"
+  | "webgl-context-lost"
+  | "pocket-performance-budget";
+
 export type RoomExperienceState = {
   entered: boolean;
   selectedId: RoomObjectId | null;
   focusedId: RoomObjectId | null;
+  lastObjectId: RoomObjectId | null;
   phase: RoomTransitionPhase;
   transitionEpoch: number;
   rotation: RoomRotation;
-  fallbackReason: string | null;
+  zoom: number;
+  fallbackReason: RoomFailureReason | null;
+  startupSuppressed: boolean;
 };
 
 export type RoomExperienceAction =
@@ -83,7 +95,9 @@ export type RoomExperienceAction =
   | { type: "phase"; phase: RoomTransitionPhase; epoch: number }
   | { type: "route"; id: RoomObjectId | null }
   | { type: "return" }
-  | { type: "exit" }
+  | { type: "exit"; suppressStartup?: boolean }
+  | { type: "reset-entry" }
   | { type: "rotate"; rotation: RoomRotation }
+  | { type: "zoom"; zoom: number }
   | { type: "reset-view" }
-  | { type: "fallback"; reason: string };
+  | { type: "fallback"; reason: RoomFailureReason };

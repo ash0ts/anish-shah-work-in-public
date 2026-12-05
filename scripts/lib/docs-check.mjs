@@ -303,8 +303,9 @@ function semanticIssues(documents) {
       "/play/play",
       "/play/move",
       "/play/travel",
+      "/play/rig",
     ],
-    "all seven semantic object routes",
+    "all eight semantic object routes",
   );
   if (!/connector/i.test(room) || !/(capability|progressive enhancement)/i.test(room)) {
     issues.push(

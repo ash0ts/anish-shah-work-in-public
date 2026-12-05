@@ -774,6 +774,7 @@ test("staging smoke derives every enabled direct object route", () => {
       "/play/collect",
       "/play/play",
       "/play/move",
+      "/play/rig",
     ],
   );
   assert.deepEqual(
@@ -1104,7 +1105,7 @@ test("sitemap always publishes enabled room routes and never exposes disabled Tr
     const withoutTravel = await sitemap();
     assert.deepEqual(
       withoutTravel
-        .filter(({ url }) => /\/play\/(?:watch|read|listen|collect|play|move|travel)$/.test(url))
+        .filter(({ url }) => /\/play\/(?:watch|read|listen|collect|play|move|travel|rig)$/.test(url))
         .map(({ url }) => new URL(url).pathname)
         .sort(),
       [
@@ -1113,6 +1114,7 @@ test("sitemap always publishes enabled room routes and never exposes disabled Tr
         "/play/move",
         "/play/play",
         "/play/read",
+        "/play/rig",
         "/play/watch",
       ],
     );
@@ -1123,7 +1125,7 @@ test("sitemap always publishes enabled room routes and never exposes disabled Tr
     const room = await sitemap();
     assert.deepEqual(
       room
-        .filter(({ url }) => /\/play\/(?:watch|read|listen|collect|play|move|travel)$/.test(url))
+        .filter(({ url }) => /\/play\/(?:watch|read|listen|collect|play|move|travel|rig)$/.test(url))
         .map(({ url }) => new URL(url).pathname)
         .sort(),
       [
@@ -1132,6 +1134,7 @@ test("sitemap always publishes enabled room routes and never exposes disabled Tr
         "/play/move",
         "/play/play",
         "/play/read",
+        "/play/rig",
         "/play/travel",
         "/play/watch",
       ],

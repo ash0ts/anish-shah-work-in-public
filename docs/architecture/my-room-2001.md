@@ -18,29 +18,38 @@ My Room is the authoritative Play experience:
 | `/play/play` | beige computer | Steam |
 | `/play/move` | treadmill television | Strava |
 | `/play/travel` | tabletop globe | owner-published Travel atlas |
+| `/play/rig` | music corner | reviewed local guitar rig |
 
 `/play` performs zero connector or Travel reads. Each object route dispatches
 through a closed structural contract and a matching literal executable map.
-It requests only its associated public connector projection or sanitized Travel
-publication. Unknown slugs 404. Query variants are noindexed. Provider data,
+It requests only its associated public connector projection, sanitized Travel
+publication, or local rig manifest. Unknown slugs 404. Query variants are noindexed. Provider data,
 artwork, Travel photos, and embeds stay in the DOM and never enter the room
 Canvas.
 
 ## Semantic-first shell
 
 `app/play/layout.tsx` installs the room state provider. `RoomOverview` renders
-the poster and seven ordinary links server-side. Visiting `/play` opens the
+the poster and eight illustrated, ordinary links server-side. Visiting `/play` opens the
 eligible Room or Pocket Room directly. `?view=directory` selects the static
 list. The original poster and links stay usable until the scene reports stable
 frames; only then does the runtime take focus and make the overview inert.
 The loading runtime stays measurable but hidden, without a second poster.
-Objects list and Escape preserve that choice until another explicit
-entry. The header remains reachable; the room is a main landmark, not a modal. Directly
-loading an object route renders its useful collection screen without creating
-the room. Browser Back and the explicit return control remain authoritative;
-focus returns to the corresponding semantic object control.
+Entry and renderer share one WebGL2 verdict. Preflight follows first paint
+or two frames, and a twelve-second foreground startup deadline covers a stalled
+probe, import, or scene. Hiding the tab pauses startup without reporting failure.
+After a recoverable error, **Retry 3D room** refreshes any failed first-party
+renderer preloads within a three-second budget, then loads a fresh document.
+This avoids reusing failed module loads in WebKit without refreshing healthy
+visits. Selecting an object cancels either startup or a pending retry.
+**Objects → Use objects list** and Escape preserve the choice of a static
+view until another explicit entry. The header remains reachable; the room is
+a main landmark, not a modal. Direct object routes stay usable without the
+renderer. Browser Back and the explicit return control preserve the live
+camera view and focus **Objects**; reopening the panel focuses the last
+visited object. Static returns focus the corresponding illustrated link.
 
-The seven screens share `room-screens/ObjectScreen.tsx`: one compact title,
+The seven connector and Travel screens share `room-screens/ObjectScreen.tsx`: one compact title,
 semantic object switcher, engraved hardware frame, and cancellable match cut.
 The shell never reads provider data. Each wrapper still owns one existing
 provider or Travel component; no inactive collection is loaded.
@@ -56,11 +65,18 @@ and next track controls. Move keeps consent/profile fallback first. Travel adds
 only a decorative, non-hit-testing orrery and optional trip notes around its
 existing geographic and semantic controls.
 
-The seven screen loaders, object definitions, content-source adapters, scene objects,
-and focus targets use closed registries with identical keys. Route parameters,
+The eight screen loaders, object definitions, scene objects and focus targets
+use closed registries with identical keys. Provider adapters contain only the six
+connector objects; Travel and Rig have concrete local-domain routes. Route parameters,
 D1 values, mesh metadata, or provider payloads cannot select executable
 modules. Travel is removed from every public room surface when its feature gate
 is disabled.
+
+Rig is the eighth destination. It exposes the reviewed local gear collection and
+keeps guitar/setup/bank/deck selections in bounded GET parameters. Its illustrated
+workbench uses shared room return/focus navigation and the room screen loader.
+The seven device objects and their actions are defined in
+`lib/rig-object-contract.ts`; public facts remain in the gear manifest.
 
 ## Optional Three.js runtime
 
@@ -90,14 +106,14 @@ directory. Context loss or runtime failure permanently falls back for the
 session. The reviewed high tier uses Drei Fisheye; frame-health checks downgrade
 to wide perspective when the fisheye path misses its budget.
 
-All seven destinations have original authored geometry: a gothic CRT cabinet,
+The seven baked destinations have original authored geometry: a gothic CRT cabinet,
 book-filled reading corner, portable music deck and headphones, turntable and
 record crate, computer desk, industrial treadmill, and armillary-style globe.
 The globe's decorative land patches are not Travel geography or publication
 data. An eclipse city window, asymmetric cathedral ribs, and a circuit-pattern
 rug frame the midnight-indigo workshop. A suspended mechanical bat is purely
 decorative: it glances toward the hovered, focused, or selected destination and
-settles, with no eighth object, hit target, AI, or idle loop. The draft remains
+settles, with no additional destination, hit target, AI, or idle loop. The draft remains
 a local art review, not a production release.
 
 Original geometry and UVs come from `scripts/room/author-gothic-room.py`, pinned
@@ -122,7 +138,18 @@ To edit and export:
    source/provenance hashes and reproduces the optimized bytes offline.
 4. Review desktop and Pocket views before replacing the posters.
 
-The decoded room contains 12,387 triangles, 16 draw calls, one material,
+`room-scene-layout.ts` adds the original code-authored music corner to this baked
+base. `rig-room-model.ts` builds deterministic colored triangles for all seven
+music devices; `RigRoomObject.tsx` renders them as one unlit mesh and one material.
+It uses that same mesh for hit testing, so gaps between gear stay clickable
+through to props behind it. It requires no texture, inventory or provider preload.
+Keep this explicit source distinction: never modify the generated manifest to
+claim the new mesh exists inside the old GLB. The static directory supplements
+the original poster with the music-corner illustration and semantic link.
+`room-render-metrics.ts` measures the combined geometry (currently 14,415 triangles,
+17 draws, two materials and eight hit proxies); the existing ceilings apply.
+
+The decoded baked room contains 12,387 triangles, 16 draw calls, one material,
 and one embedded atlas. Hard ceilings remain 20K triangles, 30 draws, 16
 materials, and 350,000 GLB bytes. The decoder ships locally. The atlas plugin
 validates PNG dimensions before decoding its embedded bytes directly, avoiding
@@ -152,29 +179,43 @@ remains dormant and separate from the Room draft.
 
 Eligible coarse-pointer viewports receive a separate portrait composition only
 after Play navigation and capability checks. It reuses the first-party GLB but
-uses a normal perspective camera, three authored stops, visible Previous/Next/
-Reset controls, and a semantic safe-area dock. It never downloads the desktop
+uses a normal perspective camera and three authored horizontal stops. It
+shares the live Room toolbar, not a permanent object dock. It never downloads the desktop
 fisheye module. Save-Data, reduced motion, forced colors, high zoom, failed
 WebGL, sustained frame misses, or context loss keep the complete poster and
 directory instead.
 
-Pocket taps use same-object pointer down/up with a larger movement threshold;
-swipes, multiple pointers, cancellation, rotation, and lost capture cannot open
-an object. The dock remains the authoritative accessible interface.
+Pocket taps use same-object pointer down/up with a larger movement threshold.
+A second contact cancels a tap and starts pinch zoom; both contacts must clear
+before a new tap can start. Drag, resize, cancellation, and lost capture never
+activate an object.
 
 Both Room canvases measure untransformed layout dimensions (`offsetSize`).
 The hardware entrance and route-transition CSS may scale the presentation,
 but must not resize a live WebGL drawing buffer. Actual viewport changes still
-resize the renderer and update its camera; the DPR and asset budgets are unchanged.
+resize the renderer and fit the camera to the authored room outline. The
+drawing buffer is capped separately from CSS size: 650K pixels for Pocket and
+1.225M for desktop, with the existing 1.15 and 1.25 DPR ceilings.
 The initial graphics probe follows the first contentful paint, so driver startup
 cannot hold up the usable HTML/poster. Browsers without Paint Timing yield two
 animation frames instead. This is automatic entry, not a timer or another doorway.
 
 ## Input and transitions
 
-Mouse and pen may rotate or select. An eight-pixel threshold separates click
-from drag, pointer down/up must resolve to the same hit target, and occluders win
-nearest-hit resolution. Touch remains with the document and semantic controls.
+Drag to turn or tilt, or use the arrow keys on the focused scene and the
+buttons in **View**. The toolbar steps zoom to 100%, 120%, 140%, or 160%;
+touch pinch works inside the scene. **Fit** resets zoom and angle. Wheel
+scrolling and browser zoom outside the scene are unaffected. Zoom moves the
+camera used by both the renderer and the raycaster, including the desktop
+fisheye and its perspective fallback.
+
+**Objects** opens the eight illustrated shortcuts; **View** contains angles,
+gesture help, and opt-in sound. Escape closes an open panel and restores
+focus before it can exit the Room. An eight-pixel desktop threshold separates
+click from drag, pointer down/up must resolve to the same hit target, and
+occluders win nearest-hit resolution. The globe and guitar rig use their
+rendered surfaces rather than bounding boxes that cover the Music player
+through gaps. Other props retain their forgiving hit proxies.
 
 Anime.js handles short acknowledgement, approach, match-cut, return, and screen
 reveals. Transitions are cancellable; route state wins over animation state.

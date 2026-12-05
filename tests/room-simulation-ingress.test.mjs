@@ -6,12 +6,13 @@ const source = (relativePath) =>
   readFile(new URL(`../${relativePath}`, import.meta.url), "utf8");
 
 test("the simulation ingress is gated and lazy-isolated from disabled Play", async () => {
-  const [layout, page, control, overview, runtime, provider, registry, copy] = await Promise.all([
+  const [layout, page, control, overview, runtime, panels, provider, registry, copy] = await Promise.all([
     source("app/play/layout.tsx"),
     source("app/play/page.tsx"),
     source("components/play/room-platform/RevealSimulationControl.tsx"),
     source("components/play/room-platform/RoomOverview.tsx"),
     source("components/play/room-platform/RoomRuntime.tsx"),
+    source("components/play/room-platform/RoomControls.tsx"),
     source("components/play/room-platform/RoomExperienceProvider.tsx"),
     source("components/play/room-platform/room-registry.ts"),
     source("content/copy/pages/simulation.md"),
@@ -22,7 +23,8 @@ test("the simulation ingress is gated and lazy-isolated from disabled Play", asy
   assert.match(page, /simulationEnabled=\{simulationExperienceVisible\(\)\}/);
   assert.match(overview, /\{simulationEnabled \? \(/);
   assert.match(runtime, /lazy\(\(\) =>[\s\S]*import\("\.\/RevealSimulationControl"\)/);
-  assert.match(runtime, /\{room\.simulationEnabled \? \(/);
+  assert.match(runtime, /\{room\.simulationEnabled \?/);
+  assert.doesNotMatch(panels, /RevealSimulationControl/);
   assert.doesNotMatch(provider, /data-simulation-reveal-overlay|memoryWafer/);
   assert.match(control, /<Link/);
   assert.match(control, /href="\/simulation"/);
