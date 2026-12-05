@@ -15,10 +15,19 @@ export function linkPocketRoomPrograms(renderer: WebGLRenderer, scene: Scene, ca
   renderer.compile(samples, camera, scene);
   const context = renderer.getContext();
   const extension = context.getExtension("KHR_parallel_shader_compile");
-  const programs = renderer.info.programs?.map(({ program }) => program as WebGLProgram) ?? [];
-  // The extension's completion query is nonblocking. Without it the next
-  // frame draws normally, still giving links a head start over first use.
-  return () => !extension || programs.every(
-    program => context.getProgramParameter(program, extension.COMPLETION_STATUS_KHR),
-  );
+  const programs = [...(renderer.info.programs ?? [])];
+  let next = 0;
+  return () => {
+    const program = programs[next];
+    if (!program) return true;
+    // The completion query is nonblocking. On the first use Three reads
+    // diagnostics and reflects uniforms even for an already-linked program.
+    // Do that for one program per frame, before issuing any scene draw calls.
+    if (extension && !context.getProgramParameter(
+      program.program as WebGLProgram, extension.COMPLETION_STATUS_KHR,
+    )) return false;
+    program.getUniforms();
+    next += 1;
+    return false;
+  };
 }

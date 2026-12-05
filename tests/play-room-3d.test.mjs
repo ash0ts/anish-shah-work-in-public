@@ -240,7 +240,7 @@ test("a failed graphics worker does not poison the cache for later attempts", as
   assert.equal(workers, 2);
 });
 
-test("Pocket prelinks shared visible materials and checks completion without touching link diagnostics", () => {
+test("Pocket prelinks shared visible materials and runs normal first-use checks one program at a time", () => {
   const scene = new Scene();
   const camera = new PerspectiveCamera();
   const atlas = new MeshBasicMaterial();
@@ -250,9 +250,13 @@ test("Pocket prelinks shared visible materials and checks completion without tou
   invisible.visible = false;
   invisible.add(new Mesh(geometry, new MeshBasicMaterial()));
   scene.add(new Mesh(geometry, atlas), new Mesh(geometry, atlas), new Mesh(geometry, rig), invisible);
-  const programs = [{ program: {} }, { program: {} }];
   const setup = (parallel) => {
     let finished = false;
+    const reflected = [];
+    const programs = [0, 1].map(index => ({
+      program: {},
+      getUniforms() { reflected.push(index); },
+    }));
     const context = {
       getExtension(name) {
         assert.equal(name, "KHR_parallel_shader_compile");
@@ -275,13 +279,23 @@ test("Pocket prelinks shared visible materials and checks completion without tou
       getContext: () => context,
       info: { programs },
     }, scene, camera);
-    return { linked, finish: () => { finished = true; } };
+    return { linked, reflected, finish: () => { finished = true; } };
   };
   const parallel = setup(true);
   assert.equal(parallel.linked(), false);
+  assert.deepEqual(parallel.reflected, []);
   parallel.finish();
+  assert.equal(parallel.linked(), false);
+  assert.deepEqual(parallel.reflected, [0]);
+  assert.equal(parallel.linked(), false);
   assert.equal(parallel.linked(), true);
-  assert.equal(setup(false).linked(), true);
+  assert.deepEqual(parallel.reflected, [0, 1]);
+  const sequential = setup(false);
+  assert.equal(sequential.linked(), false);
+  assert.deepEqual(sequential.reflected, [0]);
+  assert.equal(sequential.linked(), false);
+  assert.equal(sequential.linked(), true);
+  assert.deepEqual(sequential.reflected, [0, 1]);
 });
 
 test("room capability fails closed for every ineligible environment", () => {
