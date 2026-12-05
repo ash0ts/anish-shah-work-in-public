@@ -1,4 +1,4 @@
-.sim-reveal {
+.simulationReveal {
   position: fixed;
   z-index: 1160;
   inset: 0;
@@ -18,7 +18,7 @@
   opacity: 0;
 }
 
-.sim-reveal__field {
+.simulationField {
   position: relative;
   display: grid;
   width: min(100%, 54rem);
@@ -28,26 +28,26 @@
   perspective: 50rem;
 }
 
-.sim-reveal__field::before,
-.sim-reveal__field::after {
+.simulationField::before,
+.simulationField::after {
   position: absolute;
   border: 1px solid rgb(85 228 208 / 28%);
   border-radius: 50%;
   content: "";
 }
 
-.sim-reveal__field::before {
+.simulationField::before {
   width: 82%;
   aspect-ratio: 1;
 }
 
-.sim-reveal__field::after {
+.simulationField::after {
   width: 58%;
   aspect-ratio: 1;
   border-color: rgb(255 104 71 / 32%);
 }
 
-.sim-reveal__robot {
+.simulationRobot {
   position: relative;
   z-index: 2;
   display: grid;
@@ -58,7 +58,7 @@
   transform-origin: 50% 82%;
 }
 
-.sim-reveal__antenna {
+.robotAntenna {
   display: block;
   width: 0.5rem;
   height: 3.2rem;
@@ -68,7 +68,7 @@
   transform-origin: bottom;
 }
 
-.sim-reveal__antenna::before {
+.robotAntenna::before {
   position: absolute;
   top: -0.85rem;
   left: 50%;
@@ -81,7 +81,7 @@
   transform: translateX(-50%);
 }
 
-.sim-reveal__head {
+.robotHead {
   position: relative;
   display: grid;
   width: 100%;
@@ -96,7 +96,7 @@
   box-shadow: inset -1rem -1rem 0 rgb(37 43 69 / 18%);
 }
 
-.sim-reveal__head i {
+.robotHead i {
   display: block;
   aspect-ratio: 1;
   border: 0.28rem solid #050912;
@@ -105,7 +105,7 @@
   box-shadow: inset 0 0 0 0.35rem #252b45;
 }
 
-.sim-reveal__head span {
+.robotHead span {
   position: absolute;
   right: 22%;
   bottom: 17%;
@@ -117,7 +117,7 @@
   box-shadow: inset 0 -0.42rem 0 #ff6847;
 }
 
-.sim-reveal__body {
+.robotBody {
   display: grid;
   width: 70%;
   min-height: 7rem;
@@ -129,24 +129,24 @@
   text-align: center;
 }
 
-.sim-reveal__body b,
-.sim-reveal__body span {
+.robotBody b,
+.robotBody span {
   font-family: var(--font-mono);
 }
 
-.sim-reveal__body b {
+.robotBody b {
   font-size: clamp(1.8rem, 5vw, 3.8rem);
   letter-spacing: -0.08em;
   line-height: 0.8;
 }
 
-.sim-reveal__body span {
+.robotBody span {
   margin-top: 0.45rem;
   font-size: 0.64rem;
   letter-spacing: 0.18em;
 }
 
-.sim-reveal__wafer {
+.memoryWafer {
   position: absolute;
   z-index: 4;
   display: grid;
@@ -163,12 +163,12 @@
   opacity: 0;
 }
 
-.sim-reveal__wafer i {
+.memoryWafer i {
   height: 40%;
   background: #252b45;
 }
 
-.sim-reveal__wafer span {
+.memoryWafer span {
   position: absolute;
   top: 0.55rem;
   left: 0.65rem;
@@ -179,18 +179,18 @@
   letter-spacing: 0.08em;
 }
 
-.sim-reveal__copy {
+.simulationCopy {
   position: relative;
   z-index: 5;
   min-width: 0;
 }
 
-.sim-reveal__copy p,
-.sim-reveal__copy span {
+.simulationCopy p,
+.simulationCopy span {
   font-family: var(--font-mono);
 }
 
-.sim-reveal__copy p {
+.simulationCopy p {
   margin: 0;
   color: #55e4d0;
   font-size: 0.7rem;
@@ -198,7 +198,7 @@
   text-transform: uppercase;
 }
 
-.sim-reveal__copy h2 {
+.simulationCopy h2 {
   max-width: 9ch;
   margin: 0.8rem 0 1rem;
   font-size: clamp(3rem, 7vw, 7.5rem);
@@ -207,7 +207,7 @@
   line-height: 0.82;
 }
 
-.sim-reveal__copy span {
+.simulationCopy span {
   display: block;
   max-width: 35rem;
   color: #b9b2ca;
@@ -215,7 +215,7 @@
   line-height: 1.55;
 }
 
-.sim-reveal__copy button {
+.simulationCopy button {
   min-height: 44px;
   margin-top: 1.4rem;
   padding: 0.65rem 0.85rem;
@@ -228,43 +228,43 @@
   text-transform: uppercase;
 }
 
-.sim-reveal__copy button:hover,
-.sim-reveal__copy button:focus-visible {
+.simulationCopy button:hover,
+.simulationCopy button:focus-visible {
   color: #07101b;
   background: #55e4d0;
 }
 
 @media (max-width: 560px) {
-  .sim-reveal {
+  .simulationReveal {
     grid-template-columns: 1fr;
   }
 
-  .sim-reveal__field {
+  .simulationField {
     width: min(100%, 23rem);
     margin-inline: auto;
   }
 
-  .sim-reveal__copy h2 {
+  .simulationCopy h2 {
     font-size: clamp(2.8rem, 16vw, 4.8rem);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sim-reveal {
+  .simulationReveal {
     opacity: 1;
   }
 }
 
 @media (forced-colors: active) {
-  .sim-reveal,
-  .sim-reveal__head,
-  .sim-reveal__body,
-  .sim-reveal__wafer {
+  .simulationReveal,
+  .robotHead,
+  .robotBody,
+  .memoryWafer {
     color: CanvasText;
     background: Canvas;
   }
 
-  .sim-reveal__head i {
+  .robotHead i {
     border: 1px solid CanvasText;
     background: Canvas;
   }

@@ -1,4 +1,4 @@
-.site-audio-control {
+.control {
   z-index: 1180;
   display: grid;
   min-width: 0;
@@ -6,18 +6,18 @@
   justify-items: end;
 }
 
-.site-audio-control--global {
+.globalControl {
   position: fixed;
   right: max(0.75rem, env(safe-area-inset-right));
   bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
-.site-audio-control--embedded {
+.embeddedControl {
   position: static;
   z-index: auto;
 }
 
-.site-audio-control button {
+.control button {
   min-width: 6.8rem;
   min-height: 44px;
   padding: 0.62rem 0.8rem;
@@ -32,23 +32,23 @@
   text-transform: uppercase;
 }
 
-.site-audio-control button:hover,
-.site-audio-control button:focus-visible,
-.site-audio-control button[aria-pressed="true"] {
+.control button:hover,
+.control button:focus-visible,
+.control button[aria-pressed="true"] {
   color: #07101b;
   background: #55e4d0;
 }
 
-.site-audio-control button:disabled {
+.control button:disabled {
   cursor: wait;
   opacity: 0.72;
 }
 
-.site-audio-control__short-label {
+.shortLabel {
   display: none;
 }
 
-.site-audio-control__status {
+.status {
   position: fixed;
   width: 1px;
   height: 1px;
@@ -61,8 +61,8 @@
 }
 
 @media (forced-colors: active) {
-  .site-audio-control button,
-  .site-audio-control button[aria-pressed="true"] {
+  .control button,
+  .control button[aria-pressed="true"] {
     border-color: ButtonText;
     color: ButtonText;
     background: ButtonFace;
@@ -71,7 +71,7 @@
 }
 
 @media (max-width: 480px) {
-  .site-audio-control button {
+  .control button {
     width: 44px;
     min-width: 44px;
     height: 44px;
@@ -79,11 +79,11 @@
     padding: 0;
   }
 
-  .site-audio-control__long-label {
+  .longLabel {
     display: none;
   }
 
-  .site-audio-control__short-label {
+  .shortLabel {
     display: inline;
   }
 }

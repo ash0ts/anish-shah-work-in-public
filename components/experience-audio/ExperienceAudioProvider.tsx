@@ -14,6 +14,7 @@ import {
 
 import audioManifestJson from "@/content/presentation/experience-audio.v1.json";
 import { startAudioWithinDeadline } from "./audio-start";
+import styles from "./ExperienceAudioProvider.module.css";
 
 type ExperienceCueId = keyof typeof audioManifestJson.cues;
 type AudioStatus = "off" | "loading" | "on" | "unavailable";
@@ -289,7 +290,7 @@ export function ExperienceAudioControl({
 
   return (
     <div
-      className={["site-audio-control", `site-audio-control--${placement}`, className]
+      className={[styles.control, styles[`${placement}Control`], className]
         .filter(Boolean)
         .join(" ")}
       data-experience-audio-control
@@ -302,15 +303,15 @@ export function ExperienceAudioControl({
         onClick={() => void setEnabled(status !== "on")}
         type="button"
       >
-        <span className="site-audio-control__long-label">{label}</span>
-        <span aria-hidden="true" className="site-audio-control__short-label">
+        <span className={styles.longLabel}>{label}</span>
+        <span aria-hidden="true" className={styles.shortLabel}>
           {status === "on" ? "OFF" : status === "loading" ? "…" : "SND"}
         </span>
       </button>
       <p
         aria-atomic="true"
         aria-live="polite"
-        className="site-audio-control__status"
+        className={styles.status}
         role="status"
       >
         {status === "on"

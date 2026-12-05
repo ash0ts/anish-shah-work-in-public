@@ -1,5 +1,6 @@
 import { SITE_COPY } from "@/lib/copy";
 import { PrimaryNavigation } from "./PrimaryNavigation";
+import styles from "./SiteHeader.module.css";
 
 const navigation = [
   [SITE_COPY.site["header-about"], "/about"],
@@ -10,7 +11,7 @@ const navigation = [
 export function SiteHeader() {
   const wordmark = SITE_COPY.site["header-wordmark"];
   return (
-    <header className="site-header">
+    <header className={styles.header}>
       <PrimaryNavigation homeLabel={wordmark} items={navigation} />
     </header>
   );

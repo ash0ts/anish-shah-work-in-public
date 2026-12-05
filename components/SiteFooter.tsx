@@ -4,6 +4,7 @@ import { MeasurementChoice } from "@/components/measurement/PublicMeasurement";
 import { publicBundle } from "@/lib/content";
 import { SITE_COPY } from "@/lib/copy";
 import { runtimeSiteMeasurementConfigured } from "@/lib/server/runtime-env";
+import styles from "./SiteFooter.module.css";
 
 export function SiteFooter() {
   const linkedin = publicBundle.profile.links.find(
@@ -17,9 +18,9 @@ export function SiteFooter() {
   );
 
   return (
-    <footer className="site-footer">
-      <span className="site-footer__copyright">{SITE_COPY.site["footer-copyright"]}</span>
-      <nav className="site-footer__links" aria-label="Public profiles">
+    <footer className={styles.footer}>
+      <span className={styles.copyright}>{SITE_COPY.site["footer-copyright"]}</span>
+      <nav className={styles.links} aria-label="Public profiles">
         {linkedin ? (
           <a href={linkedin.href} rel="noreferrer" target="_blank">
             {SITE_COPY.site["footer-linkedin"]}
@@ -36,7 +37,7 @@ export function SiteFooter() {
           </a>
         ) : null}
       </nav>
-      <nav className="site-footer__links" aria-label="Site information">
+      <nav className={styles.links} aria-label="Site information">
         <Link href="/sources" prefetch={false}>
           {SITE_COPY.site["footer-sources"]}
         </Link>
@@ -44,7 +45,7 @@ export function SiteFooter() {
           {SITE_COPY.site["footer-privacy"]}
         </Link>
         {runtimeSiteMeasurementConfigured() ? (
-          <Suspense fallback={null}><MeasurementChoice className="site-footer__measurement" /></Suspense>
+          <Suspense fallback={null}><MeasurementChoice className={styles.measurement} /></Suspense>
         ) : null}
       </nav>
     </footer>

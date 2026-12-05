@@ -35,11 +35,8 @@ eligible Room or Pocket Room directly. `?view=directory` selects the static
 list. The original poster and links stay usable until the scene reports stable
 frames; only then does the runtime take focus and make the overview inert.
 The loading runtime stays measurable but hidden, without a second poster or
-hidden shell animation. The poster, directory, header, and initial controls
-share one bounded first-paint stylesheet in the document. The first load preloads the responsive
-poster and display font; other fonts load from the stylesheet when used.
-The server sends only the entry status and announcement strings through the
-early client boundary.
+hidden shell animation. The server owns the overview styles and sends only
+the entry status and announcement strings through the early client boundary.
 Entry and renderer share one WebGL2 verdict. Preflight follows first paint
 or two frames, and a twelve-second foreground startup deadline covers a stalled
 probe, import, or scene. Hiding the tab pauses startup without reporting failure.
