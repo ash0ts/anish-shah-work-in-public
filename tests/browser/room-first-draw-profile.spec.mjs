@@ -120,3 +120,61 @@ test("profile three cold Pocket Room draws", async ({ baseURL }) => {
     }
   }
 });
+
+// Measure context allocation independently of the application and the shader.
+// These treatments are diagnostic fixtures, not changes to the release audit.
+test("isolate cold context allocation and probe teardown", async ({ baseURL }) => {
+  test.setTimeout(130_000);
+  const modes = ["dom-alone", "dom-after-dispose", "dom-after-live", "dom-desynchronized", "worker-render-target"];
+  for (let sample = 1; sample <= 3; sample += 1) {
+    for (const mode of modes) {
+      const browser = await chromium.launch({
+        args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-angle=swiftshader"],
+      });
+      try {
+        const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+        await page.route("**/__fixture/room-context-profile.mjs", route => route.fulfill({
+          contentType: "text/javascript",
+          body: `
+            self.onmessage = ({ data: { canvas, options } }) => {
+              const start = performance.now();
+              const graphics = (canvas ?? new OffscreenCanvas(1, 1)).getContext("webgl2", options);
+              self.postMessage({ supported: !!graphics, ms: performance.now() - start });
+              self.profileGraphics = graphics;
+            };
+          `,
+        }));
+        await page.goto(new URL("/play?view=directory", baseURL).href, { waitUntil: "load" });
+        const observation = await page.evaluate(async treatment => {
+          const options = { alpha: false, antialias: false, depth: true, failIfMajorPerformanceCaveat: true, powerPreference: "low-power", stencil: false };
+          const canvas = document.createElement("canvas");
+          canvas.style.visibility = "hidden";
+          document.body.append(canvas);
+          let worker;
+          const startWorker = (target = null) => new Promise((resolve, reject) => {
+            worker = new Worker("/__fixture/room-context-profile.mjs", { type: "module" });
+            worker.onmessage = event => resolve(event.data);
+            worker.onerror = reject;
+            worker.postMessage({ canvas: target, options: target ? options : { ...options, alpha: true } }, target ? [target] : []);
+          });
+          let probe;
+          try {
+            if (treatment === "worker-render-target") return { target: await startWorker(canvas.transferControlToOffscreen()) };
+            if (treatment === "dom-after-dispose" || treatment === "dom-after-live") probe = await startWorker();
+            if (treatment === "dom-after-dispose") worker.terminate();
+            const start = performance.now();
+            const graphics = canvas.getContext("webgl2", { ...options, desynchronized: treatment === "dom-desynchronized" });
+            return { probe, target: { supported: !!graphics, ms: performance.now() - start } };
+          } finally {
+            worker?.terminate();
+            canvas.remove();
+          }
+        }, mode);
+        expect(observation.target.supported).toBe(true);
+        console.log("ROOM_CONTEXT_PROFILE", JSON.stringify({ sample, mode, ...observation }));
+      } finally {
+        await browser.close();
+      }
+    }
+  }
+});
