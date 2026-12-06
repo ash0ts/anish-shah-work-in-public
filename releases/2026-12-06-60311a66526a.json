@@ -1,0 +1,258 @@
+{
+  "schemaVersion": "1.6",
+  "releasedAt": "2026-12-06T00:47:26.952Z",
+  "smokeTestedAt": "2026-12-06T00:46:56.000Z",
+  "commitSha": "60311a66526a5b7adced92389efc7ba3d8632535",
+  "sourceRef": "refs/heads/main",
+  "releaseVersion": "2.6.2",
+  "contentVersion": "9fbe9f6b3c94c4a6",
+  "travelAtlasMode": "atlas-v1",
+  "copyVersion": "e27a985616450cbd",
+  "publicContentSha256": "ffdb52bb7fbaccd2ea5d644022a88ba2d3cff6b1362a57148320d2fb8a5e5b4e",
+  "deployableArtifacts": {
+    "artifactSetSha256": "d6ea1b72a635ee524b407d75851e16378cbda1ebf137d0a7aa026b0a885496bd",
+    "fileCount": 472,
+    "totalBytes": 13367854
+  },
+  "releaseBuildCheckpoint": {
+    "sha256": "2b6b0de716a114d277fe56b6c5598557814fcae26ca6571ae1198ac69434effb",
+    "artifactSetSha256": "d6ea1b72a635ee524b407d75851e16378cbda1ebf137d0a7aa026b0a885496bd",
+    "deployableManifestSha256": "e05d3b4fcd21d18cbe60674a95b3105b224aa986830a5eadb7f2b7061789f1b3"
+  },
+  "publicationCheckpoint": {
+    "status": "compatible",
+    "contentHash": "4f4e43d8594997921db238c978690543f40c6b328b008ee551db1ebc50e942e9",
+    "contentVersion": "9fbe9f6b3c94c4a6",
+    "kvPointerMatches": true
+  },
+  "simulation": {
+    "campaignVersion": "meet-me-4n1sh-v1",
+    "experienceMode": "disabled",
+    "aiMode": "authored-only",
+    "provider": "anthropic",
+    "model": "claude-sonnet-5",
+    "approvedProviders": [],
+    "approvalStateDigest": null
+  },
+  "validationEvidence": {
+    "mode": "github-actions",
+    "ownerConfirmed": false,
+    "receiptPath": null,
+    "receiptSha256": null,
+    "payloadSha256": null,
+    "completedAt": null,
+    "localResults": [],
+    "githubResults": [
+      "validate",
+      "gitleaks",
+      "codeql",
+      "browser"
+    ]
+  },
+  "releasePublication": {
+    "status": "ready",
+    "releaseSha": "60311a66526a5b7adced92389efc7ba3d8632535",
+    "releaseVersion": "2.6.2",
+    "contentVersion": "9fbe9f6b3c94c4a6",
+    "contentHash": "4f4e43d8594997921db238c978690543f40c6b328b008ee551db1ebc50e942e9",
+    "verifiedAt": "2026-12-05T20:35:45.484Z"
+  },
+  "validationRuns": [
+    {
+      "kind": "validate",
+      "name": "Validate",
+      "headSha": "60311a66526a5b7adced92389efc7ba3d8632535",
+      "conclusion": "success",
+      "url": "https://github.com/ash0ts/anish-shah-work-in-public/actions/runs/47551888891",
+      "event": "push",
+      "workflowDatabaseId": 324570961,
+      "workflowPath": ".github/workflows/ci.yml",
+      "workflowState": "active"
+    },
+    {
+      "kind": "gitleaks",
+      "name": "Gitleaks",
+      "headSha": "60311a66526a5b7adced92389efc7ba3d8632535",
+      "conclusion": "success",
+      "url": "https://github.com/ash0ts/anish-shah-work-in-public/actions/runs/47551888813",
+      "event": "push",
+      "workflowDatabaseId": 324570965,
+      "workflowPath": ".github/workflows/gitleaks.yml",
+      "workflowState": "active"
+    },
+    {
+      "kind": "codeql",
+      "name": "CodeQL",
+      "headSha": "60311a66526a5b7adced92389efc7ba3d8632535",
+      "conclusion": "success",
+      "url": "https://github.com/ash0ts/anish-shah-work-in-public/actions/runs/47551888876",
+      "event": "push",
+      "workflowDatabaseId": 324570962,
+      "workflowPath": ".github/workflows/codeql.yml",
+      "workflowState": "active"
+    },
+    {
+      "kind": "browser",
+      "name": "Browser Quality",
+      "headSha": "60311a66526a5b7adced92389efc7ba3d8632535",
+      "conclusion": "success",
+      "url": "https://github.com/ash0ts/anish-shah-work-in-public/actions/runs/47552115786",
+      "event": "workflow_dispatch",
+      "workflowDatabaseId": 325954548,
+      "workflowPath": ".github/workflows/browser-quality.yml",
+      "workflowState": "active"
+    }
+  ],
+  "worker": {
+    "name": "anish-shah-work-in-public",
+    "previousVersion": "47e8386c-a25b-4cf8-b22b-388e6f4f6118",
+    "currentVersion": "9b13806e-2d06-4478-a97f-86801e93941c",
+    "deploymentId": "a835dddf-1dbc-46de-989f-5960e805aceb",
+    "trafficPercentage": 100,
+    "travelAtlasMode": "atlas-v1"
+  },
+  "nonVersionedTriggers": {
+    "schemaVersion": "1.0",
+    "appliedAt": "2026-12-05T20:33:18.129Z",
+    "commitSha": "60311a66526a5b7adced92389efc7ba3d8632535",
+    "preparedWorkerConfigSha256": "e9dc087b1a8d47e3738c5a5e4e9b45d63af6c620982ca7eab6119c5cc6d0526a",
+    "appliedBy": "wrangler_triggers_deploy",
+    "settings": {
+      "workerName": "anish-shah-work-in-public",
+      "canonicalOrigin": "https://anish-shah-is.online",
+      "routes": [
+        {
+          "pattern": "anish-shah-is.online",
+          "customDomain": true
+        }
+      ],
+      "workersDev": false,
+      "previewUrls": false,
+      "crons": [
+        "17 * * * *"
+      ]
+    }
+  },
+  "domainCutover": {
+    "canonicalOrigin": "https://anish-shah-is.online",
+    "wwwRedirect": "permanent_path_query_preserving",
+    "workersDev": "disabled",
+    "previewUrls": "disabled",
+    "requestIdHeader": "x-request-id",
+    "accessDestinations": [
+      "anish-shah-is.online/studio*",
+      "anish-shah-is.online/api/studio/*"
+    ],
+    "verifiedBySmokeTests": [
+      "canonical_apex",
+      "www_redirect",
+      "workers_dev_disabled",
+      "preview_urls_disabled",
+      "request_id_header",
+      "access_destinations"
+    ]
+  },
+  "d1": {
+    "preMigrationBookmark": "0000bd9e-0000000c-00005138-c51b540b873272c3e4ffd47e2bbd3dd2",
+    "migrations": []
+  },
+  "smokeTests": [
+    {
+      "id": "public_routes",
+      "status": "pass"
+    },
+    {
+      "id": "studio_access",
+      "status": "pass"
+    },
+    {
+      "id": "non_owner_denial",
+      "status": "pass"
+    },
+    {
+      "id": "connector_galleries",
+      "status": "pass"
+    },
+    {
+      "id": "oauth_callbacks",
+      "status": "pass"
+    },
+    {
+      "id": "security_headers",
+      "status": "pass"
+    },
+    {
+      "id": "owner_health",
+      "status": "pass"
+    },
+    {
+      "id": "simulation_experience",
+      "status": "pass"
+    },
+    {
+      "id": "canonical_apex",
+      "status": "pass"
+    },
+    {
+      "id": "www_redirect",
+      "status": "pass"
+    },
+    {
+      "id": "workers_dev_disabled",
+      "status": "pass"
+    },
+    {
+      "id": "preview_urls_disabled",
+      "status": "pass"
+    },
+    {
+      "id": "request_id_header",
+      "status": "pass"
+    },
+    {
+      "id": "access_destinations",
+      "status": "pass"
+    },
+    {
+      "id": "play_watch",
+      "status": "pass"
+    },
+    {
+      "id": "play_read",
+      "status": "pass"
+    },
+    {
+      "id": "play_listen",
+      "status": "pass"
+    },
+    {
+      "id": "play_collect",
+      "status": "pass"
+    },
+    {
+      "id": "play_play",
+      "status": "pass"
+    },
+    {
+      "id": "play_move",
+      "status": "pass"
+    },
+    {
+      "id": "play_rig",
+      "status": "pass"
+    },
+    {
+      "id": "play_travel",
+      "status": "pass"
+    }
+  ],
+  "checksums": {
+    "publicContentAttestationSha256": "ad3f15f9d675356f92c76bfeb13898e2a0138386157be7dbe2d32b64fc6eb296",
+    "preparedWorkerConfigSha256": "e9dc087b1a8d47e3738c5a5e4e9b45d63af6c620982ca7eab6119c5cc6d0526a",
+    "simulationCampaignManifestSha256": "d906c6b3ea44ed67b3e563b260551799ee5084bb324917085c1170fb983add9a",
+    "deployableArtifactManifestSha256": "e05d3b4fcd21d18cbe60674a95b3105b224aa986830a5eadb7f2b7061789f1b3",
+    "releaseBuildCheckpointSha256": "2b6b0de716a114d277fe56b6c5598557814fcae26ca6571ae1198ac69434effb",
+    "releasePlanSha256": "07bc0b6946df0f372bc0d34279cd9c6bf0cd907abb2bfbba7920b6c6e6a42d16",
+    "triggerDeploymentReceiptSha256": "1435cd3498fc5aea3c016d368fc10767958339925263e79d4a442214326c88c3"
+  }
+}
