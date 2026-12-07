@@ -149,7 +149,7 @@
     "@vitejs/plugin-rsc": "0.5.37",
     "braces": "file:vendor/braces-bounded",
     "chrome-launcher": "1.2.1",
-    "d3-geo": "3.1.1",
+    "d3-geo": "3.1.2",
     "drizzle-kit": "0.31.10",
     "eslint": "9.39.4",
     "eslint-config-next": "16.4.5",
