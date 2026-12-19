@@ -1070,7 +1070,8 @@ test("public routes retain semantic fallbacks without JavaScript", async ({ brow
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
   }
   await page.goto("/play", { waitUntil: "load" });
-  await expect(page.locator('[data-room-overview] a[href^="/play/"]')).toHaveCount(8);
+  await expect(page.locator('[data-room-overview] a[data-room-object-link][href^="/play/"]')).toHaveCount(8);
+  await expect(page.locator('[data-room-overview] a[href="/play/projects"]:not([data-room-object-link])')).toHaveCount(1);
   await expect(page.locator('[data-play-rig-link]')).toHaveAttribute("href", "/play/rig");
   await expect(page.locator("iframe")).toHaveCount(0);
 

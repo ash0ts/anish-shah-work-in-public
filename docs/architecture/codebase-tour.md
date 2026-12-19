@@ -231,6 +231,16 @@ public gear feed exposes these references without duplicating ownership facts.
 
 ## Play as progressive enhancement
 
+The illustrated directory and the room’s Objects dialog link to `/play/projects`
+outside the eight-object list. The server renders three examples from
+`content/presentation/play-projects.v1.json` and the Play copy deck. Use the
+reviewed Cedar Trace storm summaries, Ridgeway road cells and FlowBlock
+timing results with frame sketches derived from the synthetic fixture boxes
+(`worker/tests/generate_synthetic.py`, indices 0, 37 and 74). Keep the upstream revisions and review date with the
+data. The page needs no connector, private receipt, live app or WebGL.
+Its fragment links and native controls work without JavaScript. The data file
+participates in copy versioning and public content attestation.
+
 My Room 2001 is a semantic route system first and a 3D room second. A
 dependency-free contract defines eight objects and derives their route, focus,
 mesh, and smoke-test identities. Executable imports remain literal closed maps,

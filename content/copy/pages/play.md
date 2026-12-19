@@ -12,6 +12,156 @@ My Room, 2001
 ## directory-title
 Choose an object.
 
+## projects-title
+Side projects
+
+## projects-back
+Back to My Room
+
+## projects-intro
+I build small tools to test decisions before a site visit or a shoot. Try these three with synthetic data.
+
+## projects-description
+Compare four stormwater designs, test a wildlife crossing model and revise a camera plan with three synthetic examples.
+
+## projects-cedar
+Cedar Trace
+
+## projects-road
+Ridgeway
+
+## projects-hold
+Hero hold
+
+## projects-gi
+GI Scenario Studio
+
+## projects-eco
+EcoCorridor
+
+## projects-flow
+FlowBlock
+
+## projects-cedar-intro
+Less water leaves the outlet overall with the cheapest design. But peak flow rises in two of the four storms.
+
+## projects-cedar-result
+Only ALT-207 meets all three limits in this synthetic example. All sixteen runs passed the model’s quality checks.
+
+## projects-cedar-rules
+Stay within budget, cut runoff and keep peak flow from rising in any storm.
+
+## projects-design
+Design
+
+## projects-cost
+Cost
+
+## projects-cut
+Runoff cut
+
+## projects-peak
+Worst peak change
+
+## projects-pass
+Meets all limits
+
+## projects-peaks
+Peak flow change by storm
+
+## projects-storm-1
+Balanced
+
+## projects-storm-2
+Early burst
+
+## projects-storm-3
+Long rain
+
+## projects-storm-4
+Stress test
+
+## projects-unit
+Each value shows the change from baseline in cubic feet per second. Positive values mean a higher peak.
+
+## projects-gi-source
+Inspect the storm results
+
+## projects-road-intro
+The proposed changes passed the connectivity checks in all twelve scenarios. Then I looked at modeled current in the forty-eight cells around the highway.
+
+## projects-road-result
+All four cases for the third wildlife group triggered a closer look. Electrical current models possible routes. Only fieldwork can tell us which animals cross.
+
+## projects-map-key
+Each strip shows the same area around the road. Brighter cells carry more modeled current. The numbers below each strip give the sum on a shared scale.
+
+## projects-threshold
+Field check trigger in this model
+
+## projects-scenario
+Scenario
+
+## projects-baseline
+Baseline
+
+## projects-candidate
+Candidate
+
+## projects-change
+Change
+
+## projects-case-low
+Low barrier
+
+## projects-case-mid
+Moderate barrier
+
+## projects-case-high
+High barrier
+
+## projects-case-future
+Future pressure
+
+## projects-eco-source
+Read the field check story
+
+## projects-hold-intro
+The plan called for eight seconds on a bottle. The synthetic take lasted five. Switch plans to see what the same frames tell us.
+
+## projects-hold-result
+I shortened the plan to match the take. That cleared the timing flag. It tells me nothing about whether the framing improved.
+
+## projects-hold-strip
+Three sketches from the synthetic test. The bottle shifts slightly to the right. Both plans use these same frames.
+
+## projects-hold-frame
+Frame
+
+## projects-plan
+Shot plan
+
+## projects-take
+Recorded take
+
+## projects-before
+Original
+
+## projects-after
+Revised
+
+## projects-flag
+Three seconds short
+
+## projects-clear
+Timing matches
+
+## projects-frames
+frames checked
+
+## projects-flow-source
+Inspect the replay results
+
 ## room-opening-status
 Opening the room
 

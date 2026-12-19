@@ -726,6 +726,9 @@ test.describe("Play startup and illustrated chooser", () => {
     await rigLink.focus();
     await expect(rigLink).toBeFocused();
     await page.emulateMedia({ forcedColors: "active" });
+    await expect.poll(() => page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(true);
+    // Let Chromium repaint the system palette before sampling foreground and background.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const axe = await new AxeBuilder({ page }).include("[data-room-overview]").analyze();
     expect(axe.violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)])).toEqual([]);
     expect(runtimeScripts).toEqual([]);
@@ -946,7 +949,8 @@ test.describe("My Room 2001 browser quality", () => {
     await expect(
       page.getByRole("heading", { name: "My Room, 2001" }),
     ).toBeVisible();
-    await expect(page.locator('[data-room-overview] a[href^="/play/"]')).toHaveCount(8);
+    await expect(page.locator('[data-room-overview] a[data-room-object-link][href^="/play/"]')).toHaveCount(8);
+    await expect(page.locator('[data-room-overview] a[href="/play/projects"]:not([data-room-object-link])')).toHaveCount(1);
     await expect(page.locator("canvas")).toHaveCount(0);
     expect(connectors).toEqual([]);
     expect(runtimeScripts).toEqual([]);
@@ -1762,7 +1766,8 @@ test.describe("My Room 2001 browser quality", () => {
       if (capability === "webgl2-unavailable") {
         await expect.poll(() => capabilityProbeIntercepted).toBe(true);
       }
-      await expect(page.locator('[data-room-overview] a[href^="/play/"]')).toHaveCount(8);
+      await expect(page.locator('[data-room-overview] a[data-room-object-link][href^="/play/"]')).toHaveCount(8);
+      await expect(page.locator('[data-room-overview] a[href="/play/projects"]:not([data-room-object-link])')).toHaveCount(1);
       await expect(page.getByRole("link", { name: "Open 3D room" })).toHaveCount(0);
       await expect(page.locator("canvas")).toHaveCount(0);
       expect(runtimeScripts).toEqual([]);
@@ -2162,4 +2167,40 @@ test("Pocket Room rig opens by touch and restores the Objects control on Back", 
     const returned = await expectRoomReady(page);
     await expectObjectReturn(returned, "rig");
   } finally { await context.close(); }
+});
+
+test("side projects work from both Play directories without another room object", async ({ page, browser }) => {
+  const guest = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
+  try {
+    await guest.goto("/play?view=directory");
+    await expect(guest.locator("[data-room-overview] a[data-room-object-link]")).toHaveCount(8);
+    await guest.locator('a[href="/play/projects"]').click();
+    await expect(guest.locator("main section")).toHaveCount(3);
+    await guest.locator("summary").click();
+    await expect(guest.locator("details table")).toBeVisible();
+    const frames = guest.locator("#hero-hold figure");
+    await expect(frames.locator("svg")).toHaveCount(3);
+    await expect(frames).toContainText("Frame 75");
+    const originalFrames = await frames.innerHTML();
+    await guest.locator('label[for="plan-1"]').click();
+    expect(await frames.innerHTML()).toBe(originalFrames);
+    await expect(guest.getByText("Timing matches", {exact: false})).toBeVisible();
+    expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await guest.goBack();
+    await expect(guest.locator("[data-room-overview]")).toBeVisible();
+  } finally {
+    await guest.close();
+  }
+  await page.goto("/play");
+  const room = await openRoomIfNeeded(page);
+  const panel = await openObjects(room);
+  await expect(panel.locator("[data-room-object-control]")).toHaveCount(8);
+  const link = panel.locator('a[href="/play/projects"]');
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/play\/projects$/u);
+  await expect(page.locator("main section")).toHaveCount(3);
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await page.goBack();
+  await expectPlayOverview(page);
 });

@@ -84,7 +84,31 @@
   .page, .directory { color: CanvasText; background: Canvas; }
   .posterField { display: none; }
   .directory a, .directory a:hover, .directory a:focus-visible { --room-card-surface: Canvas; color: LinkText; }
-  .entryLink, .simulationIngress a, .directory a { border-color: LinkText; }
+  .entryLink, .entryLink:hover, .entryLink:focus-visible,
+  .simulationIngress a, .simulationIngress a:hover {
+    color: LinkText;
+    background: Canvas;
+    border-color: LinkText;
+  }
+  .directory a { border-color: LinkText; }
   .directory small, .glyph, [data-room-object-link="rig"] .glyph, .cardArrow, .entryStatus { color: CanvasText; }
   .directory a:focus-visible, .entryLink:focus-visible { outline-color: Highlight; }
+}
+
+.directory .projects {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin: .75rem 1rem 0 0;
+  min-height: 44px;
+  padding: .25rem 0;
+  color: #55e4d0;
+  background: transparent;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+@media (forced-colors: active) {
+  .directory .projects { color: LinkText; background: Canvas; }
 }

@@ -3,6 +3,7 @@
 import { type MouseEvent, useEffect, useLayoutEffect, useRef } from "react";
 import { ExperienceAudioControl, useExperienceAudio } from "@/components/experience-audio/ExperienceAudioProvider";
 import { SITE_COPY } from "@/lib/copy";
+import { SideProjectsLink } from "./SideProjectsLink";
 import { RoomObjectGlyph } from "./RoomObjectGlyph";
 import { ROOM_OBJECTS } from "./room-registry";
 import { useRoomExperience } from "./RoomExperienceProvider";
@@ -100,6 +101,7 @@ export function RoomControls({ panel, onPanelChange, onTurn }: {
             </li>
           ))}
         </ol>
+        <SideProjectsLink className={styles.projects} />
         <button className={styles.directoryAction} type="button" onClick={() => { close(); room.exitRoom(); }}>
           {copy["room-use-list"]}
         </button>
