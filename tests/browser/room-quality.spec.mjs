@@ -946,7 +946,8 @@ test.describe("My Room 2001 browser quality", () => {
     await expect(
       page.getByRole("heading", { name: "My Room, 2001" }),
     ).toBeVisible();
-    await expect(page.locator('[data-room-overview] a[href^="/play/"]')).toHaveCount(8);
+    await expect(page.locator('[data-room-overview] a[data-room-object-link][href^="/play/"]')).toHaveCount(8);
+    await expect(page.locator('[data-room-overview] a[href="/play/projects"]:not([data-room-object-link])')).toHaveCount(1);
     await expect(page.locator("canvas")).toHaveCount(0);
     expect(connectors).toEqual([]);
     expect(runtimeScripts).toEqual([]);
@@ -1762,7 +1763,8 @@ test.describe("My Room 2001 browser quality", () => {
       if (capability === "webgl2-unavailable") {
         await expect.poll(() => capabilityProbeIntercepted).toBe(true);
       }
-      await expect(page.locator('[data-room-overview] a[href^="/play/"]')).toHaveCount(8);
+      await expect(page.locator('[data-room-overview] a[data-room-object-link][href^="/play/"]')).toHaveCount(8);
+      await expect(page.locator('[data-room-overview] a[href="/play/projects"]:not([data-room-object-link])')).toHaveCount(1);
       await expect(page.getByRole("link", { name: "Open 3D room" })).toHaveCount(0);
       await expect(page.locator("canvas")).toHaveCount(0);
       expect(runtimeScripts).toEqual([]);
