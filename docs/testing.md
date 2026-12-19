@@ -205,7 +205,8 @@ Validation builds once; the browser gate reuses that `dist` for:
 - reduced-motion, forced-colors, Save-Data, zoom, no-JavaScript, and static
   poster paths;
 - Axe serious/critical checks;
-- Lighthouse mobile budgets of at least 0.90 with CLS no greater than 0.1.
+- mobile Lighthouse scores of at least 90, with a performance floor of 85
+  only on `/play`, and cumulative layout shift (CLS) no greater than 0.1.
 
 For a standalone browser check without an existing build, `npm run validate:browser`
 builds first. Do not run that convenience command after `npm run validate`.
@@ -219,12 +220,23 @@ soak. A verified release coverage plan adds enabled, affected Simulation checks.
 Without a coverage plan, the gate conservatively runs all active public,
 object, Room and Travel suites. Phase durations are written to
 `.wrangler/browser-quality-timing.json` on success and failure.
-Lighthouse collects three samples per route and applies the 0.90 performance
-budget to the median-performance run; all reports are retained. This is
-benchmark sampling, not a retry that converts a functional failure into a pass.
+
+Lighthouse retains three reports per route and evaluates all budgets on the
+run with the median performance score. On the exact `/play` route, performance
+scores from 85 through 89 trigger a warning against the target of 90. Every
+selected `/play` run must also meet the following limits, even at 90 or above.
+
+- First contentful paint within 2,500 ms.
+- Largest contentful paint within 3,500 ms.
+- Total blocking time of at most 300 ms.
+
+Missing or invalid measurements fail the gate. Accessibility, best practices
+and SEO still require 90 on every route. All other routes, including Play
+subpages, keep the 90 performance minimum.
+
 Chrome uses the same explicit software-WebGL flags as the functional suite on
-macOS and Linux. Every Play sample must request the current first-party GLB;
-a static fallback is not accepted as evidence of 3D startup performance.
+macOS and Linux. Each of the three `/play` samples must successfully load the
+current first-party GLB. A static fallback cannot satisfy this check.
 Pocket entry also bounds initial draw calls and verifies that the ready room
 stops drawing until interaction. Its poster covers loading, not an invisible
 entrance animation.
