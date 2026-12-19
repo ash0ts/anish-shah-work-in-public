@@ -663,24 +663,36 @@ test("Travel trip pages expose bounded semantic page-size controls", async () =>
 
 test("rooftop examples use clean allowlisted paths outside the eight room objects", async () => {
   assert.equal(roomObjectContract("projects"), null);
-  const { projectForStudy, resolveStudy, studyHref, SIDE_PROJECTS, PROJECT_GROUPS, FREQUENCIES } = await import("../lib/play-side-projects.ts");
+  const { projectForStudy, resolveStudy, studyHref, SIDE_PROJECTS, PROJECT_GROUPS, FREQUENCIES, SKYLINE_ORDER } = await import("../lib/play-side-projects.ts");
   const { routeObject } = await import("../components/play/room-platform/room-history.ts");
   const page = await source("components/play/rooftops/RooftopStudy.tsx");
   const ids = SIDE_PROJECTS.flatMap(project => project.studies);
-  assert.deepEqual(FREQUENCIES.map(group => group.id), ["featured", "sound", "games", "fieldwork"]);
-  assert.deepEqual(FREQUENCIES.map(group => group.signs.length), [3, 3, 3, 3]);
-  assert.deepEqual(FREQUENCIES[0].signs.map(sign => sign.study), ["three-keys", "sunrise", "orbit"]);
+  assert.deepEqual(FREQUENCIES.map(group => group.id), ["featured", "sound", "games", "fieldwork", "tools"]);
+  assert.deepEqual(SKYLINE_ORDER, [
+    "three-keys", "sunrise", "orbit",
+    "drop-d", "chord-positions", "at-the-station",
+    "lantern-crew", "psp-listings", "namecode",
+    "cedar-trace", "ridgeway", "hero-hold",
+    "naviwatch", "pedal-partner", "home-pi",
+  ]);
+  assert.deepEqual(PROJECT_GROUPS.at(-1), { id: "tools", studies: ["naviwatch", "home-pi"] });
+  assert.deepEqual(PROJECT_GROUPS.find(group => group.id === "sound")?.studies,
+    ["drop-d", "chord-positions", "pedal-partner"]);
   assert.deepEqual(PROJECT_GROUPS.flatMap(group => group.studies).sort(), [...ids].sort());
-  assert.deepEqual(FREQUENCIES.flatMap(group => group.signs.map(sign => sign.study)).sort(), [...ids].sort());
+  assert.deepEqual(FREQUENCIES.flatMap(group => group.signs.map(sign => sign.study)), SKYLINE_ORDER);
+  assert.deepEqual([...SKYLINE_ORDER].sort(), [...ids].sort());
   for (const { signs } of FREQUENCIES) {
+    assert.equal(signs.length, 3);
     assert.equal(new Set(signs.map(sign => sign.object)).size, signs.length);
+    for (const sign of signs) assert.ok(roomObjectContract(sign.object), sign.study);
   }
-  assert.equal(new Set(SIDE_PROJECTS.map(project => project.id)).size, 10);
-  assert.equal(ids.length, 12);
-  assert.equal(new Set(ids).size, 12);
+  assert.equal(new Set(SIDE_PROJECTS.map(project => project.id)).size, 13);
+  assert.equal(ids.length, 15);
+  assert.equal(new Set(ids).size, 15);
   assert.deepEqual(SIDE_PROJECTS.map(({ studies }) => studies[0]), [
     "at-the-station", "chord-positions", "hero-hold", "sunrise", "drop-d",
     "psp-listings", "cedar-trace", "lantern-crew", "ridgeway", "three-keys",
+    "naviwatch", "pedal-partner", "home-pi",
   ]);
   assert.equal(projectForStudy("three-keys")?.id, "reabd");
   assert.equal(projectForStudy("namecode")?.id, "commander");
@@ -763,4 +775,25 @@ test("rooftop choices send the same values to the window grid as the local studi
       assert.equal(lights[y * 12 + x], Math.sqrt(value / max));
     });
   });
+});
+
+test("rooftop tools show speech clipping, a repeated note and missed check-ins on the window grid", async () => {
+  const { skySignal } = await import("../components/play/rooftops/sky-signal.ts");
+  const toolLights = (study, value) => {
+    const signal = skySignal(study, value);
+    assert.equal(signal.study, study);
+    assert.equal(signal.lights.length, 72);
+    assert.ok(signal.lights.every(light => [-1, 0, 1].includes(light)));
+    return signal.lights;
+  };
+  // The ready cue restores the clipped syllable. Only a fresh attack adds the fourth note.
+  const clipped = toolLights("naviwatch", "0");
+  assert.ok(clipped.includes(-1));
+  assert.deepEqual(toolLights("naviwatch", "1"), clipped.map(Math.abs));
+  const lastBeat = (_, i) => i % 12 >= 9;
+  assert.ok(toolLights("pedal-partner", "0").filter(lastBeat).every(light => light === 0));
+  assert.ok(toolLights("pedal-partner", "1").filter(lastBeat).includes(1));
+  // Three missed messages turn three of the four arrival slots into warnings.
+  assert.ok(!toolLights("home-pi", "0").includes(-1));
+  assert.equal(toolLights("home-pi", "1").filter(light => light < 0).length, 3 * 8);
 });

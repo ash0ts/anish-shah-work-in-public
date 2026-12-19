@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { SITE_COPY } from "@/lib/copy";
+import { ReabdFilms } from "./ReabdFilms";
 import { Reabd } from "./Reabd";
 import reabd from "./Reabd.module.css";
 import styles from "./Projects.module.css";
@@ -45,6 +46,9 @@ const keys = ["01-F4", "02-A4", "03-E5"].map(id => ({ id, label: id.slice(3) }))
 export function Keys() {
   return (
     <>
+      <ReabdFilms />
+      <h3>{copy["projects-reabd-cue-title"]}</h3>
+      <p className={reabd.explanation}>{copy["projects-keys-result"]}</p>
       <Reabd />
       <details className={reabd.instrument}>
         <summary>{copy["projects-reabd-keyboard"]}</summary>

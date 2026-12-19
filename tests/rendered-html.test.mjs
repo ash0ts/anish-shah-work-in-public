@@ -6,6 +6,7 @@ import path from "node:path";
 import test, { after, before } from "node:test";
 import { fileURLToPath } from "node:url";
 import { SIDE_PROJECTS, PROJECT_GROUPS, SKYLINE_ORDER } from "../lib/play-side-projects.ts";
+import { films, filmAsset } from "../components/play/rooftops/Reabd.films.ts";
 import publicBundle from "../content/public/anish-content.public.v1.json" with {
   type: "json",
 };
@@ -376,12 +377,12 @@ test("Play links to canonical standalone examples and still honors directory boo
   assert.deepEqual([...index.matchAll(/href="(\/play\/projects\/[^"]+)"/gu)].map(match => match[1]), SKYLINE_ORDER.map(id => `/play/projects/${id}`));
   assert.equal(index.match(/<small>FlowBlock<\/small>/gu)?.length, 2);
   for (const id of ["cedar-trace", "ridgeway", "hero-hold"]) assert.ok(index.includes(`id="${id}"`));
-  assert.doesNotMatch(index, /data-room-static-stage|<canvas\b|data-study=/u);
+  assert.doesNotMatch(index, /data-room-static-stage|<canvas\b|data-study=|<video\b|\.mp4/u);
   for (const entry of ["/play", "/play?view=directory"]) {
     const markup = documentMarkup(await renderHtml(entry));
     const directory = markup.match(/<nav\b[^>]*data-room-project-links[^>]*>[\s\S]*?<\/nav>/iu)?.[0] ?? "";
     assert.deepEqual([...directory.matchAll(/href="([^"]+)"/gu)].map(match => match[1]), paths);
-    assert.doesNotMatch(markup, /data-study=/u);
+    assert.doesNotMatch(markup, /data-study=|<video\b|\.mp4/u);
   }
   for (const id of SIDE_PROJECTS.flatMap(project => project.studies)) {
     const path = `/play/projects/${id}`;
@@ -394,7 +395,20 @@ test("Play links to canonical standalone examples and still honors directory boo
     assert.match(markup, /<h1\b[^>]*id="rooftop-title"/u);
     if (id === "three-keys") {
       assert.match(markup, /id="cue-notes"/);
-      assert.doesNotMatch(markup, /<(video|audio)\b/);
+      const players = markup.match(/<video\b[^>]*>/gu) ?? [];
+      assert.equal(players.length, 1);
+      assert.match(players[0], /\bcontrols\b/iu);
+      assert.match(players[0], /\bplaysinline\b/iu);
+      assert.match(players[0], /preload="none"/iu);
+      assert.doesNotMatch(players[0], /autoplay|muted|loop/iu);
+      assert.ok(players[0].includes(`src="${filmAsset(films[0], "mp4")}"`));
+      assert.ok(markup.indexOf('id="film-warning"') >= 0 && markup.indexOf('id="film-warning"') < markup.indexOf(players[0]));
+      assert.match(players[0], /aria-describedby="film-warning"/u);
+      const tracks = markup.match(/<a\b[^>]*data-film="[^"]+"[^>]*>/gu) ?? [];
+      assert.equal(tracks.length, films.length);
+      films.forEach((film, i) => assert.ok(tracks[i].includes(`href="${filmAsset(film, "mp4")}"`)));
+    } else {
+      assert.doesNotMatch(markup, /<video\b|\.mp4/u);
     }
     if (id === "psp-listings") assert.ok(markup.includes('href="https://myrient-memorial.vercel.app/"'));
     if (id === "chord-positions") assert.equal(markup.match(/<audio\b[^>]*preload="none"/g)?.length, 8);

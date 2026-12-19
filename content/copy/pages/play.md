@@ -25,10 +25,10 @@ Objects list
 Room
 
 ## projects-keys-notes
-Read six directing notes
+Watch all five films
 
 ## projects-notes-heading
-Six songs, six directions
+Five films, five directions
 
 ## projects-keys-context
 I start with the parts in a Guitar Pro score. A cue table gives me a clock for the camera, lights and instruments. Each song gets its own TouchDesigner scene.
@@ -73,7 +73,7 @@ I kept wanting to add the same card for two different reasons. My Commander deck
 I built Boxjack for party games. In Namecode I wanted to leave room for a teammate to talk you out of a guess.
 
 ## projects-keys-story
-I wanted to direct music videos with a guitar score. I made six films in TouchDesigner, each with its own way of following the music.
+I use Guitar Pro scores to direct music videos in TouchDesigner. A guitar entrance can move the camera. A drum hit can split the screen.
 
 ## projects-sunrise-story
 I wanted to see how few words it takes to draw a sunrise. In Etch, the sun, the peaks and the water are each made of their own name.
@@ -122,12 +122,6 @@ The cut moves down the street. The same buildings change color on either side of
 
 ## projects-direction-4
 I used refraction and feedback to let the violet in one frame spill into gold in the next.
-
-## projects-song-5
-Pink Pony Club
-
-## projects-direction-5
-The boulevard opens into a striped carousel.
 
 ## projects-song-6
 Red Eyes Alternative Black Dragon
@@ -289,7 +283,7 @@ Back to My Room
 All projects
 
 ## projects-description
-Direct a camera from a guitar score, play a chord up the neck or browse the PSP directory. Twelve small ways into my side projects.
+Watch a score drive a camera, practice a repeated guitar note or see what a watch misses. Fifteen interactive studies from my side projects.
 
 ## projects-intro
 Things I make after hours. Pick one up and try it.
@@ -505,7 +499,7 @@ Compare a sunrise made of words with a print that follows the contours.
 Reabd
 
 ## side-project-reabd-summary
-See how I time the camera to a musical drop in TouchDesigner.
+Watch five music videos I directed in TouchDesigner, then step through a camera cue.
 
 ## side-project-toraneko-name
 Toraneko
@@ -832,13 +826,13 @@ Instrument study · Three keys
 These silent stills use a separate projection of Reabd’s 73-key model. The geometry is CC0 1.0. Each curve shows 20 milliseconds of a sine wave at the selected pitch.
 
 ## projects-keys
-Before the drop
+Music videos from a score
 
 ## projects-keys-intro
-Switch from the lead-in to the drop. The camera gets a two-beat head start.
+Pick a film to see how the scene follows the score.
 
 ## projects-keys-result
-These are illustrations of two Red Eyes cues. I kept the crosshair fixed so you can see the change in framing.
+In Red Eyes, the camera starts moving two beats before the drop. Switch between the two illustrated frames to see how the framing changes.
 
 ## projects-keys-alt
 A single key is pressed on a piano beneath the waveform for its pitch.
@@ -1855,3 +1849,201 @@ The dotted EP-127 link is wireless control of the EP-35, not an audio cable. Its
 
 ## rig-scene-unused-control-body
 The guitar + tape bank is selected. Its OP-1 commands are unused in this Orange-only route; choose To tape to see that control path.
+
+## side-projects-tools
+Everyday tools
+
+## side-project-naviwatch-name
+NaviWatch
+
+## side-project-naviwatch-summary
+See what a watch misses if you start speaking before the mic is ready.
+
+## side-project-pedal-partner-name
+PedalPartner
+
+## side-project-pedal-partner-summary
+Hold a note or pick it again and see when the practice counter moves.
+
+## side-project-home-pi-name
+Home Pi
+
+## side-project-home-pi-summary
+Find out who can sound the alarm when a home computer goes quiet.
+
+## projects-navi
+The missing “don’t”
+
+## projects-navi-story
+I want to ask a question about a paper while I’m out running. If my watch misses the first word, “don’t run the experiment” can turn into the opposite request.
+
+## projects-navi-intro
+Try the same refusal against a simulated 340 ms delay before the watch mic starts. The tally covers eight generated voice samples.
+
+## projects-navi-result
+Waiting for the cue preserved the refusal in all eight samples. Starting a job still takes a button press.
+
+## projects-navi-note
+From wrist to phone
+
+## projects-navi-detail
+NaviWatch keeps the question and the next decision on the watch. I can open the longer report on my phone when I stop.
+
+## projects-navi-reason
+The simulator let me isolate a timing problem before blaming speech recognition. I moved the cue to the moment recording was ready.
+
+## projects-navi-guide
+Watch the captioned simulator demo
+
+## projects-pedal
+One note, two plucks
+
+## projects-pedal-story
+When I practice a riff, I want to keep both hands on the guitar. My practice pedal has to tell a ringing note from a new one before it counts the next beat.
+
+## projects-pedal-intro
+The last two notes in this practice phrase are both B. Try letting the first one ring.
+
+## projects-pedal-result
+The counter listens for a fresh attack. This example simulates the input and uses no microphone.
+
+## projects-pedal-note
+Counting a repeated note
+
+## projects-pedal-detail
+A pitch detector can report B dozens of times while a string vibrates. I count the start of each note so one long B can’t finish the bar.
+
+## projects-pedal-reason
+I use this phrase to check the prototype in a simulator. The physical pedal and a live guitar still need a separate test.
+
+## projects-pedal-companion
+Try Refinger 6
+
+## projects-pi
+Who checks on the Pi?
+
+## projects-pi-story
+My home computer can tell me when something breaks. If it loses power, it can’t warn me. I gave a second machine the job of noticing the silence.
+
+## projects-pi-intro
+It’s 08:16. In this fictional household, a Pi checks in every five minutes. Compare a normal morning with three missed messages.
+
+## projects-pi-result
+The receiver knows when the last message arrived. It can’t tell whether the Pi, the network or the power failed.
+
+## projects-pi-note
+A useful alert has a limit
+
+## projects-pi-detail
+The receiver waits 15 minutes before raising an alert. A late message can still arrive without waking anyone up.
+
+## projects-pi-reason
+The household guide pairs each signal with a check someone can do in person. This example uses invented times and never contacts a home device.
+
+## projects-pi-guide
+Open the illustrated Home Pi guide
+
+## projects-reabd-warning
+These films contain flashing imagery and sound. Playback starts when you press play.
+
+## projects-reabd-artist-1
+BLU-SWING
+
+## projects-reabd-artist-2
+Asunojokei
+
+## projects-reabd-artist-3
+chouchou merged syrups.
+
+## projects-reabd-artist-4
+chouchou merged syrups.
+
+## projects-reabd-artist-6
+kudaranai1nichi
+
+## projects-reabd-credit
+Visuals by Anish Shah
+
+## projects-reabd-cue-title
+Before the drop
+
+## projects-reabd-handoff
+Open the screening room
+
+## projects-reabd-tracklist
+Choose a film
+
+## projects-reabd-direct
+Open the video file
+
+## projects-navi-speech
+When to speak
+
+## projects-navi-now
+At button press
+
+## projects-navi-cue
+After the cue
+
+## projects-navi-delay
+340 ms mic delay
+
+## projects-navi-retained
+Kept “don’t”
+
+## projects-navi-clipped
+“the experiment. Just show the report.”
+
+## projects-navi-complete
+“Don’t run the experiment, just show the report.”
+
+## projects-pedal-phrase
+Last note of the phrase
+
+## projects-pedal-hold
+Let B ring
+
+## projects-pedal-pluck
+Pluck B again
+
+## projects-pedal-sustain
+The third pluck is still ringing.
+
+## projects-pedal-attack
+A fresh pluck completes the phrase.
+
+## projects-pi-inbox
+Check-ins from the Pi
+
+## projects-pi-arrive
+On time
+
+## projects-pi-missed
+Three missed
+
+## projects-pi-receiver
+Outside receiver
+
+## projects-pi-okay
+Last check-in at 08:15. No alert.
+
+## projects-pi-alert
+Last check-in at 08:00. Alert after 15 minutes.
+
+## projects-refinger-heading
+Refinger 6
+
+## projects-refinger-explanation
+I use Refinger to arrange piano parts for guitar. Here’s A major in two places on the neck. All five pitches stay the same.
+
+## projects-refinger-position
+Choose a fingering
+
+## projects-refinger-open
+Open position
+
+## projects-refinger-fifth
+Fifth position
+
+## projects-refinger-tab
+Frets from low E to high E

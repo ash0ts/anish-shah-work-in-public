@@ -1,3 +1,4 @@
+.explanation { margin-block: .75rem 1.25rem; text-wrap: pretty; }
 .desk {
   container-type: inline-size;
   display: grid;

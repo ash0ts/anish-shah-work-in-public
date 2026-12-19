@@ -129,7 +129,12 @@ async function exercisePortfolioLookup(worker) {
     assert.equal(result.items[0].path, "/play/projects/" + primary);
   }
   assert.equal((await lookup({ kind: "work", id: "group:standalone:wk-fp-0099" })).items[0].title, "Toraneko guitar tabs");
-  assert.deepEqual(await lookup({ kind: "play", topic: "Reabd" }), empty);
+  for (const [id, topic] of [
+    ["reabd", "Reabd"], ["naviwatch", "NaviWatch"], ["pedal-partner", "PedalPartner"], ["home-pi", "Home Pi"],
+  ]) {
+    assert.deepEqual(await lookup({ kind: "play", id: "play:" + id }), empty);
+    assert.deepEqual(await lookup({ kind: "play", topic }), empty);
+  }
   assert.deepEqual(await lookup({ kind: "play", id: "play:orbit" }), empty);
   assert.deepEqual(await lookup({ kind: "play", id: "play:namecode" }), empty);
   assert.deepEqual(await lookup({ kind: "play", id: "play:spotify" }), empty);

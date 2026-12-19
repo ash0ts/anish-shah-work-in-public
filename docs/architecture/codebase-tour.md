@@ -261,14 +261,18 @@ flowchart TD
 The eight objects are Watch, Read, Listen, Collect, Play, Move, Travel, and Rig.
 
 The three rooftop positions sit outside the eight object routes.
-`lib/play-side-projects.ts` maps twelve studies to five directory groups and
-four sets of three lights. `lib/play-project-copy.ts`
+`lib/play-side-projects.ts` maps 13 projects to 15 studies, six directory
+groups and five sets of three lights. `lib/play-project-copy.ts`
 reads the Play deck. `RoomProjects.tsx` handles selection and focus.
 `components/play/rooftops` renders one example in the room, at
 `/play/projects/<study>`, or through an existing directory bookmark.
 `/play/projects` follows tower order. The static directory keeps its subject groups.
-The agent reader exposes only separately approved primary examples.
+The [agent reader](portfolio-context.md) exposes nine approved primary studies.
 The lazy `sky-signal.ts` maps choices to the room’s window lights.
+In `components/play/rooftops`, `PracticeTools.tsx` renders the NaviWatch,
+PedalPartner and Home Pi comparisons. Refinger 6 appears only on the standalone
+PedalPartner page. Reabd’s screening room shares one native player across five
+films and preserves direct file links without JavaScript.
 Only the standalone PSP page imports the full archive through
 `lib/server/play-archive.ts`. Room entry never fetches project media or calls
 a project service. See [My Room, 2001](my-room-2001.md) for sample provenance.

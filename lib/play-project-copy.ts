@@ -5,6 +5,9 @@ const copy = SITE_COPY.play;
 // Shared by the server index, room labels and bounded public search. Never
 // import the interactive controls or the full archive to look up a title.
 const labels = {
+  naviwatch: ["navi", copy["side-project-naviwatch-name"]],
+  "pedal-partner": ["pedal", copy["side-project-pedal-partner-name"]],
+  "home-pi": ["pi", copy["side-project-home-pi-name"]],
   "at-the-station": ["station", copy["projects-station-tools"]],
   "chord-positions": ["chords", copy["side-project-tab-to-pitch-name"]],
   "drop-d": ["listening", copy["projects-toraneko"]],
