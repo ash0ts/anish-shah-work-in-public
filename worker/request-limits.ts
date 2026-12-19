@@ -14,6 +14,7 @@ const TRAVEL_UPLOAD_TYPES = new Set([
 export async function boundedApiWrite(
   request: Request,
   pathname: string,
+  jsonLimit = WRITE_BODY_LIMIT_BYTES,
 ): Promise<Request | Response> {
   if (
     !["POST", "PUT", "PATCH", "DELETE"].includes(request.method) ||
@@ -52,7 +53,7 @@ export async function boundedApiWrite(
   const maxBytes =
     pathname === "/api/play-promotion/import"
       ? PROMOTION_BODY_LIMIT_BYTES
-      : WRITE_BODY_LIMIT_BYTES;
+      : Math.min(WRITE_BODY_LIMIT_BYTES, jsonLimit);
   const declaredLength = request.headers.get("content-length");
   if (
     declaredLength !== null &&

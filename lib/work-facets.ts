@@ -197,15 +197,17 @@ function contributionForRecord(
   return "speaker-presenter";
 }
 
+export function workThemesForTopics(topics: readonly string[]): ThemeFacetId[] {
+  return uniqueDefined(topics.map((topic) => themeByCanonicalTopic[topic]));
+}
+
 export function workFacetsForRecord(
   record: WorkArchiveRecord,
 ): WorkFacets {
   const organizationNames = record.organizationNames.join(" ");
 
   return {
-    theme: uniqueDefined(
-      record.topics.map((topic) => themeByCanonicalTopic[topic]),
-    ),
+    theme: workThemesForTopics(record.topics),
     media: uniqueDefined(
       record.formats.map((format) => mediaByCanonicalFormat[format]),
     ),

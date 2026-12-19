@@ -10,6 +10,8 @@ export const AUTHORITY_MAP_DOCUMENTS = Object.freeze([
   "docs/architecture/codebase-tour.md",
   "docs/architecture/content-and-state.md",
   "docs/architecture/my-room-2001.md",
+  "docs/architecture/portfolio-context.md",
+  "docs/architecture/agent-consumers.md",
   "docs/architecture/meet-me-simulation.md",
   "docs/travel-atlas.md",
   "docs/testing.md",

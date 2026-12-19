@@ -16,6 +16,7 @@ const {
   throttleOAuthCallback,
   throttleOwnerWrite,
   throttleFilteredWork,
+  throttleWorkRead,
 } = await tsImport("../worker/rate-limiting.ts", import.meta.url);
 const { publicRequestPolicyResponse } = await tsImport("../worker/public-request-policy.ts", import.meta.url);
 const { canonicalSecurityPathname } = await tsImport(
@@ -57,6 +58,32 @@ test("Work bounds reject malformed pagination and oversized queries without chan
   for (const query of ["bucket=talks-programs&page=2", "view=map&practice=teaching", "organization=org%3Aexample&year=2021", "_rsc=example"]) {
     assert.equal(publicRequestPolicyResponse(new Request(`https://portfolio.example/work?${query}`), "/work"), null);
   }
+});
+
+test("public portfolio reads keep separate throttling, body limits and Studio protection", async () => {
+  const { boundedApiWrite } = await tsImport("../worker/request-limits.ts", import.meta.url);
+  const path = "/api/portfolio/context/v1";
+  const studio = "/api/studio/records";
+  assert.equal(isProtectedOwnerPath(path), false);
+  assert.equal(isProtectedOwnerPath(studio), true);
+  const keys = [];
+  const env = { RATE_LIMIT_SALT: "s".repeat(40), WORK_RATE_LIMITER: {
+    limit: async ({ key }) => { keys.push(key); return { success: true }; },
+  } };
+  const request = (route, body) => new Request("https://portfolio.example" + route, {
+    method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.4" }, body,
+  });
+  for (const topic of ["Orbit", "Etch"]) {
+    const input = request(path, JSON.stringify({ kind: "play", topic }));
+    assert.equal(await throttleWorkRead(env, input, false, "portfolio-context"), null);
+    assert.equal(input.bodyUsed, false);
+  }
+  await throttleWorkRead(env, request("/work", "{}"), false, "filtered-work");
+  assert.equal(keys[0], keys[1]);
+  assert.notEqual(keys[1], keys[2]);
+  assert.equal((await boundedApiWrite(request(path, "x".repeat(513)), path, 512)).status, 413);
+  assert.ok(await boundedApiWrite(request(studio, "x".repeat(513)), studio) instanceof Request);
+  assert.equal((await boundedApiWrite(request(studio, "x".repeat(16385)), studio, 65536)).status, 413);
 });
 
 test("filtered Work throttling uses one salted client key across different queries", async () => {
