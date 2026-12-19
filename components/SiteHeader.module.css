@@ -237,7 +237,15 @@
   white-space: nowrap;
 }
 .navigation .cardLink::after { display: none; }
-.navigation .cardLink svg { flex: none; }
+.navigation .cardLink::before {
+  content: "";
+  flex: none;
+  width: 19px;
+  height: 19px;
+  background: currentColor;
+  mask: url("/assets/card/icon.svg") center / contain no-repeat;
+  forced-color-adjust: none;
+}
 .navigation .cardLink:hover,
 .navigation[data-enhanced] .cardLink[aria-current],
 .navigation .cardLink[aria-current] {

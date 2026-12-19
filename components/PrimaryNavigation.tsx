@@ -223,10 +223,6 @@ export function PrimaryNavigation({
         <Link className={styles.cardLink} href="/card" prefetch={false}
           aria-current={pathname === "/card" ? "page" : undefined}
           aria-label={cardLabel} title={cardLabel}>
-          <svg viewBox="0 0 20 20" aria-hidden="true" width="19" height="19" fill="currentColor">
-            <path fillRule="evenodd" d="M1 1h8v8H1zM3 3v4h4V3zm8-2h8v8h-8zm2 2v4h4V3zM1 11h8v8H1zm2 2v4h4v-4z" />
-            <path d="M4 4h2v2H4zm10 0h2v2h-2zM4 14h2v2H4zm7-3h3v3h-3zm5 0h3v2h-3zm-2 3h2v2h-2zm-3 2h2v3h-2zm5 0h3v3h-3z" />
-          </svg>
           <span>{cardLabel}</span>
         </Link>
       </span>
