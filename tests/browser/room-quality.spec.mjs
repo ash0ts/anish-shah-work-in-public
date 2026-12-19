@@ -726,6 +726,9 @@ test.describe("Play startup and illustrated chooser", () => {
     await rigLink.focus();
     await expect(rigLink).toBeFocused();
     await page.emulateMedia({ forcedColors: "active" });
+    await expect.poll(() => page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(true);
+    // Let Chromium repaint the system palette before sampling foreground and background.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const axe = await new AxeBuilder({ page }).include("[data-room-overview]").analyze();
     expect(axe.violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)])).toEqual([]);
     expect(runtimeScripts).toEqual([]);
