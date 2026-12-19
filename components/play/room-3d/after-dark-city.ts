@@ -1,8 +1,9 @@
+import { linkPocketRoomPrograms } from "./room-program-handoff.ts";
 import { paintSecondMarquee } from "./second-marquees.ts";
 import { CITY_PITCH, rooftopLayout } from "./rooftop-layout.ts";
 import {
-  BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Matrix3, Mesh,
-  MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, WebGLRenderTarget,
+  BufferAttribute, BufferGeometry, Color, DoubleSide, Matrix3, Mesh,
+  MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, Texture, WebGLRenderTarget,
   type WebGLRenderer,
 } from "three";
 
@@ -18,7 +19,7 @@ function seededRandom(seed: number) {
 }
 
 /** The room's two picture tubes use crops of the same artwork, without type. */
-export function marquee(index: number, title = "", artwork?: string): CanvasTexture {
+export function paintMarquee(texture: Texture, index: number, title = "", artwork?: string) {
   const canvas = document.createElement("canvas");
   const width = canvas.width = 840, height = canvas.height = 420;
   // The finished bitmap is read back into a WebGL texture. Keep these
@@ -169,10 +170,14 @@ export function marquee(index: number, title = "", artwork?: string): CanvasText
       rect(random() > .5 ? "#09052a1f" : "#fff9cf1a", x, y, 2, 3);
     }
   }
-  const texture = new CanvasTexture(canvas);
+  texture.image = canvas;
+  texture.needsUpdate = true;
   texture.anisotropy = 4;
   return texture;
 }
+
+type RooftopSigns = readonly { id: string; key: string; name: string; light: string }[];
+export type SkylineStartup = { current: Generator<void, void> | null };
 
 /**
  * Model the rooftops once per framing change. Fog and lights sample a single
@@ -180,8 +185,31 @@ export function marquee(index: number, title = "", artwork?: string): CanvasText
  * The caller owns the returned target.
  */
 export function rooftopCity(renderer: WebGLRenderer, mobile: boolean, px: number, py: number,
-  signs: readonly { id: string; key: string; name: string; light: string }[]) {
+  signs: RooftopSigns, startup?: SkylineStartup) {
   const layout = rooftopLayout(mobile, px, py);
+  const target = new WebGLRenderTarget(
+    Math.max(1, Math.min(2360, Math.round(px * 2))),
+    Math.max(1, Math.min(2048, Math.round(py * 2))),
+    { depthBuffer: false },
+  );
+  const windows: Matrix3[] = [];
+  const bake = bakeCity(renderer, mobile, layout, signs, windows, target, !!startup);
+  // Pocket renders the poster until this is complete. A retune needs the
+  // outgoing and incoming textures together, so finish that bake immediately.
+  if (startup) startup.current = bake;
+  else {
+    try {
+      bake.next();
+    } catch (error) {
+      target.dispose();
+      throw error;
+    }
+  }
+  return { ...layout, windows, target };
+}
+
+function* bakeCity(renderer: WebGLRenderer, mobile: boolean, layout: ReturnType<typeof rooftopLayout>,
+  signs: RooftopSigns, windows: Matrix3[], target: WebGLRenderTarget, staged: boolean) {
   const { W, H, points } = layout;
   const random = seededRandom(76);
   const between = (a: number, b: number) => a + random() * (b - a);
@@ -212,13 +240,44 @@ export function rooftopCity(renderer: WebGLRenderer, mobile: boolean, px: number
     ];
   }
 
-  const windows: Matrix3[] = [];
-  const positions: number[] = [], colors: number[] = [], indices: number[] = [];
+  // Write directly into the GPU attribute format. Reserve a typical skyline
+  // up front, then grow for unusually tall or wide views without clipping.
+  const initialQuads = mobile ? 40_960 : 57_344;
+  let positions = new Float32Array(initialQuads * 12);
+  let colors = new Float32Array(initialQuads * 12);
+  let indices = new Uint32Array(initialQuads * 6);
+  let components = 0, indexCount = 0;
+  function vertex(point: Triple, color: Triple) {
+    positions[components] = point[0];
+    colors[components++] = color[0];
+    positions[components] = point[1];
+    colors[components++] = color[1];
+    positions[components] = point[2];
+    colors[components++] = color[2];
+  }
   function quad(a: Triple, b: Triple, c: Triple, d: Triple, top: Triple, bottom = top) {
-    const start = positions.length / 3;
-    positions.push(...a, ...b, ...c, ...d);
-    colors.push(...top, ...top, ...bottom, ...bottom);
-    indices.push(start, start + 1, start + 2, start, start + 2, start + 3);
+    if (indexCount === indices.length) {
+      const nextPositions = new Float32Array(positions.length * 2);
+      const nextColors = new Float32Array(colors.length * 2);
+      const nextIndices = new Uint32Array(indices.length * 2);
+      nextPositions.set(positions);
+      nextColors.set(colors);
+      nextIndices.set(indices);
+      positions = nextPositions;
+      colors = nextColors;
+      indices = nextIndices;
+    }
+    const start = components / 3;
+    vertex(a, top);
+    vertex(b, top);
+    vertex(c, bottom);
+    vertex(d, bottom);
+    indices[indexCount++] = start;
+    indices[indexCount++] = start + 1;
+    indices[indexCount++] = start + 2;
+    indices[indexCount++] = start;
+    indices[indexCount++] = start + 2;
+    indices[indexCount++] = start + 3;
   }
 
   // Each roof starts at its painted screen position. Raise structures from
@@ -348,6 +407,7 @@ export function rooftopCity(renderer: WebGLRenderer, mobile: boolean, px: number
   const farStep = mobile ? 82 : 54;
   const farRows = Math.max(5, Math.ceil((H * .36 - 80) / farStep) + 1);
   for (let row = 0; row < farRows; row++) {
+    if (staged && row % 2 === 1) yield;
     for (let x = -20; x < W + 65;) {
       const tier = Math.min(row, 4);
       const w = between(19, 44) + tier * 9, l = w * between(.52, 1);
@@ -372,6 +432,7 @@ export function rooftopCity(renderer: WebGLRenderer, mobile: boolean, px: number
   crown.block(0, 0, 152, 2, 2, 3, 0xffffd0, 0xff806b);
 
   for (let row = 0; row < 5; row++) {
+    if (staged && row % 2 === 0) yield;
     for (let x = -20; x < W + 60;) {
       const w = between(52, 100) + row * 9, l = between(39, 82);
       const y = between(0, 101) + H * (.36 + row * .155);
@@ -390,18 +451,10 @@ export function rooftopCity(renderer: WebGLRenderer, mobile: boolean, px: number
   east.tower(100, 70, 330, 1);
   east.tank(10, 0, 1, 18);
 
-  const pass = new WebGLRenderTarget(
-    Math.max(1, Math.min(2360, Math.round(px * 2))),
-    Math.max(1, Math.min(2048, Math.round(py * 2))),
-    { samples: 2, resolveDepthBuffer: false },
-  );
-  const target = new WebGLRenderTarget(pass.width, pass.height, { depthBuffer: false });
-  const previous = renderer.getRenderTarget();
-  const face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
-  const clear = renderer.getClearColor(new Color()), alpha = renderer.getClearAlpha();
   try {
     // The signs have their own transparent geometry, bolted to the actual rooftops.
-    points.forEach(([x, y, w], index) => {
+    for (const [index, [x, y, w]] of points.entries()) {
+      if (staged) yield;
       const angle = [.16, .22, -.24][index], h = w / 2;
       const b = origin(x, y + (h / 2 + 16) * cos, 570 + index * 215, angle, .04);
       // Always build the three facades and their window matrices. Empty
@@ -411,7 +464,7 @@ export function rooftopCity(renderer: WebGLRenderer, mobile: boolean, px: number
       if (!project) {
         b.tank(-25, -4, 2, 24);
         b.antenna(42, -14, 4, 70, true);
-        return;
+        continue;
       }
       const { key: id, name } = project;
       const plate = ["quizumi", "tab-to-pitch", "flowblock"].indexOf(id);
@@ -422,38 +475,48 @@ export function rooftopCity(renderer: WebGLRenderer, mobile: boolean, px: number
       for (const y of [22, h + 12]) b.block(0, 0, y, w * .97, 3, 3);
       if (id !== "tab-to-pitch") b.block(0, 0, 16, w + 5, 5, h + 5, 0x6f5c73, 0x342d47, 0x1f1937);
       const sign = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({
-        map: marquee(plate, name, plate < 0 ? id : undefined), transparent: true, alphaTest: .012, side: DoubleSide,
+        map: paintMarquee(new Texture(), plate, name, plate < 0 ? id : undefined), transparent: true, alphaTest: .012, side: DoubleSide,
       }));
       sign.rotation.y = -angle;
       sign.position.set(...b.point(0, 3.3, 18 + h / 2));
       town.add(sign);
       b.block(0, 0, h + 18, 2, 1, 9);
       b.cylinder(0, 0, h + 27, 2.8, 4, 2.3, 0xe76143, 0xffd195);
-    });
+    }
 
     const geometry = new BufferGeometry();
-    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
-    geometry.setIndex(indices);
+    geometry.setAttribute("position", new BufferAttribute(positions.subarray(0, components), 3));
+    geometry.setAttribute("color", new BufferAttribute(colors.subarray(0, components), 3));
+    geometry.setIndex(new BufferAttribute(indices.subarray(0, indexCount), 1));
     town.add(new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true, side: DoubleSide })));
 
-    renderer.setRenderTarget(pass);
-    renderer.setClearColor(0, 0);
-    renderer.clear();
-    renderer.render(town, camera);
-    // Keep just the resolved color texture while the room is open. The
-    // multisampled color and depth attachments are only needed for this pass.
-    renderer.setRenderTarget(null);
-    renderer.initRenderTarget(target);
-    renderer.copyTextureToTexture(pass.texture, target.texture);
-    return { ...layout, windows, target };
-  } catch (error) {
-    target.dispose();
-    throw error;
+    if (staged) {
+      yield;
+      const ready = linkPocketRoomPrograms(renderer, town, camera);
+      do { yield; } while (!ready());
+    }
+
+    // Do not suspend with any renderer state borrowed from the live room.
+    const pass = new WebGLRenderTarget(target.width, target.height, { samples: 2, resolveDepthBuffer: false });
+    const previous = renderer.getRenderTarget();
+    const face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
+    const clear = renderer.getClearColor(new Color()), alpha = renderer.getClearAlpha();
+    try {
+      renderer.setRenderTarget(pass);
+      renderer.setClearColor(0, 0);
+      renderer.clear();
+      renderer.render(town, camera);
+      // Keep just the resolved color texture while the room is open. The
+      // multisampled color and depth attachments are only needed for this pass.
+      renderer.setRenderTarget(null);
+      renderer.initRenderTarget(target);
+      renderer.copyTextureToTexture(pass.texture, target.texture);
+    } finally {
+      renderer.setRenderTarget(previous, face, mip);
+      renderer.setClearColor(clear, alpha);
+      pass.dispose();
+    }
   } finally {
-    renderer.setRenderTarget(previous, face, mip);
-    renderer.setClearColor(clear, alpha);
-    pass.dispose();
     for (const mesh of town.children) {
       if (!(mesh instanceof Mesh) || !(mesh.material instanceof MeshBasicMaterial)) continue;
       mesh.geometry.dispose();

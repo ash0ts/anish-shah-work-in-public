@@ -6,17 +6,18 @@ import {
 } from "three";
 import { frequencies } from "../room-platform/SideProjects";
 import { useAfterDark } from "./AfterDarkContext";
-import { rooftopCity } from "./after-dark-city";
+import { rooftopCity, type SkylineStartup } from "./after-dark-city";
 import { fragmentShader, vertexShader } from "./after-dark-mist";
 import { ROOM_CAMERA_FRAMING, ROOM_FISHEYE_LENS, type RoomViewProjection } from "./room-camera-framing";
 
 
 function noiseTexture() {
   let seed = 238;
-  const pixels = Uint8Array.from({ length: 256 * 256 }, () => {
+  const pixels = new Uint8Array(256 * 256);
+  for (let i = 0; i < pixels.length; i++) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed >>> 24;
-  });
+    pixels[i] = seed >>> 24;
+  }
   const noise = new DataTexture(pixels, 256, 256, RedFormat);
   noise.wrapS = noise.wrapT = RepeatWrapping;
   noise.magFilter = noise.minFilter = LinearFilter;
@@ -26,7 +27,7 @@ function noiseTexture() {
 
 // Reuse one view-aligned backdrop across the perspective scene and all cube
 // faces. The camera and the pointer still belong to the original room.
-export function AfterDarkSky({ projection }: { projection: RoomViewProjection }) {
+export function AfterDarkSky({ projection, startup }: { projection: RoomViewProjection; startup?: SkylineStartup }) {
   const { gl, size: { width, height }, invalidate } = useThree();
   const { hand, levels, target, frequency, cue, visited, tuned, mastHovered } = useAfterDark();
   // During a retune only, the expanding wave separates the two city passes.
@@ -47,7 +48,7 @@ export function AfterDarkSky({ projection }: { projection: RoomViewProjection })
     if (!material || width <= 0 || height <= 0) return;
     const { signs } = frequencies[frequency];
     const { W, H, points, mast, windows, target: skyline } = rooftopCity(gl, width / height < 1.12,
-      width, height, signs);
+      width, height, signs, current.current ? undefined : startup);
     outgoing.current?.dispose();
     const old = current.current;
     outgoing.current = old && old.frequency !== frequency ? old.texture : null;
@@ -80,8 +81,15 @@ export function AfterDarkSky({ projection }: { projection: RoomViewProjection })
     material.uniformsNeedUpdate = true;
     invalidate();
     if (!outgoing.current) tuned();
-    return () => { noise.dispose(); pattern.dispose(); };
-  }, [gl, width, height, projection, frequency, invalidate, tuned]);
+    return () => {
+      if (startup?.current) {
+        startup.current.return();
+        startup.current = null;
+      }
+      noise.dispose();
+      pattern.dispose();
+    };
+  }, [gl, width, height, projection, frequency, invalidate, tuned, startup]);
 
   useLayoutEffect(() => {
     const u = shader.current?.uniforms;

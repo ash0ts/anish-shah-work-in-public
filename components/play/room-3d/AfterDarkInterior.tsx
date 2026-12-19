@@ -1,9 +1,9 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { AdditiveBlending, CanvasTexture, SRGBColorSpace, Vector3, type Mesh } from "three";
+import { AdditiveBlending, CanvasTexture, SRGBColorSpace, Texture, Vector3, type Mesh } from "three";
 import { FREQUENCIES } from "@/lib/play-side-projects";
 import { useAfterDark } from "./AfterDarkContext";
-import { marquee } from "./after-dark-city";
+import { paintMarquee } from "./after-dark-city";
 import { interiorGeometry } from "./after-dark-interior-geometry";
 
 function masonry() {
@@ -114,8 +114,8 @@ const localSpill = /* glsl */ `
 function prepareInterior() {
   const geometry = interiorGeometry();
   const wall = masonry();
-  const train = marquee(0);
-  const cameraMark = marquee(2);
+  const train = new Texture();
+  const cameraMark = new Texture();
   train.colorSpace = cameraMark.colorSpace = SRGBColorSpace;
   return {
     ...geometry, wall, train, cameraMark,
@@ -142,6 +142,10 @@ export function AfterDarkInterior() {
   const tubes = useRef<Mesh>(null);
   const spill = useRef<Mesh>(null);
   useFrame(() => {
+    // Both tubes are dark on entry. Paint one panel per startup frame
+    // before the first gesture, outside the scene's React commit.
+    if (!interior.train.image) paintMarquee(interior.train, 0);
+    else if (!interior.cameraMark.image) paintMarquee(interior.cameraMark, 2);
     mountedLevels.set(levels[tv] ?? 0, levels[rig] ?? 0, Math.max(levels[camera] ?? 0, levels[orbit] ?? 0));
     const screensOn = mountedLevels.x > .005 || mountedLevels.z > .005;
     if (tubes.current) tubes.current.visible = screensOn;
