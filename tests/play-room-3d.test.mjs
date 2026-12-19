@@ -6,7 +6,7 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { gzipSync } from "node:zlib";
 import { stripTypeScriptTypes } from "node:module";
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Ray, Scene, SphereGeometry, Vector3 } from "three";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Ray, Scene, SphereGeometry, Texture, Vector3 } from "three";
 import { linkPocketRoomPrograms } from "../components/play/room-3d/room-program-handoff.ts";
 
 import {
@@ -240,19 +240,21 @@ test("a failed graphics worker does not poison the cache for later attempts", as
   assert.equal(workers, 2);
 });
 
-test("Pocket prelinks shared visible materials and runs normal first-use checks one program at a time", () => {
+test("Pocket uploads the visible atlas once before checking each linked program on its own frame", () => {
   const scene = new Scene();
   const camera = new PerspectiveCamera();
-  const atlas = new MeshBasicMaterial();
+  const texture = new Texture();
+  const atlas = new MeshBasicMaterial({ map: texture });
   const rig = new MeshBasicMaterial({ vertexColors: true });
   const geometry = new BoxGeometry();
   const invisible = new Group();
   invisible.visible = false;
-  invisible.add(new Mesh(geometry, new MeshBasicMaterial()));
+  invisible.add(new Mesh(geometry, new MeshBasicMaterial({ map: new Texture() })));
   scene.add(new Mesh(geometry, atlas), new Mesh(geometry, atlas), new Mesh(geometry, rig), invisible);
   const setup = (parallel) => {
     let finished = false;
     const reflected = [];
+    const uploads = [];
     const programs = [0, 1].map(index => ({
       program: {},
       getUniforms() { reflected.push(index); },
@@ -277,8 +279,13 @@ test("Pocket prelinks shared visible materials and runs normal first-use checks 
         assert.equal(target, scene);
       },
       getContext: () => context,
+      initTexture(map) { uploads.push(map); },
       info: { programs },
     }, scene, camera);
+    assert.deepEqual(uploads, []);
+    assert.equal(linked(), false);
+    assert.deepEqual(uploads, [texture]);
+    assert.deepEqual(reflected, []);
     return { linked, reflected, finish: () => { finished = true; } };
   };
   const parallel = setup(true);

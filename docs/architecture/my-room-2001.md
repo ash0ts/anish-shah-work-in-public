@@ -106,10 +106,12 @@ after at most twelve seconds of handoff time. Older browsers retain the
 DOM-canvas probe. Motion/data-saving/viewport exclusions are checked first, and
 late results cannot override a newer capability decision.
 
-Pocket links the atlas and rig shaders before its first full draw. With parallel
-shader compilation it checks completion without blocking, then lets Three
-reflect one program per demand frame, including the ordinary link diagnostics.
-The poster remains in place until completed scene draws, not merely linked programs.
+Pocket starts linking the atlas and rig shaders before its first full draw.
+It uploads the shared texture once on a separate demand frame so the first
+scene draw doesn't also generate mipmaps. With parallel shader compilation
+it checks completion without blocking, then lets Three reflect one program
+per demand frame, including the ordinary link diagnostics. The poster and
+directory remain usable until the scene completes two draws.
 
 An ineligible device never requests the 3D chunk and keeps the poster plus
 directory. Context loss or runtime failure permanently falls back for the
