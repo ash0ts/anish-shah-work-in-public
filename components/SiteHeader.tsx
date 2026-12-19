@@ -12,7 +12,7 @@ export function SiteHeader() {
   const wordmark = SITE_COPY.site["header-wordmark"];
   return (
     <header className={styles.header}>
-      <PrimaryNavigation homeLabel={wordmark} items={navigation} />
+      <PrimaryNavigation homeLabel={wordmark} items={navigation} styles={styles} />
     </header>
   );
 }

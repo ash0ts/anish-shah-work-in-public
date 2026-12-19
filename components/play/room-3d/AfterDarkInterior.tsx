@@ -1,10 +1,11 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { AdditiveBlending, CanvasTexture, SRGBColorSpace, Texture, Vector3, type Mesh } from "three";
+import { AdditiveBlending, SRGBColorSpace, Texture, Vector3, type Mesh } from "three";
 import { FREQUENCIES } from "@/lib/play-side-projects";
 import { useAfterDark } from "./AfterDarkContext";
 import { paintMarquee } from "./after-dark-city";
 import { interiorGeometry } from "./after-dark-interior-geometry";
+import { usePocketPreparation } from "./room-preparation";
 
 function masonry() {
   const canvas = document.createElement("canvas");
@@ -57,9 +58,7 @@ function masonry() {
     rect(0, 0, 1050, 512, fade);
     g.restore();
   }
-  const map = new CanvasTexture(canvas);
-  map.colorSpace = SRGBColorSpace;
-  return map;
+  return canvas;
 }
 
 const vertexShader = /* glsl */ `
@@ -113,17 +112,22 @@ const localSpill = /* glsl */ `
 
 function prepareInterior() {
   const geometry = interiorGeometry();
-  const wall = masonry();
+  const wall = new Texture();
   const train = new Texture();
   const cameraMark = new Texture();
-  train.colorSpace = cameraMark.colorSpace = SRGBColorSpace;
-  function* paintTubes() {
+  wall.colorSpace = train.colorSpace = cameraMark.colorSpace = SRGBColorSpace;
+  function* paintInterior() {
+    // The facade is visible on the first draw. The two dark CRTs can finish
+    // their artwork over subsequent demand frames.
+    wall.image = masonry();
+    wall.needsUpdate = true;
+    yield;
     yield* paintMarquee(train, 0);
     yield;
     yield* paintMarquee(cameraMark, 2);
   }
   return {
-    ...geometry, wall, train, cameraMark, panels: paintTubes(),
+    ...geometry, wall, train, cameraMark, panels: paintInterior(),
     dispose() {
       for (const resource of [...Object.values(geometry), wall, train, cameraMark]) resource.dispose();
     },
@@ -143,13 +147,14 @@ export function AfterDarkInterior() {
   const camera = signs.findIndex(sign => sign.study === "hero-hold");
   const orbit = signs.findIndex(sign => sign.study === "orbit");
   const interior = useMemo(() => prepareInterior(), []);
+  const staged = usePocketPreparation(interior.panels);
   useEffect(() => () => interior.dispose(), [interior]);
   const tubes = useRef<Mesh>(null);
   const spill = useRef<Mesh>(null);
   useFrame(({ invalidate }) => {
     // Both tubes are dark on entry. Paint the artwork and grain in short
     // batches before the first gesture, outside the scene's React commit.
-    if (!interior.panels.next().done) invalidate();
+    if (!staged && !interior.panels.next().done) invalidate();
     mountedLevels.set(levels[tv] ?? 0, levels[rig] ?? 0, Math.max(levels[camera] ?? 0, levels[orbit] ?? 0));
     const screensOn = mountedLevels.x > .005 || mountedLevels.z > .005;
     if (tubes.current) tubes.current.visible = screensOn;

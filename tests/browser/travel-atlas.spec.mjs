@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { projectedRoomPoints } from "./helpers/room-projection.mjs";
 import { expectRoomReady } from "./helpers/room-readiness.mjs";
 
 const widths = [320, 390, 768, 1024, 1440, 1920];
@@ -119,7 +120,12 @@ async function findRoomObjectPoint(page, targetId) {
   const stage = page.locator("[data-room-poster-stage]");
   const bounds = await stage.boundingBox();
   if (!bounds) throw new Error("The room has no visible pointer stage.");
-  const anchor = targetId === "travel" ? { x: 0.64, y: 0.48 } : { x: 0.5, y: 0.5 };
+  const projected = (await projectedRoomPoints(page)).get(targetId);
+  if (!projected) throw new Error(`No room projection for ${targetId}.`);
+  const anchor = {
+    x: (projected.x - bounds.x) / bounds.width,
+    y: (projected.y - bounds.y) / bounds.height,
+  };
   const candidates = [];
   const seenPoints = new Set();
   const addCandidate = (xRatio, yRatio) => {
@@ -130,8 +136,8 @@ async function findRoomObjectPoint(page, targetId) {
     candidates.push({ xRatio, yRatio });
   };
 
-  // Probe the reviewed neutral projection first. The neighborhood absorbs the
-  // small authored room rotation produced by the drag half of this test.
+  // Start at the live camera projection, then check nearby real rays if the
+  // room is still settling after the drag and Fit.
   for (const radius of [0, 0.025, 0.05, 0.075]) {
     if (radius === 0) {
       addCandidate(anchor.x, anchor.y);

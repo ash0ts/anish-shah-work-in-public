@@ -9,6 +9,13 @@ export type RigRoomMesh = { indicators: number[]; positions: number[]; colors: n
  * Pure arrays also let tests measure the actual geometry without a WebGL context.
  */
 export function buildRigRoomMesh(): RigRoomMesh {
+  const steps = buildRigRoomSteps();
+  let result = steps.next();
+  while (!result.done) result = steps.next();
+  return result.value;
+}
+
+export function* buildRigRoomSteps(): Generator<void, RigRoomMesh> {
   const positions: number[] = [], colors: number[] = [];
   const indicators: number[] = [];
   const objects: RigRoomMesh["objects"] = [];
@@ -348,6 +355,7 @@ export function buildRigRoomMesh(): RigRoomMesh {
   for(const object of RIG_OBJECT_CONTRACT) {
     const start=positions.length/3;builders[object.id]();
     objects.push({id:object.id,firstVertex:start,vertexCount:positions.length/3-start});
+    yield;
   }
   return {positions,colors,objects,indicators};
 }

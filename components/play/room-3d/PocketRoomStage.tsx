@@ -5,6 +5,7 @@ import {
   Component,
   type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -19,7 +20,28 @@ import type { SkylineStartup } from "./after-dark-city";
 import { RoomScene } from "./RoomScene";
 import type { RoomRotation } from "./room-math";
 import { linkPocketRoomPrograms, pocketDrawFence } from "./room-program-handoff";
+import { PocketPreparation, prepareRoomFrame, type RoomPreparation } from "./room-preparation";
 import styles from "./RoomStage.module.css";
+
+const pocketGraphics = {
+  alpha: false,
+  antialias: true,
+  depth: true,
+  failIfMajorPerformanceCaveat: true,
+  powerPreference: "low-power",
+  stencil: false,
+} as const;
+
+// Acquire the visible canvas's context at attachment. Fiber configures the
+// renderer after measuring its container, using this same context. Three
+// requests an alpha channel even when the renderer clears to opaque black.
+function attachPocketCanvas(canvas: HTMLCanvasElement | null) {
+  if (!canvas) return;
+  const context = canvas.getContext("webgl2", { ...pocketGraphics, alpha: true });
+  if (!context || context.isContextLost()) {
+    throw new Error("The Pocket Room could not acquire its WebGL2 context.");
+  }
+}
 
 export type PocketRoomStageProps = {
   className?: string;
@@ -75,6 +97,7 @@ function ContextAndFrameMonitor({
   skylineStartupRef: SkylineStartup;
 }) {
   const { gl, invalidate } = useThree();
+  const preparation = useContext(PocketPreparation);
   const frames = useRef(0);
   const consecutiveMisses = useRef(0);
   const observedInteractionEpoch = useRef(0);
@@ -123,8 +146,12 @@ function ContextAndFrameMonitor({
       }
     }
 
-    if (!drewScene.current) {
+    if (!drewScene.current || preparation?.size) {
       try {
+        if (preparation && prepareRoomFrame(preparation)) {
+          invalidate();
+          return;
+        }
         if (skylineStartupRef.current) {
           if (skylineStartupRef.current.next().done) skylineStartupRef.current = null;
           invalidate();
@@ -202,6 +229,7 @@ export function PocketRoomStage({
   selectedId,
 }: PocketRoomStageProps) {
   const [failed, setFailed] = useState(false);
+  const [preparation] = useState<RoomPreparation>(() => new Set());
   const { ref: surfaceRef, surface } = useRoomSurface(true);
   const [hoveredId, setHoveredId] = useState<RoomObjectId | null>(null);
   const frameStable = useRef(false);
@@ -297,6 +325,7 @@ export function PocketRoomStage({
         ref={surfaceRef}
       >
         {surface ? <Canvas
+          ref={attachPocketCanvas}
           aria-hidden="true"
           camera={{
             far: 110,
@@ -309,14 +338,7 @@ export function PocketRoomStage({
           // Size the drawing buffer from layout, not the animated hardware
           // transform. Reallocating a live WebGL buffer can stall the GPU.
           resize={{ offsetSize: true }}
-          gl={{
-            alpha: false,
-            antialias: true,
-            depth: true,
-            failIfMajorPerformanceCaveat: true,
-            powerPreference: "low-power",
-            stencil: false,
-          }}
+          gl={pocketGraphics}
           onCreated={({ camera, gl }) => {
             gl.domElement.setAttribute("aria-hidden", "true");
             gl.domElement.setAttribute("role", "presentation");
@@ -328,33 +350,35 @@ export function PocketRoomStage({
           role="presentation"
           tabIndex={-1}
         >
-          <ContextAndFrameMonitor
-            interactionActive={interactionActive}
-            interactionEpoch={interactionEpoch}
-            onContextLoss={fail}
-            onPerformanceMiss={onPerformanceMiss}
-            onStable={handleStable}
-            performanceArmedAt={performanceArmedAt}
-            skylineStartupRef={skylineStartupRef}
-          />
-          <RoomScene
-            interactionBlocked={controlsBlocked}
-            projection="pocket-perspective"
-            skylineStartupRef={skylineStartupRef}
-            approachPoseId={approachPoseId}
-            focusedId={focusedId}
-            onHoverChange={handleHover}
-            onInteractionActiveChange={handleInteractionActiveChange}
-            onRotationChange={onRotationChange}
-            onZoomChange={onZoomChange}
-            objectIds={objectIds}
-            onSelect={onSelect}
-            onSettled={handleSettled}
-            presentation="pocket"
-            rotation={rotation}
-            zoom={zoom}
-            selectedId={selectedId}
-          />
+          <PocketPreparation.Provider value={preparation}>
+            <ContextAndFrameMonitor
+              interactionActive={interactionActive}
+              interactionEpoch={interactionEpoch}
+              onContextLoss={fail}
+              onPerformanceMiss={onPerformanceMiss}
+              onStable={handleStable}
+              performanceArmedAt={performanceArmedAt}
+              skylineStartupRef={skylineStartupRef}
+            />
+            <RoomScene
+              interactionBlocked={controlsBlocked}
+              projection="pocket-perspective"
+              skylineStartupRef={skylineStartupRef}
+              approachPoseId={approachPoseId}
+              focusedId={focusedId}
+              onHoverChange={handleHover}
+              onInteractionActiveChange={handleInteractionActiveChange}
+              onRotationChange={onRotationChange}
+              onZoomChange={onZoomChange}
+              objectIds={objectIds}
+              onSelect={onSelect}
+              onSettled={handleSettled}
+              presentation="pocket"
+              rotation={rotation}
+              zoom={zoom}
+              selectedId={selectedId}
+            />
+          </PocketPreparation.Provider>
         </Canvas> : null}
       </div>
     </PocketStageBoundary>
