@@ -76,6 +76,8 @@ flowchart TD
   origin --> shape["Reject unsupported actions, methods, and malformed Work queries"]
   shape --> auth["Verify Access when the route or tier requires it"]
   auth --> preview["Apply read-only preview boundary"]
+  preview --> lookup["Portfolio context only — limit and validate selector, verify current D1"]
+  lookup --> response
   preview --> setup["Check required rate-limit bindings and attach the CSP nonce"]
   setup --> discogs["Apply Discogs public-read and filtered Work throttles"]
   discogs --> publication["Check publication availability for content-backed public pages"]
@@ -97,6 +99,11 @@ flowchart TD
   late -. "limited" .-> reject
   reject --> response
 ```
+
+The [portfolio context reader](./portfolio-context.md) terminates in the Worker
+after origin, Access and preview checks. It has its own rate and JSON limits.
+It projects one request from the current publication without contacting any
+consumer, fetching evidence links or persisting a second index.
 
 After the preview boundary accepts a synthetic read, preview skips the hosted
 rate-limit binding checks and throttles shown later in the main path. The
@@ -260,6 +267,7 @@ reads the Play deck. `RoomProjects.tsx` handles selection and focus.
 `components/play/rooftops` renders one example in the room, at
 `/play/projects/<study>`, or through an existing directory bookmark.
 `/play/projects` follows tower order. The static directory keeps its subject groups.
+The agent reader exposes only separately approved primary examples.
 The lazy `sky-signal.ts` maps choices to the room’s window lights.
 Only the standalone PSP page imports the full archive through
 `lib/server/play-archive.ts`. Room entry never fetches project media or calls

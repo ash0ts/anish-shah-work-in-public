@@ -1,0 +1,162 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Portfolio context v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "version",
+        "audience",
+        "status",
+        "checked_at",
+        "expires_at",
+        "snapshot_id",
+        "items"
+      ],
+      "properties": {
+        "type": {
+          "const": "portfolio.context"
+        },
+        "version": {
+          "const": 1
+        },
+        "audience": {
+          "const": "public"
+        },
+        "status": {
+          "const": "available"
+        },
+        "checked_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "snapshot_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "id",
+                  "title",
+                  "summary",
+                  "path"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "work"
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 96,
+                    "pattern": "^group:[a-z0-9][a-z0-9._:-]+$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^(?!.*://)[^<>\\u0000-\\u001f\\u007f-\\u009f]+$"
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240,
+                    "pattern": "^(?!.*://)[^<>\\u0000-\\u001f\\u007f-\\u009f]+$"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160,
+                    "pattern": "^/work/[a-z0-9-]+$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "id",
+                  "title",
+                  "summary",
+                  "path"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "play"
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 96,
+                    "pattern": "^play:[a-z0-9-]+$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^(?!.*://)[^<>\\u0000-\\u001f\\u007f-\\u009f]+$"
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240,
+                    "pattern": "^(?!.*://)[^<>\\u0000-\\u001f\\u007f-\\u009f]+$"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160,
+                    "pattern": "^/play/projects/[a-z0-9-]+$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "version",
+        "audience",
+        "status"
+      ],
+      "properties": {
+        "type": {
+          "const": "portfolio.context"
+        },
+        "version": {
+          "const": 1
+        },
+        "audience": {
+          "const": "public"
+        },
+        "status": {
+          "const": "unavailable"
+        }
+      },
+      "additionalProperties": false
+    }
+  ]
+}

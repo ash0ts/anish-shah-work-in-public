@@ -10,6 +10,7 @@ import { pruneSimulationRetention } from "../lib/server/simulation/repository";
 import { pruneTravelRetention } from "../lib/server/travel";
 import { authenticateRequest, isSitesRuntime } from "./access";
 import { publicationAvailabilityResponse } from "./publication-fallback";
+import { PORTFOLIO_CONTEXT_PATH, portfolioContextResponse } from "./portfolio-context";
 import { withPublicationRequest } from "../lib/server/publication-request-context";
 import { publicRequestPolicyResponse } from "./public-request-policy";
 import { SITE_MEASUREMENT_PATH } from "../lib/site-measurement";
@@ -162,6 +163,10 @@ const worker = {
         env.SIMULATION_EXPERIENCE_MODE,
       );
       if (boundaryFailure) return finalize(boundaryFailure);
+
+      if (pathname === PORTFOLIO_CONTEXT_PATH) {
+        return finalize(await portfolioContextResponse(request, env));
+      }
 
       // Visual previews are Access-protected, read-only, and serve only
       // checked-in synthetic fixtures. They deliberately have no rate-limit

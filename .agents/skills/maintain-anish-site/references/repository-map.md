@@ -60,6 +60,13 @@ request path, durable store, or progressive-enhancement boundary changes.
   and filter noindex behavior, and use `docs/operations/search-discovery.md`.
 - `app/api/connectors/**`: public reads, exact OAuth callbacks, and retained compatibility redirects—not new owner mutations.
 - `lib/server/http/**`: thin, reusable authenticated request handlers.
+- `worker/portfolio-context.ts` handles bounded, read-only JSON lookups at
+  `/api/portfolio/context/v1`. Hosted reads require the current D1 publication.
+  `lib/server/portfolio-context.ts` owns evidence checks and the explicit Play
+  allowlist. Keep `app/play/projects/[study]/page.tsx` and legacy bookmarks
+  aligned with `lib/play-side-projects.ts`. Update the v1 schema and
+  `docs/architecture/portfolio-context.md` together. Run
+  `tests/portfolio-context.test.mjs` and the built publication Worker tests.
 - `lib/server/publication-request-context.ts`: request-scoped promise sharing
   for availability, metadata, and rendering, isolated by actual bindings and
   fail-closed mode. `public-content-selector.ts` owns indexed publication merges.

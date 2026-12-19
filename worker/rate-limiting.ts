@@ -46,7 +46,7 @@ async function oneWayBucketKey(
     identity ??
     request.headers.get("cf-connecting-ip")?.trim() ??
     (env.NODE_ENV === "development" &&
-    ["localhost", "127.0.0.1", "::1"].includes(requestUrl.hostname)
+    ["localhost", "127.0.0.1", "[::1]"].includes(requestUrl.hostname)
       ? "local-loopback"
       : undefined);
   if (!salt || salt.length < 32 || !source) return null;
@@ -173,7 +173,16 @@ export async function throttleFilteredWork(
   pathname = new URL(request.url).pathname,
 ): Promise<Response | null> {
   if (!isFilteredWorkRequest(request, pathname)) return null;
-  const key = await oneWayBucketKey(env, request, "filtered-work");
+  return throttleWorkRead(env, request, development, "filtered-work");
+}
+
+export async function throttleWorkRead(
+  env: WorkerEnv,
+  request: Request,
+  development: boolean,
+  namespace: "filtered-work" | "portfolio-context",
+): Promise<Response | null> {
+  const key = await oneWayBucketKey(env, request, namespace);
   return rateLimitResponse(
     await consumeRateLimit(env.WORK_RATE_LIMITER, key, FILTERED_WORK_RATE_LIMIT, development),
     "Work search is temporarily limited. Try again shortly.",

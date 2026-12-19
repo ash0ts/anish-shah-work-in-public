@@ -38,7 +38,12 @@ const observationWorker = {
         } };
       },
     };
-    const env = { ...bindings, DB: database, WORK_RATE_LIMITER: { async limit() { return { success: true }; } } };
+    const env = { ...bindings, DB: database, WORK_RATE_LIMITER: { async limit({ key }) {
+      if (request.headers.has("x-fixture-limit")) return { success: !key.startsWith("portfolio-context:") };
+      return { success: true };
+    } } };
+    if (request.headers.has("x-fixture-no-release")) delete env.RELEASE_SHA;
+    if (request.headers.has("x-fixture-no-limiter")) delete env.WORK_RATE_LIMITER;
     if (bindings.MEASUREMENT_SINK) {
       env.SITE_MEASUREMENT_RATE_LIMITER = { async limit() { return { success: true }; } };
       env.SITE_MEASUREMENT = { writeDataPoint(point) {
