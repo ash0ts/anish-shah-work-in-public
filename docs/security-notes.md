@@ -24,12 +24,11 @@
   or account replacement still deletes provider-specific credentials,
   snapshots, approvals, and history immediately.
 - `npm run security:audit` fails on any runtime advisory or any high/critical
-  full-tree advisory. The remaining development-only moderate advisories are
-  inherited through Drizzle Kit’s retired esbuild loader and Vinext's optional
-  Satori image-generation tooling. Neither is shipped in the Worker runtime;
-  `npm audit --omit=dev` must remain clean. This site does not render user-supplied
-  markup through Satori. Review upstream compatible patches without accepting
-  npm's suggested unrelated framework change.
+  full-tree advisory. Development overrides keep ESLint on minimatch 11,
+  Vinext's font tooling on fflate 0.7.5, and the retired @esbuild-kit loader
+  on the same esbuild 0.25.12 as Drizzle Kit. Leave Wrangler's separate
+  esbuild versions alone. Check schema generation in an empty output
+  directory when updating the loader, alongside lint and the Worker build.
 - Vinext declares `image-size@2.0.2`, whose archived upstream has unpatched
   infinite-loop advisories for ICNS, HEIF/AVIF, and JXL. The lockfile replaces
   it with `vendor/image-size-safe`, a bounded, dependency-free metadata reader
