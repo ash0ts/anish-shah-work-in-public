@@ -18,7 +18,7 @@ import { useRoomSurface } from "./RoomViewCamera";
 import type { SkylineStartup } from "./after-dark-city";
 import { RoomScene } from "./RoomScene";
 import type { RoomRotation } from "./room-math";
-import { linkPocketRoomPrograms } from "./room-program-handoff";
+import { linkPocketRoomPrograms, pocketDrawFence } from "./room-program-handoff";
 import styles from "./RoomStage.module.css";
 
 export type PocketRoomStageProps = {
@@ -82,6 +82,7 @@ function ContextAndFrameMonitor({
   const performanceTripped = useRef(false);
   const shaderLinksReady = useRef<(() => boolean) | null>(null);
   const drewScene = useRef(false);
+  const pendingDraw = useRef<ReturnType<typeof pocketDrawFence>>(null);
 
   useEffect(() => {
     const canvas = gl.domElement;
@@ -91,12 +92,35 @@ function ContextAndFrameMonitor({
     };
     canvas.addEventListener("webglcontextlost", handleContextLoss, { once: true });
     invalidate();
-    return () => canvas.removeEventListener("webglcontextlost", handleContextLoss);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", handleContextLoss);
+      pendingDraw.current?.dispose();
+      pendingDraw.current = null;
+    };
   }, [gl, invalidate, onContextLoss]);
 
   useFrame(({ gl, scene, camera }, rawDelta) => {
     if (document.visibilityState !== "visible" || performanceTripped.current) {
       return;
+    }
+
+    if (pendingDraw.current) {
+      try {
+        if (!pendingDraw.current.ready()) {
+          invalidate();
+          return;
+        }
+      } catch {
+        queueMicrotask(onContextLoss);
+        return;
+      }
+      pendingDraw.current.dispose();
+      pendingDraw.current = null;
+      if (frames.current === 2) {
+        stableSent.current = true;
+        queueMicrotask(onStable);
+        return;
+      }
     }
 
     if (!drewScene.current) {
@@ -141,10 +165,15 @@ function ContextAndFrameMonitor({
         duration > 33 ? consecutiveMisses.current + 1 : 0;
     }
 
-    if (frames.current < 2) invalidate();
-    else if (!stableSent.current) {
-      stableSent.current = true;
-      queueMicrotask(onStable);
+    if (!stableSent.current) {
+      // Submission isn't completion. Keep the poster and probe in place
+      // while each initial frame finishes, especially on shared GPUs.
+      pendingDraw.current = pocketDrawFence(gl.getContext());
+      if (frames.current < 2 || pendingDraw.current) invalidate();
+      else {
+        stableSent.current = true;
+        queueMicrotask(onStable);
+      }
     }
 
     if (consecutiveMisses.current >= 3) {

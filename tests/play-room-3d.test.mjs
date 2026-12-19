@@ -9,7 +9,7 @@ import { runInNewContext } from "node:vm";
 import { gzipSync } from "node:zlib";
 import { stripTypeScriptTypes } from "node:module";
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Ray, Scene, SphereGeometry, Texture, Vector3 } from "three";
-import { linkPocketRoomPrograms } from "../components/play/room-3d/room-program-handoff.ts";
+import { linkPocketRoomPrograms, pocketDrawFence } from "../components/play/room-3d/room-program-handoff.ts";
 
 import {
   collectViteStaticDependencyClosure,
@@ -81,7 +81,7 @@ const capableEnvironment = {
 const ROOM_RENDERER_GZIP_OPTIMIZATION_TARGET_BYTES = 225 * 1024;
 const ROOM_RENDERER_GZIP_HARD_CEILING_BYTES = 325 * 1024;
 
-test("graphics startup follows paint or two frames, including when a paint observer goes silent", async () => {
+test("graphics startup waits for paint, with bounded fallbacks for absent or silent observers", async () => {
   const source = stripTypeScriptTypes(await readFile(new URL("../components/play/room-3d/room-first-paint.ts", import.meta.url), "utf8")).replace("export ", "");
   const load = (globals) => runInNewContext(`${source}; afterRoomFirstPaint`, globals);
   const frames = [];
@@ -98,11 +98,18 @@ test("graphics startup follows paint or two frames, including when a paint obser
   assert.equal(done, true);
 
   let observerCallback;
+  let timeout;
   let disconnected = 0;
   const observed = load({
     performance: { getEntriesByName: () => [] },
     requestAnimationFrame: cb => frames.push(cb),
     cancelAnimationFrame: () => frames.pop(),
+    setTimeout(callback, delay) {
+      assert.equal(delay, 1_000);
+      timeout = callback;
+      return 1;
+    },
+    clearTimeout() { timeout = undefined; },
     PerformanceObserver: class {
       static supportedEntryTypes = ["paint"];
       constructor(callback) { observerCallback = callback; }
@@ -120,9 +127,10 @@ test("graphics startup follows paint or two frames, including when a paint obser
   assert.equal(disconnected, 1);
   assert.equal(frames.length, 0);
 
+  assert.equal(timeout, undefined);
   const missingPaint = observed();
-  frames.shift()();
-  frames.shift()();
+  assert.equal(frames.length, 0, "a frame callback cannot race the compositor");
+  timeout();
   await missingPaint;
   assert.equal(disconnected, 2);
 
@@ -131,6 +139,7 @@ test("graphics startup follows paint or two frames, including when a paint obser
   controller.abort();
   await abandoned;
   assert.equal(disconnected, 3);
+  assert.equal(timeout, undefined);
   assert.equal(frames.length, 0);
 });
 
@@ -246,8 +255,13 @@ test("Pocket prepares the same skyline across frames and releases an interrupted
   let disposals = 0;
   const previous = {};
   let active = previous;
+  let warmed;
+  let passDisposals = 0;
   const renderer = {
     compile(samples) {
+      assert.notEqual(active, previous);
+      warmed = active;
+      warmed.addEventListener("dispose", () => { passDisposals++; });
       samples.children[0].geometry.addEventListener("dispose", () => { disposals++; });
     },
     getContext: () => ({ getExtension: () => null }),
@@ -260,7 +274,9 @@ test("Pocket prepares the same skyline across frames and releases an interrupted
     getClearAlpha: () => 1,
     setClearColor() {}, clear() {}, initRenderTarget() {}, copyTextureToTexture() {},
     render(scene) {
+      if (warmed) assert.equal(active, warmed);
       const { geometry } = scene.children.at(-1);
+      assert.ok(geometry.boundingSphere?.radius > 0);
       const hash = createHash("sha256");
       for (const attribute of [geometry.attributes.position, geometry.attributes.color, geometry.index]) {
         hash.update(attribute.array);
@@ -289,9 +305,39 @@ test("Pocket prepares the same skyline across frames and releases an interrupted
   for (let frame = 0; frame < frames; frame++) startup.current.next();
   startup.current.return();
   assert.equal(disposals, 2);
+  assert.equal(passDisposals, 2);
   assert.equal(active, previous);
   assert.equal(draws.length, 2);
   for (const city of [direct, staged, interrupted]) city.target.dispose();
+});
+
+test("Pocket checks submitted startup frames without blocking the browser", () => {
+  const sync = {};
+  let result = 1;
+  const calls = [];
+  const gl = {
+    SYNC_GPU_COMMANDS_COMPLETE: 7, TIMEOUT_EXPIRED: 1, WAIT_FAILED: 2,
+    fenceSync(condition, flags) { calls.push([condition, flags]); return sync; },
+    flush() { calls.push("flush"); },
+    clientWaitSync(handle, flags, timeout) {
+      assert.equal(handle, sync);
+      assert.deepEqual([flags, timeout], [0, 0]);
+      return result;
+    },
+    deleteSync(handle) { assert.equal(handle, sync); calls.push("dispose"); },
+  };
+  const fence = pocketDrawFence(gl);
+  assert.equal(fence.ready(), false);
+  result = 3;
+  assert.equal(fence.ready(), true);
+  fence.dispose();
+  assert.deepEqual(calls, [[7, 0], "flush", "dispose"]);
+  assert.equal(pocketDrawFence({}), null);
+  assert.equal(pocketDrawFence({ fenceSync: () => null }), null);
+  const failed = pocketDrawFence(gl);
+  result = 2;
+  assert.throws(() => failed.ready(), /Room draw failed/);
+  failed.dispose();
 });
 
 test("Pocket uploads the visible atlas once before checking each linked program on its own frame", () => {
