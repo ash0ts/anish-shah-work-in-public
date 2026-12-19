@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { reviewedExports } from "../.agents/skills/maintain-anish-site/scripts/reabd-exports.mjs";
+import { scanSensitiveContent } from "../.agents/skills/maintain-anish-site/scripts/sensitive-content.mjs";
 import { films, filmAsset } from "../components/play/rooftops/Reabd.films.ts";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
@@ -26,22 +28,20 @@ test("the timing illustration is static and references only its own SVG geometry
 });
 
 test("only the five reviewed Reabd cuts and their posters ship", async () => {
-  const approved = {
-    "right-back": "37ece7ac58c0f2d1f9f7da477a1ef8c03464839bbc966bce83a3a96bfb7ee848",
-    chimera: "61c0af8aae4c754e22d7890ed234438380abc9e5a1b6e2faacdadea7b8a31b78",
-    irony: "6ae9cf489fe0984319584883a0fb943bc7407dbbc8c264967dc9e7dd022211e9",
-    anata: "b6421600af3811c811f9b411cd29c54e06c930b350662a10bb70b3b9922c662f",
-    "red-eyes": "882a782809a12fe547edc809e23d07d14cbcee3b76d45bca656e93f921f34a87",
-  };
   const dir = new URL("../public/assets/play/projects/reabd/", import.meta.url);
   assert.deepEqual(films.map(f => f.key), [1, 2, 3, 4, 6]);
-  assert.deepEqual(films.map(f => f.slug), Object.keys(approved));
+  assert.deepEqual(films.map(f => "public" + filmAsset(f, "mp4")), [...reviewedExports.keys()]);
   assert.deepEqual((await readdir(dir)).sort(), films.flatMap(f => [f.slug + ".mp4", f.slug + ".jpg"]).sort());
   for (const film of films) {
-    const file = await readFile(new URL("../public" + filmAsset(film, "mp4"), import.meta.url));
+    const path = "public" + filmAsset(film, "mp4");
+    const file = await readFile(new URL("../" + path, import.meta.url));
+    const approved = reviewedExports.get(path);
+    assert.equal(file.byteLength, approved.bytes);
+    // Keep embedded text and metadata in scope even for null-delimited MP4s.
+    assert.deepEqual(scanSensitiveContent(path, file.toString("latin1").replaceAll("\0", " ")), []);
     assert.ok(file.byteLength < 25 * 1024 * 1024);
-    assert.equal(createHash("sha256").update(file).digest("hex"), approved[film.slug]);
-    assert.ok(file.indexOf("moov") < file.indexOf("mdat"), "metadata precedes the video for progressive playback");
+    assert.equal(createHash("sha256").update(file).digest("hex"), approved.sha256);
+    assert.ok(file.indexOf("moov") >= 0 && file.indexOf("moov") < file.indexOf("mdat"), "metadata precedes the video for progressive playback");
     for (const track of ["avc1", "mp4a"]) assert.ok(file.includes(track), track);
   }
 });

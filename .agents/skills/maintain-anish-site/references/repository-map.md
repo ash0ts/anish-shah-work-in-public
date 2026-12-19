@@ -31,7 +31,10 @@ request path, durable store, or progressive-enhancement boundary changes.
   `content/presentation/play-*.v1.json` and media in `public/assets/play/projects`.
   Reabd’s five films share one native player with `preload="none"`. Preserve
   direct links without JavaScript and require a play action before fetching
-  video. Only the standalone PSP page may import the full archive through
+  video. For any replacement, review public rights, metadata and the full cut
+  before updating the exact byte counts and SHA-256 in `scripts/reabd-exports.mjs`
+  under this skill. The 8 MiB scan limit remains for all other files.
+  Only the standalone PSP page may import the full archive through
   `lib/server/play-archive.ts`. Run the After Dark and directory cases in
   `tests/browser/room-quality.spec.mjs` and the study tests in `test:content`.
 - `app/play/rig`, `components/play/rig`, `lib/gear-model.ts`, and `content/play/gear.v1.json`: reviewed collection and revisioned board plan. Editorial text belongs to the Play copy deck. Keep ownership separate from placement. `scripts/gear` generates checked public JSON/TSV downloads; do not add private inventory fields or request-time Equipboard reads. The `rig` destination participates in the room contract with a local `gear-collection` source; connector IDs derive from source kind. `lib/gear-reconciliation.ts` and `scripts/gear/reconcile-equipboard.mjs` compare owner-reviewed snapshots without mutation. `content/play/equipboard-catalog.v1.json` gives every unmatched item a resolution. `lib/rig-scene.ts` owns bounded scene/guitar queries and audio routes; `RigScene.tsx` and `RigIllustrations.tsx` draw the music corner; `lib/rig-object-contract.ts` owns its seven device identities and actions. `room-3d/room-scene-layout.ts` explicitly maps the seven baked props plus the code-authored rig; `RigRoomObject.tsx` renders that merged unlit mesh without loading the inventory. See [gear collection workflow](gear-collection.md) and `components/play/rig/README.md`.

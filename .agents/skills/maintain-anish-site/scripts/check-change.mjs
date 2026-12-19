@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { createHash } from "node:crypto";
+import { reviewedExports } from "./reabd-exports.mjs";
 import { spawnSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -210,6 +212,16 @@ function scanTarget(value) {
     return;
   }
   if (!stats.isFile()) return;
+  // Binary cuts are bound to the bytes scanned in the Reabd content test.
+  // Check even a truncated replacement below the normal text scan limit.
+  const film = reviewedExports.get(value);
+  if (film) {
+    if (stats.size !== film.bytes || stats.size >= 25 * 1024 * 1024 ||
+        createHash("sha256").update(readFileSync(absolutePath)).digest("hex") !== film.sha256) {
+      violations.push(`${value}: file does not match the reviewed Reabd export.`);
+    }
+    return;
+  }
   if (stats.size > 8 * 1024 * 1024) {
     violations.push(`${value}: tracked or changed file exceeds the 8 MiB content-scan limit.`);
     return;

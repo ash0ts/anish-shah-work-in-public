@@ -567,3 +567,26 @@ test("release gate implementation changes select release-code validation", () =>
     assert.doesNotMatch(result.stdout, /cloudflare:deploy|cloudflare:migrate/, gate);
   }
 });
+
+test("an MP4 extension, approved filename or matching size alone cannot admit unreviewed media", () => {
+  const directory = mkdtempSync(path.join(tmpdir(), "anish-film-review-"));
+  try {
+    git(directory, "init", "--quiet");
+    const media = "public/assets/play/projects/reabd";
+    mkdirSync(path.join(directory, media), { recursive: true });
+    const approved = media + "/right-back.mp4";
+    const other = media + "/other.mp4";
+    writeFileSync(path.join(directory, other), Buffer.alloc(8 * 1024 * 1024 + 1));
+    for (const size of [16, 24638953]) {
+      writeFileSync(path.join(directory, approved), Buffer.alloc(size));
+      const result = spawnSync(process.execPath, [helper, "--plan", "--path", approved, "--path", other], {
+        cwd: directory, encoding: "utf8",
+      });
+      assert.equal(result.status, 1, output(result));
+      assert.match(output(result), /right-back\.mp4: file does not match the reviewed Reabd export/);
+      assert.match(output(result), /other\.mp4: tracked or changed file exceeds the 8 MiB/);
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
