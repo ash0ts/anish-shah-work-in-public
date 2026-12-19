@@ -23,6 +23,26 @@ import { linkPocketRoomPrograms, pocketDrawFence } from "./room-program-handoff"
 import { PocketPreparation, prepareRoomFrame, type RoomPreparation } from "./room-preparation";
 import styles from "./RoomStage.module.css";
 
+const pocketGraphics = {
+  alpha: false,
+  antialias: true,
+  depth: true,
+  failIfMajorPerformanceCaveat: true,
+  powerPreference: "low-power",
+  stencil: false,
+} as const;
+
+// Acquire the visible canvas's context at attachment. Fiber configures the
+// renderer after measuring its container, using this same context. Three
+// requests an alpha channel even when the renderer clears to opaque black.
+function attachPocketCanvas(canvas: HTMLCanvasElement | null) {
+  if (!canvas) return;
+  const context = canvas.getContext("webgl2", { ...pocketGraphics, alpha: true });
+  if (!context || context.isContextLost()) {
+    throw new Error("The Pocket Room could not acquire its WebGL2 context.");
+  }
+}
+
 export type PocketRoomStageProps = {
   className?: string;
   focusedId?: RoomObjectId | null;
@@ -305,6 +325,7 @@ export function PocketRoomStage({
         ref={surfaceRef}
       >
         {surface ? <Canvas
+          ref={attachPocketCanvas}
           aria-hidden="true"
           camera={{
             far: 110,
@@ -317,14 +338,7 @@ export function PocketRoomStage({
           // Size the drawing buffer from layout, not the animated hardware
           // transform. Reallocating a live WebGL buffer can stall the GPU.
           resize={{ offsetSize: true }}
-          gl={{
-            alpha: false,
-            antialias: true,
-            depth: true,
-            failIfMajorPerformanceCaveat: true,
-            powerPreference: "low-power",
-            stencil: false,
-          }}
+          gl={pocketGraphics}
           onCreated={({ camera, gl }) => {
             gl.domElement.setAttribute("aria-hidden", "true");
             gl.domElement.setAttribute("role", "presentation");

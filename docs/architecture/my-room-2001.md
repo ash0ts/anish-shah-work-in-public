@@ -106,6 +106,10 @@ after at most twelve seconds of handoff time. Older browsers retain the
 DOM-canvas probe. Motion/data-saving/viewport exclusions are checked first, and
 late results cannot override a newer capability decision.
 
+Pocket acquires WebGL2 when its visible canvas attaches. Three reuses that
+context after measuring the stage, separating driver setup from renderer
+initialization. If acquisition fails, the eight links and retry stay available.
+
 While the poster is visible, Pocket builds each instrument and paints the
 facade and CRT artwork in small batches. It checks a three-millisecond budget
 between steps and starts the skyline on a separate frame. Each sign separates

@@ -124,6 +124,17 @@ async function instrumentRoomBufferSize(page) {
     window.__roomBufferMeasurements = 0;
     window.__roomBufferChanges = [];
     window.__roomProbePaints = [];
+    window.__roomGraphicsContexts = 0;
+    const contexts = new WeakSet();
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...options) {
+      const context = getContext.call(this, type, ...options);
+      if (type === "webgl2" && context && this.closest("[data-room-pocket-stage]") && !contexts.has(context)) {
+        contexts.add(context);
+        window.__roomGraphicsContexts += 1;
+      }
+      return context;
+    };
     const usableOverview = () => {
       const overview = document.querySelector("[data-room-overview]");
       return document.visibilityState === "visible" && overview &&
@@ -1816,6 +1827,25 @@ test.describe("My Room 2001 browser quality", () => {
     });
   }
 
+  test("Pocket Room keeps all eight links if the visible canvas cannot acquire WebGL2", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...options) {
+        if (type === "webgl2" && this.closest("[data-room-pocket-stage]")) return null;
+        return getContext.call(this, type, ...options);
+      };
+    });
+    await page.goto("/play");
+    const overview = page.locator("[data-room-overview]");
+    await expect(overview.getByRole("link", { name: "Retry 3D room" })).toBeVisible();
+    await expect(overview).not.toHaveAttribute("inert", "");
+    await expect(overview.locator("a[data-room-object-link]")).toHaveCount(8);
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await overview.locator('a[data-room-object-link="rig"]').click();
+    await expect(page).toHaveURL(/\/play\/rig$/u);
+  });
+
   for (const capability of ["mobile", "coarse-pointer"]) {
     test(`${capability} opens the touch-native Pocket Room directly`, async ({
       browser,
@@ -1857,6 +1887,7 @@ test.describe("My Room 2001 browser quality", () => {
         expectedTier: "pocket",
       });
       const startupDraws = await page.evaluate(() => window.__roomDrawMetrics.total);
+      expect(await page.evaluate(() => window.__roomGraphicsContexts), "Pocket must reuse one visible WebGL2 context").toBe(1);
       expect(startupDraws, "Pocket startup must not render an invisible entrance tween").toBeLessThanOrEqual(160);
       await nextAnimationFrame(page);
       await nextAnimationFrame(page);

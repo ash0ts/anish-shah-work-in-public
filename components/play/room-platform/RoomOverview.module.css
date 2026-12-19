@@ -101,7 +101,15 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    mask-image: linear-gradient(transparent, black 9%, black 91%, transparent);
+    mask-image: none;
+  }
+  /* Fade the full-bleed image into the page without masking the bitmap. */
+  .posterField::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(#050912, transparent 9%, transparent 91%, #050912);
   }
 }
 @media (max-width: 760px) {
