@@ -1163,7 +1163,12 @@ test("guitar rig lifts the deck and shows the preset delta in the same readout",
   await expect(page.locator('[data-device="gigrig-genx4lc"]')).toBeVisible();
   await expect(page.locator('[data-device="greer-lightspeed"]')).toHaveCount(0);
   await lift.click();
-  await page.locator('[data-rig-preset="10"]').click();
+  // Preset links carry the current deck. Wait for the server navigation
+  // so we exercise the upper pedals instead of reselecting the lower deck.
+  await expect(page.locator("[data-rig-diagram]")).toHaveAttribute("data-deck", "upper");
+  const dyno = page.locator('[data-rig-preset="10"]');
+  await expect(dyno).toHaveAttribute("href", /[?&]deck=upper(?:&|#|$)/);
+  await dyno.click();
   await expect(readout.locator("[data-rig-active-preset]")).toHaveText("Dyno edge");
   for (const id of ["greer-lightspeed", "keeley-dyno-my-roto"]) await expect(page.locator(`[data-device="${id}"]`)).toHaveAttribute("data-active", "true");
   await expect(active).toContainText("Lightspeed");
