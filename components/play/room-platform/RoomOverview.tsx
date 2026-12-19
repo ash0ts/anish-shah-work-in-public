@@ -3,6 +3,7 @@ import { routeWithPreviewFixture } from "./preview-fixture-navigation";
 import { ROOM_OBJECTS } from "./room-registry";
 import { RoomDirectoryLink } from "./RoomDirectoryLink";
 import { RoomEntryControl } from "./RoomEntryControl";
+import { SideProjectsLink } from "./SideProjectsLink";
 import { RoomObjectGlyph } from "./RoomObjectGlyph";
 import { RevealSimulationControl } from "./RevealSimulationControl";
 import styles from "./RoomOverview.module.css";
@@ -102,7 +103,7 @@ export function RoomOverview({
               </li>
             ))}
           </ol>
-
+          <SideProjectsLink className={styles.projects} />
         </nav>
       </section>
     </main>

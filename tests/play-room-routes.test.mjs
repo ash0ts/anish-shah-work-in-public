@@ -629,3 +629,43 @@ test("Travel trip pages expose bounded semantic page-size controls", async () =>
   assert.match(route, /raw === "36"/);
   assert.doesNotMatch(route, /parseInt/);
 });
+
+test("side projects keep stable independent links outside the eight-object room", async () => {
+  for (const file of ["RoomOverview", "RoomControls"]) {
+    const text = await source(`components/play/room-platform/${file}.tsx`);
+    assert.match(text, /<\/ol>\s*<SideProjectsLink/u);
+  }
+  assert.match(await source("components/play/room-platform/SideProjectsLink.tsx"), /<a [^>]*href="\/play\/projects"/u);
+  const page = await source("app/play/projects/page.tsx");
+  assert.match(page, /path: "\/play\/projects"/u);
+  assert.doesNotMatch(page, /use client|\bfetch\(|connector|provider|room-3d|dangerouslySetInnerHTML/iu);
+  assert.match(await source("app/sitemap.ts"), /\$\{baseUrl\}\/play\/projects/u);
+  const { cedar, road, hold } = JSON.parse(await source("content/presentation/play-projects.v1.json"));
+  assert.deepEqual([cedar.id, road.id, hold.id], ["cedar-trace", "ridgeway", "hero-hold"]);
+  for (const { source: revision, href } of [cedar, road, hold]) {
+    assert.match(revision, /^[a-f0-9]{40}$/u);
+    assert.equal(new URL(href).origin, "https://github.com");
+    assert.ok(href.includes(`/blob/${revision}/`));
+  }
+  assert.equal(cedar.designs.length, 4);
+  for (const plan of cedar.designs) {
+    assert.equal(plan.peakChanges.length, 4);
+    assert.equal(plan.accepted, 4);
+    assert.equal(plan.eligible, plan.costUSD <= 200000 && plan.reduction >= 6 &&
+      plan.peakChanges.every(value => value <= 0));
+  }
+  assert.deepEqual(cedar.designs.filter(d => d.eligible).map(d => d.id), ["ALT-207"]);
+  const total = cells => cells.reduce((a,b) => a+b, 0);
+  assert.deepEqual(road.cases.map(({ baseline, candidate }) => {
+    for (const cells of [baseline, candidate]) {
+      assert.equal(cells.length, 48);
+      assert.ok(cells.every(n => Number.isFinite(n) && n >= 0));
+    }
+    return (100 * (total(candidate) / total(baseline) - 1)).toFixed(2);
+  }), ["47.35", "59.59", "65.65", "64.77"]);
+  assert.deepEqual([hold.storyboard.width, hold.storyboard.height], [320, 180]);
+  assert.deepEqual(hold.storyboard.frames.map(({ frame, x, y, width, height }) =>
+    [frame, x, y, width, height]), [[1, 128, 43, 41, 100], [38, 138, 43, 41, 100], [75, 148, 43, 41, 100]]);
+  assert.deepEqual(hold.before, { durationSeconds: 8, measuredFrames: 75, findingKinds: ["duration"] });
+  assert.deepEqual(hold.after, { durationSeconds: 5, measuredFrames: 75, findingKinds: [] });
+});

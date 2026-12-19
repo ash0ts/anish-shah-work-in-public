@@ -4,19 +4,19 @@
 When a plausible tab is wrong
 
 ## short-title
-Toraneko evidence analysis
+Toraneko guitar tabs
 
 ## summary
-Plausible browser tabs can still fail an evidence-level check.
+A guitar tab can look convincing even when it combines parts that one player can’t play.
 
 ## role-summary
 Report author
 
 ## work-done-1
-Analyzed plausible browser results against their supporting evidence.
+Showed how Toraneko’s guitar tablature combined separate parts into a single line.
 
 ## skill-1
 Evidence analysis
 
 ## skill-2
-Agent evaluation
+Music transcription

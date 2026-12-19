@@ -293,6 +293,7 @@ export async function readCopyDeck(root) {
 export async function copyVersionForDeck(root, sourceFiles) {
   const implementationPaths = [
     "content/presentation/home-overview.v2.json",
+    "content/presentation/play-projects.v1.json",
     "content/presentation/metric-history.v1.json",
     "content/presentation/speaker-profile.v1.json",
     "lib/copy-contract.ts",

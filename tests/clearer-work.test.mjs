@@ -68,3 +68,13 @@ test("Home keeps three signals plus the explicitly requested owner reports", asy
   for (const signal of manifest.signals) assert(signal.explanation.length <= 100);
   assert.deepEqual(manifest.supportingMetricIds.map((id) => deck.publicBundle.metrics.find((metric) => metric.id === id).displayValue), ["5,000+", "500"]);
 });
+
+test("Toraneko stays searchable as a guitar transcription report", () => {
+  const entry = deck.publicBundle.workGroups.find(({ slug }) =>
+    slug === "when-a-plausible-tab-is-wrong-toraneko-evidence-level-analysis");
+  assert.equal(entry.id, "group:standalone:wk-fp-0099");
+  const copy = deck.workGroups[entry.id];
+  assert.match(copy.summary, /guitar tab/i);
+  assert.match(copy.workDone[0], /guitar tablature/i);
+  assert.doesNotMatch(JSON.stringify(copy), /browser/i);
+});

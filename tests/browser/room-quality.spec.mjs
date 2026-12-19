@@ -2163,3 +2163,39 @@ test("Pocket Room rig opens by touch and restores the Objects control on Back", 
     await expectObjectReturn(returned, "rig");
   } finally { await context.close(); }
 });
+
+test("side projects work from both Play directories without another room object", async ({ page, browser }) => {
+  const guest = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
+  try {
+    await guest.goto("/play?view=directory");
+    await expect(guest.locator("[data-room-overview] a[data-room-object-link]")).toHaveCount(8);
+    await guest.locator('a[href="/play/projects"]').click();
+    await expect(guest.locator("main section")).toHaveCount(3);
+    await guest.locator("summary").click();
+    await expect(guest.locator("details table")).toBeVisible();
+    const frames = guest.locator("#hero-hold figure");
+    await expect(frames.locator("svg")).toHaveCount(3);
+    await expect(frames).toContainText("Frame 75");
+    const originalFrames = await frames.innerHTML();
+    await guest.locator('label[for="plan-1"]').click();
+    expect(await frames.innerHTML()).toBe(originalFrames);
+    await expect(guest.getByText("Timing matches", {exact: false})).toBeVisible();
+    expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await guest.goBack();
+    await expect(guest.locator("[data-room-overview]")).toBeVisible();
+  } finally {
+    await guest.close();
+  }
+  await page.goto("/play");
+  const room = await openRoomIfNeeded(page);
+  const panel = await openObjects(room);
+  await expect(panel.locator("[data-room-object-control]")).toHaveCount(8);
+  const link = panel.locator('a[href="/play/projects"]');
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/play\/projects$/u);
+  await expect(page.locator("main section")).toHaveCount(3);
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await page.goBack();
+  await expectPlayOverview(page);
+});

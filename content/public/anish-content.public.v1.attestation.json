@@ -54,6 +54,11 @@
       "sha256": "6ecde9a657a1fdade4e2a69cf6552d8ef3722ce9ed636ee151eb4d5718761757"
     },
     {
+      "path": "content/presentation/play-projects.v1.json",
+      "bytes": 15524,
+      "sha256": "363b2a0a3b33b78bc5a933ece75813574070b677f723622cbbecd8200c33c29b"
+    },
+    {
       "path": "content/presentation/career.v1.json",
       "bytes": 918,
       "sha256": "a61b636e010d3b60c56cf5480904fb43cdbdfc6e2367151a2881a0352e220296"
