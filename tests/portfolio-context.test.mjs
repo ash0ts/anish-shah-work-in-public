@@ -93,14 +93,25 @@ test("public study names and sections find their reviewed parent signs", async (
   assert.doesNotMatch(work.items[0].summary, /browser/i);
 });
 
-test("only the primary examples can be discovered, with exact paths and closed envelopes", async () => {
+test("only the nine reviewed primary examples can be discovered, with exact paths and closed envelopes", async () => {
   assert.ok(validate(unavailable));
   assert.equal(validate({ ...unavailable, reason: "withdrawn" }), false);
-  assert.deepEqual(await lookupPortfolio(publicView, { kind: "play", topic: "reabd" }), unavailable);
-  for (const project of SIDE_PROJECTS.filter(project => project.id !== "reabd")) {
+  const reviewed = new Set([
+    "quizumi", "tab-to-pitch", "flowblock", "etch", "toraneko", "myrient", "cedar", "commander", "eco",
+  ]);
+  assert.deepEqual(SIDE_PROJECTS.filter(project => !reviewed.has(project.id)).map(project => project.id),
+    ["reabd", "naviwatch", "pedal-partner", "home-pi"]);
+  for (const project of SIDE_PROJECTS) {
     const input = { kind: "play", id: `play:${project.id}` };
     const packet = await lookupPortfolio(publicView, input);
     assert.ok(validate(packet), JSON.stringify(validate.errors));
+    if (!reviewed.has(project.id)) {
+      assert.deepEqual(packet, unavailable, project.id);
+      for (const topic of new Set([project.id, project.id.replaceAll("-", " "), ...project.studies])) {
+        assert.deepEqual(await lookupPortfolio(publicView, { kind: "play", topic }), unavailable, topic);
+      }
+      continue;
+    }
     const [item] = packet.items;
     assert.equal(packet.items.length, 1);
     assert.equal(item.path, studyHref(project.studies[0]));
@@ -110,7 +121,7 @@ test("only the primary examples can be discovered, with exact paths and closed e
       { path: "https://example.org" }, { kind: "work" }, { activity: "visited" }, { title: "<b>" },
     ]) assert.equal(validate({ ...packet, items: [{ ...item, ...change }] }), false);
   }
-  for (const id of ["reabd", "namecode", "three-keys", "orbit", "spotify", "rig", "travel", "future"]) {
+  for (const id of ["namecode", "three-keys", "orbit", "spotify", "rig", "travel", "future"]) {
     assert.deepEqual(await lookupPortfolio(publicView, { kind: "play", id: `play:${id}` }), unavailable);
   }
 });

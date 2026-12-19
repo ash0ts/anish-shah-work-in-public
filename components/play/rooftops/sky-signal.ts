@@ -18,6 +18,23 @@ const grid = (light: (x: number, y: number) => number) =>
 export function skySignal(study: StudyId, value: string, count?: number): SkySignal {
   const index = Number(value);
   switch (study) {
+    case "naviwatch":
+      // The leading syllable only makes the recording after the ready cue.
+      return { study, lights: grid((x, y) => {
+        const amplitude = [1, 2, 3, 1, 0, 2, 1, 2, 1, 0, 2, 1][x];
+        if (Math.abs(y - 2.5) >= amplitude) return 0;
+        return !index && x < 4 ? -1 : 1;
+      }) };
+    case "pedal-partner":
+      return { study, lights: grid((x, y) => {
+        const beat = Math.floor(x / 3);
+        return +(x % 3 < 2 && beat < 3 + index && y < [2, 3, 5, 5][beat]);
+      }) };
+    case "home-pi":
+      return { study, lights: grid((x, y) => {
+        if (y < 1 || y > 4 || x % 3 === 2) return 0;
+        return index && x >= 3 ? -1 : 1;
+      }) };
     case "at-the-station":
       return index === 1
         ? { study, effect: "train", lights: grid((x, y) => +(y === 2 || (y === 4 && x % 4 !== 3))) }

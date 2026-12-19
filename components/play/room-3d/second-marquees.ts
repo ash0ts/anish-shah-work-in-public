@@ -1,5 +1,7 @@
 /** Additional frequencies use the same 840 × 420 enamel panels as the opening skyline. */
-export function paintSecondMarquee(c: CanvasRenderingContext2D, id: string, title: string): void {
+export function paintSecondMarquee(
+  c: CanvasRenderingContext2D, id: string, title: string, format: "sign" | "plate" = "sign",
+): void {
   c.save();
   c.lineJoin = c.lineCap = "round";
   c.textAlign = "center";
@@ -53,7 +55,220 @@ export function paintSecondMarquee(c: CanvasRenderingContext2D, id: string, titl
     glow();
   };
 
-  if (id === "namecode") {
+  // The matching 8:5 project plates use the same drawing at 840 × 525, without the sign lettering.
+  const print = format === "plate";
+  const vignette = (top: string, middle: string, bottom: string) => {
+    c.save();
+    c.translate(420, print ? 262.5 : 131);
+    if (!print) c.scale(.56, .56);
+    const wash = c.createLinearGradient(0, -263, 0, 235);
+    wash.addColorStop(0, top);
+    wash.addColorStop(.62, middle);
+    wash.addColorStop(1, bottom);
+    c.fillStyle = wash;
+    c.fillRect(-760, -270, 1520, 800);
+  };
+  const caption = (size: number, paper: string, ink: string, light: string) => {
+    c.restore();
+    if (print) return;
+    const fade = c.createLinearGradient(0, 190, 0, 293);
+    fade.addColorStop(0, ink + "00");
+    fade.addColorStop(1, ink);
+    c.fillStyle = fade;
+    c.fillRect(0, 190, 840, 230);
+    c.translate(420, 365);
+    letters(size, paper, ink, light);
+  };
+  const stars = (paper: string) => {
+    for (let i = 1; i <= 87; i++) {
+      const x = (i * 337) % 1500 - 750, y = (i * i * 41) % 255 - 257;
+      if (i % 11 === 0) star(x, y, 10, paper);
+      else dot(paper, x, y, i % 3 + .5);
+    }
+  };
+
+  if (id === "naviwatch") {
+    const ink = "#092338", teal = "#3ce7c2", mint = "#cdffed";
+    vignette("#10254f", "#22b9b4", ink);
+    stars(mint);
+    dot("#ffe6ab", -313, -158, 56);
+    for (const x of [-647, -224, 269, 666]) {
+      c.save();
+      c.translate(x, x === 269 ? -37 : -128);
+      shape("#73e6cf", -277, 282, -62, 77, -47, 76, 0, 0, 105, 131, 135, 120, 311, 282);
+      shape("#27648c", 0, 0, 105, 131, 135, 120, 311, 282, -46, 282, 28, 119);
+      shape(mint, -96, 110, -62, 77, -47, 76, 0, 0, 62, 77, 22, 51, 12, 84, -8, 49, -56, 104, -54, 90);
+      c.restore();
+    }
+    shape("#185073", -760, 70, -625, -46, -381, 119, -254, 1, 22, 145, 370, 53, 522, 80, 760, -38, 760, 530, -760, 530);
+    shape(ink, -760, 119, 0, 239, 760, 119, 760, 530, -760, 530);
+    for (let i = -22; i <= 22; i++) {
+      const y = 165 - Math.abs(i) * 6 + 20 * Math.cos(i * 2);
+      const x = i * 35;
+      shape(ink, x - 43, y + 142, x - 18, y + 78, x - 26, y + 84, x, y,
+        x + 26, y + 84, x + 18, y + 78, x + 43, y + 142);
+    }
+    // Runner's cuff, with the watch turned in towards the viewer.
+    c.save();
+    c.translate(0, 16);
+    c.rotate(-.35);
+    const hand = new Path2D("M-385 -102 L135 -88 L244 -123 Q265 -131 290 -125 L347 -110 " +
+      "Q380 -99 378 -72 L371 -39 L382 -18 L369 8 L375 27 L357 52 Q364 82 320 92 " +
+      "L240 115 L140 93 L-385 132 Z");
+    c.fillStyle = "#ae4943";
+    c.fill(hand);
+    shape("#f0925d", -385, -102, 135, -88, 244, -123, 277, -126, 346, -109,
+      365, -95, 369, -72, 344, -55, 304, -59, 340, -44, 372, -23, 344, -2,
+      302, -12, 358, 20, 340, 41, 311, 31, 323, 55, 228, 85, 152, 55, -385, 100);
+    line("#ffcf82", 10, 133, -86, 243, -120, 321, -108);
+    shape(ink, -840, -146, -187, -147, -157, 182, -840, 221);
+    for (const x of [-216, -247]) line(teal, 12, x, -144, x + 25, 175);
+    plate(ink, -93, -185, 186, 386, 46);
+    plate("#0c968e", -83, -177, 166, 358, 37);
+    for (const y of [-158, 156, 173]) line("#095462", 9, -56, y, 56, y);
+    plate(ink, 107, -76, 42, 73, 15);
+    for (let y = -65; y < -6; y += 11) line("#ff994c", 6, 119, y, 144, y);
+    plate(ink, -134, -151, 268, 309, 72);
+    plate(teal, -125, -148, 250, 284, 62);
+    stroke(mint, 5);
+    plate(ink, -113, -136, 226, 260, 52);
+    dot("#ff7044", 0, -88, 16);
+    const bars = [8, 18, 31, 16, 47, 29, 10, 26, 58, 39, 14, 21, 9];
+    bars.forEach((h, i) => line(i < 9 ? mint : teal, 9, i * 14 - 84, 4 - h, i * 14 - 84, 4 + h));
+    line(teal, 8, -33, 88, 33, 88);
+    c.restore();
+    caption(162, mint, ink, teal);
+  } else if (id === "pedal-partner") {
+    const ink = "#321934", cream = "#ffefbd", orange = "#ff722d";
+    vignette("#40163b", "#ac3135", ink);
+    const burst = c.createRadialGradient(90, 0, 20, 90, 0, 475);
+    burst.addColorStop(0, "#ffb846");
+    burst.addColorStop(1, "#ff533000");
+    c.fillStyle = burst;
+    c.fillRect(-400, -270, 980, 540);
+    // Five strings at rest and one pulled sharp by a tortoiseshell pick.
+    for (let i = 0; i < 6; i++) {
+      const y = i * 42 - 58;
+      if (i === 1) continue;
+      line("#551938", 11 - i, -760, y + 5, 760, y + 5);
+      line("#ffc26b", 8 - i, -760, y, 760, y);
+    }
+    line(cream, 6, -760, -16, -238, 9, 100, -16, 760, -16);
+    for (const x of [-584, -327, 340, 519]) {
+      star(x, -119, 26, cream);
+      star(x + 37, -139, 10, orange);
+    }
+    c.save();
+    c.translate(-238, 9);
+    c.rotate(.22);
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.bezierCurveTo(-29, -16, -108, -146, -44, -161);
+    c.bezierCurveTo(139, -205, 27, -4, 0, 0);
+    fill("#cc372c");
+    stroke(ink, 13);
+    c.beginPath();
+    c.moveTo(-41, -93);
+    c.quadraticCurveTo(-62, -157, 20, -144);
+    stroke("#ffd06a", 9);
+    star(2, -92, 34, cream);
+    c.restore();
+    for (const x of [-35, 0, 35]) line(cream, 7, -238 + x * .6, 37, -238 + x, 57 - Math.abs(x) * .3);
+    // A die-cast box with a pair of knurled knobs and a chrome latching switch.
+    c.save();
+    c.translate(70, -6);
+    c.rotate(.12);
+    for (const x of [-182, 129]) {
+      plate(ink, x, -39, 57, 62, 7);
+      plate("#ce9d72", x + 6, -33, 45, 34, 4);
+      line(cream, 7, x + 9, -22, x + 47, -22);
+    }
+    plate(ink, -148, -203, 296, 428, 34);
+    plate("#b83520", -137, -190, 274, 405, 25);
+    plate(orange, -137, -196, 274, 386, 28);
+    stroke("#ffbc47", 6);
+    for (const x of [-66, 66]) {
+      for (let j = -4; j <= 4; j++) {
+        const a = j * .57;
+        line(cream, 6, x + Math.sin(a) * 48, -113 - Math.cos(a) * 48,
+          x + Math.sin(a) * 56, -113 - Math.cos(a) * 56);
+      }
+      dot("#b52e27", x + 3, -102, 45);
+      dot(ink, x, -113, 44);
+      dot("#593049", x, -118, 33);
+      line(cream, 9, x, -119, x - 30, x < 0 ? -142 : -93);
+    }
+    plate(ink, -113, -35, 226, 47, 11);
+    for (let i = 0; i < 8; i++) {
+      plate(i === 4 ? cream : i < 4 ? orange : "#794258", -102 + i * 26, -24, 21, 25, 3);
+    }
+    dot("#ad2927", 4, 113, 61);
+    dot(ink, 0, 103, 61);
+    dot("#a79999", 0, 100, 51);
+    dot(cream, 0, 91, 47);
+    dot(ink, 0, 90, 35);
+    dot("#8e7990", 0, 79, 28);
+    dot("#ffe7bc", 0, 71, 28);
+    line("#ffffff", 7, -14, 66, -3, 55);
+    c.restore();
+    caption(146, cream, ink, orange);
+  } else if (id === "home-pi") {
+    const ink = "#211539", paper = "#ffebbb", gold = "#ffbb59";
+    vignette("#291b5b", "#b05b98", "#ffb179");
+    stars("#ffcdd2");
+    dot(paper, -301, -133, 51);
+    shape("#673776", -760, 3, -501, 78, -349, -13, 4, 105, 331, -35, 529, 49, 760, -51, 760, 305, -760, 305);
+    shape("#43255e", -760, 122, -494, 39, -295, 127, 45, 164, 420, 15, 760, 128, 760, 315, -760, 315);
+    for (const x of [-631, -480, -346, -291, 320, 375, 528, 619]) {
+      const y = 57 - Math.abs(x) % 101;
+      line(ink, 10, x, y, x, 158);
+      for (let j = 0; j < 3; j++) dot(ink, x, y + j * 37, 24 + j * 6);
+    }
+    shape(ink, -760, 118, -351, 141, -91, 111, 369, 152, 760, 111, 760, 530, -760, 530);
+    // Eaves in the last light, porch and upstairs lights on.
+    plate(ink, -48, -153, 37, 116, 2);
+    line("#f59994", 8, -52, -152, -8, -152);
+    shape("#502e69", -232, -2, -125, -95, 93, -7, 93, 144, -232, 144);
+    shape(ink, -126, -111, 4, -111, 116, 2, -25, 2);
+    shape("#8e4b78", -220, -1, -126, -89, -31, -1, -31, 141, -220, 141);
+    line(ink, 25, -251, 11, -126, -102, -6, 10);
+    line("#ffac8f", 9, -251, 0, -126, -111, 4, -111, 116, -5);
+    dot(ink, -126, -10, 26);
+    dot(gold, -126, -10, 17);
+    for (const x of [-195, -105, -5]) {
+      const height = x === -105 ? 104 : 60;
+      plate(ink, x - 7, 34, 64, height + 14, 3);
+      plate(gold, x, 41, 50, height, 1);
+      shape(paper, x, 41, x + 50, 41, x, 88);
+      if (height === 60) {
+        line(ink, 6, x + 25, 41, x + 25, 101);
+        line(ink, 6, x, 69, x + 50, 69);
+      } else dot(ink, x + 40, 98, 4);
+    }
+    const porch = c.createLinearGradient(0, 145, 0, 265);
+    porch.addColorStop(0, "#ffb955c9");
+    porch.addColorStop(1, "#e9558100");
+    path([-105, 145, -55, 145, -113, 265, -258, 265]);
+    fill(porch);
+    // The little receiver listens across a gap in the pulse train.
+    line(ink, 13, 206, 58, 242, -66);
+    line("#ef98ae", 5, 202, 58, 238, -66);
+    dot(gold, 242, -66, 9);
+    for (const r of [53, 86, 152]) {
+      c.beginPath();
+      c.arc(242, -66, r, Math.PI * 1.03, Math.PI * 1.38);
+      stroke(paper, 10);
+    }
+    plate(ink, 73, 26, 196, 143, 23);
+    plate("#ef8086", 84, 37, 174, 111, 13);
+    plate(ink, 98, 52, 145, 29, 6);
+    line(gold, 5, 109, 66, 176, 66);
+    dot(paper, 222, 66, 7);
+    for (let i = 0; i < 7; i++) line(ink, 7, 105 + i * 12, 100, 105 + i * 12, 127);
+    dot(ink, 220, 113, 22);
+    line(paper, 5, 220, 113, 228, 102);
+    caption(177, paper, ink, "#ff8b9c");
+  } else if (id === "namecode") {
     sky("#0d2149", "#15618f", "#0a1638");
     for (let i = 0; i < 5; i++) {
       const x = 416 + (i - 2) * 138;

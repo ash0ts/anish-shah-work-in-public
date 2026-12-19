@@ -64,12 +64,12 @@ curl -sS http://localhost:3000/api/portfolio/context/v1 \
    owner caveat. If the text cannot fit intact, the result is omitted.
 5. For Play, each approved sign must still match its primary study in the
    running release. Use `null` in `approvedStudies` to withhold a sign. The
-   current release's Play deck supplies the title and summary. Supporting
-   examples can have standalone pages without being discoverable as separate
-   projects. Orbit resolves to FlowBlock and Boxjack to Commander. Reabd
-   has its own light and is withheld from v1 until separately reviewed.
-   A new repository, hosted demo, tower position or provider record
-   has no authority here.
+   current release's Play deck supplies the title and summary. Of 13 project
+   identities, nine have approved primary studies. Reabd, NaviWatch,
+   PedalPartner and Home Pi remain unavailable by ID and topic. Of the 15
+   public study pages, two are supporting examples. Orbit resolves to FlowBlock
+   and Boxjack to Commander. Adding a light, film or companion example grants
+   no agent access.
 
 The reader excludes provider data, activity, audio, source URLs, child rows,
 raw proof, metrics, private history, drafts, household data and credentials.

@@ -18,7 +18,25 @@ request path, durable store, or progressive-enhancement boundary changes.
 - `app/`: Next/Vinext public routes and server-rendered foundations.
 - `app/about/**`: Git-owned biography and reusable speaker profile around a reviewed career chronology. The career and speaker manifests own IDs and destinations; the sanitized profile owns LinkedIn.
 - `app/play/**`: My Room overview plus eight semantic object routes.
-- `lib/play-side-projects.ts` owns stable identities, the five directory groups and four sets of three skyline lights outside the eight object routes. `lib/play-project-copy.ts` supplies the Play deck labels. `app/play/projects/page.tsx` links to every study in tower order. The static directory keeps its subject groups. `components/play/room-platform/RoomProjects.tsx` owns the in-room controls and dialog. `components/play/room-3d/rooftop-layout.ts` aligns the tower and up to three active lights with keyboard targets. `components/play/rooftops/**` renders a single example. Its lazy `sky-signal.ts` maps controls to window lights. Keep reviewed data in `content/presentation/play-*.v1.json` and media in `public/assets/play/projects`. Only the standalone archive may import the complete PSP list via `lib/server/play-archive.ts`. Run the After Dark and directory cases in `tests/browser/room-quality.spec.mjs` and the study tests in `test:content`.
+- `lib/play-side-projects.ts` maps 13 projects to 15 studies outside the eight
+  object routes. The directory has six subject groups. `app/play/projects/page.tsx`
+  follows tower order in five sets of three. `lib/play-project-copy.ts` reads
+  the Play deck. `components/play/room-platform/RoomProjects.tsx` owns the
+  controls and dialog. `components/play/room-3d/rooftop-layout.ts` aligns the
+  tower and three active lights with keyboard targets.
+- `components/play/rooftops/**` renders the selected study. Its lazy
+  `sky-signal.ts` maps choices to window lights. `PracticeTools.tsx` uses local
+  examples for NaviWatch, PedalPartner and Home Pi. Refinger 6 belongs only on
+  the standalone PedalPartner page. Keep reviewed data in
+  `content/presentation/play-*.v1.json` and media in `public/assets/play/projects`.
+  Reabd’s five films share one native player with `preload="none"`. Preserve
+  direct links without JavaScript and require a play action before fetching
+  video. For any replacement, review public rights, metadata and the full cut
+  before updating the exact byte counts and SHA-256 in `scripts/reabd-exports.mjs`
+  under this skill. The 8 MiB scan limit remains for all other files.
+  Only the standalone PSP page may import the full archive through
+  `lib/server/play-archive.ts`. Run the After Dark and directory cases in
+  `tests/browser/room-quality.spec.mjs` and the study tests in `test:content`.
 - `app/play/rig`, `components/play/rig`, `lib/gear-model.ts`, and `content/play/gear.v1.json`: reviewed collection and revisioned board plan. Editorial text belongs to the Play copy deck. Keep ownership separate from placement. `scripts/gear` generates checked public JSON/TSV downloads; do not add private inventory fields or request-time Equipboard reads. The `rig` destination participates in the room contract with a local `gear-collection` source; connector IDs derive from source kind. `lib/gear-reconciliation.ts` and `scripts/gear/reconcile-equipboard.mjs` compare owner-reviewed snapshots without mutation. `content/play/equipboard-catalog.v1.json` gives every unmatched item a resolution. `lib/rig-scene.ts` owns bounded scene/guitar queries and audio routes; `RigScene.tsx` and `RigIllustrations.tsx` draw the music corner; `lib/rig-object-contract.ts` owns its seven device identities and actions. `room-3d/room-scene-layout.ts` explicitly maps the seven baked props plus the code-authored rig; `RigRoomObject.tsx` renders that merged unlit mesh without loading the inventory. See [gear collection workflow](gear-collection.md) and `components/play/rig/README.md`.
 - `components/play/**`: object-screen shell and provider-specific Play UI.
   `room-screens/ObjectScreen.tsx` owns the shared frame and navigation;
@@ -63,7 +81,9 @@ request path, durable store, or progressive-enhancement boundary changes.
 - `worker/portfolio-context.ts` handles bounded, read-only JSON lookups at
   `/api/portfolio/context/v1`. Hosted reads require the current D1 publication.
   `lib/server/portfolio-context.ts` owns evidence checks and the explicit Play
-  allowlist. Keep `app/play/projects/[study]/page.tsx` and legacy bookmarks
+  allowlist. Nine primary studies qualify. Keep Reabd, NaviWatch, PedalPartner
+  and Home Pi at `null` pending separate review. Keep
+  `app/play/projects/[study]/page.tsx` and legacy bookmarks
   aligned with `lib/play-side-projects.ts`. Update the v1 schema and
   `docs/architecture/portfolio-context.md` together. Run
   `tests/portfolio-context.test.mjs` and the built publication Worker tests.

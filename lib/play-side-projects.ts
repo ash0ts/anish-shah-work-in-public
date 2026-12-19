@@ -20,20 +20,24 @@ export const SIDE_PROJECTS = [
   { id: "commander", object: "collect", light: "#ffd47a", studies: ["lantern-crew", "namecode"] },
   { id: "eco", object: "play", light: "#78e9ba", studies: ["ridgeway"] },
   { id: "reabd", object: "listen", light: "#ff8882", studies: ["three-keys"] },
+  { id: "naviwatch", object: "move", light: "#69f4dd", studies: ["naviwatch"] },
+  { id: "pedal-partner", object: "rig", light: "#ffb379", studies: ["pedal-partner"] },
+  { id: "home-pi", object: "play", light: "#cbaaff", studies: ["home-pi"] },
 ] as const satisfies readonly Sign[];
 
 export type SideProject = (typeof SIDE_PROJECTS)[number];
 export type SideProjectId = SideProject["id"];
 export type StudyId = SideProject["studies"][number];
 
-// The five sections drive the directory and discovery. A study may have a
+// The subject groups drive the directory and discovery. A study may have a
 // rooftop of its own without becoming a separately exported agent record.
 export const PROJECT_GROUPS = [
   { id: "fieldwork", studies: ["cedar-trace", "ridgeway"] },
-  { id: "sound", studies: ["drop-d", "chord-positions"] },
+  { id: "sound", studies: ["drop-d", "chord-positions", "pedal-partner"] },
   { id: "motion", studies: ["hero-hold", "orbit", "three-keys"] },
   { id: "experiments", studies: ["at-the-station", "sunrise", "lantern-crew", "namecode"] },
   { id: "preservation", studies: ["psp-listings"] },
+  { id: "tools", studies: ["naviwatch", "home-pi"] },
 ] as const satisfies readonly { id: string; studies: readonly StudyId[] }[];
 
 export function resolveStudy(id: string) {
@@ -67,5 +71,6 @@ export const FREQUENCIES = [
   { id: "sound", signs: (["drop-d", "chord-positions", "at-the-station"] as const).map(rooftop) },
   { id: "games", signs: (["lantern-crew", "psp-listings", "namecode"] as const).map(rooftop) },
   { id: "fieldwork", signs: (["cedar-trace", "ridgeway", "hero-hold"] as const).map(rooftop) },
+  { id: "tools", signs: (["naviwatch", "pedal-partner", "home-pi"] as const).map(rooftop) },
 ] as const;
 export const SKYLINE_ORDER = FREQUENCIES.flatMap(({ signs }) => signs.map(sign => sign.study));

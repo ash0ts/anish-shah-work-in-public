@@ -1,0 +1,50 @@
+.films {
+  container-type: inline-size;
+  margin-bottom: clamp(2rem, 5cqi, 3.5rem);
+  scroll-margin-top: calc(var(--header-height) + 1rem);
+}
+.screen { scroll-margin-block: calc(var(--header-height) + .6rem) 1rem; }
+.screen p { color: var(--accent); font-size: .91rem; line-height: 1.4; margin-bottom: .9rem; text-wrap: pretty; }
+.screen video { display: block; width: 100%; aspect-ratio: 16/9; background: black; }
+.screen video:fullscreen { height: 100%; }
+.credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin-block: .4rem 1rem;
+  font-size: .86rem;
+  color: var(--dim);
+}
+.credit a { display: inline-flex; gap: .35em; align-items: center; min-height: 44px; color: var(--text); text-underline-offset: .25em; }
+.films ol { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--rule); }
+.films li a {
+  display: grid;
+  grid-template-columns: clamp(3.25rem, 17cqi, 5rem) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: clamp(.6rem, 3cqi, 1.25rem);
+  padding: .65rem .55rem;
+  text-decoration: none;
+  border-block-start: 1px solid var(--rule);
+  color: var(--text);
+}
+.films img { display: block; width: 100%; height: auto; }
+.films strong { font: 550 1rem/1.25 var(--font-body); overflow-wrap: anywhere; }
+.films li small { margin-top: .15rem; }
+.films time { font: .82rem/1.4 var(--font-mono); }
+.films li a:hover, .films li a[aria-current] { color: var(--accent); }
+.films li a:hover strong { text-decoration: underline; text-underline-offset: .22rem; }
+.films li a[aria-current] {
+  box-shadow: inset 3px 0 0 currentColor;
+  background: color-mix(in srgb, var(--accent) 9%, var(--ground));
+}
+.films :is(a,video):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@container (max-width: 22rem) {
+  .films li a { padding-inline: .38rem; }
+  .films strong { font-size: .9rem; }
+  .films time { font-size: .76rem; }
+}
+@media (forced-colors: active) {
+  .films li a[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

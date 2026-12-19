@@ -29,7 +29,7 @@ Use these cases as a starting point for contract tests with synthetic state.
 | Play ID `play:cedar` | `/play/projects/cedar-trace` |
 | Play topic `Orbit` | `play:flowblock` at `/play/projects/hero-hold` |
 | Play topic `Boxjack` | `play:commander` at `/play/projects/lantern-crew` |
-| Play ID `play:reabd` | Unavailable pending separate agent review |
+| Play IDs `play:reabd`, `play:naviwatch`, `play:pedal-partner` or `play:home-pi` | Each unavailable pending separate agent review |
 | Play ID `play:namecode` | Unavailable even though a supporting page exists |
 | Same ID after withdrawal, with an earlier result in memory | Unavailable with no retained summary or action |
 | Valid Cedar ID paired with `/play/projects/ridgeway` | Reject the mismatched destination |
@@ -76,7 +76,7 @@ answer. Check the URL independently in the server's phone handoff and the watch'
 Require exact `https://anish-shah-is.online` plus the eligible item's canonical
 `/work/<slug>` or `/play/projects/<study>` path. Reject credentials, ports, host
 lookalikes, path normalization tricks, redirects, query strings and fragments.
-All 11 studies have clean paths. Only reviewed, eligible signs contribute their
+All 15 studies have clean paths. Only nine approved projects contribute their
 primary study to agent results. Use the returned mapping. Stripping the query
 and fragment from a legacy rooftop link loses the study selection.
 

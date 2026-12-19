@@ -194,16 +194,19 @@ same order. The eight object routes keep their actions.
 | 2 | Toraneko, TabToPitch and Nihongo Partner with Quizumi |
 | 3 | Commander, Myrient and Boxjack |
 | 4 | Cedar Trace, Ridgeway and FlowBlock’s Hero hold |
+| 5 | NaviWatch, PedalPartner and Home Pi |
 
-`lib/play-side-projects.ts` separates project identity, five subject groups
-and the tower order. Each study has a light. The two FlowBlock views cross-link,
-as do Commander and Boxjack. Escape returns to the initiating control without
+`lib/play-side-projects.ts` maps 13 projects to 15 studies. The tower cycles
+through five sets of three lights. The directory groups studies by six subjects,
+placing PedalPartner under Sound and NaviWatch and Home Pi under Everyday tools.
+The two FlowBlock views cross-link, as do Commander and Boxjack.
+Escape returns to the initiating control without
 remounting the room. Store visited state by starting study. Keep wording in the
 Play deck. `lib/play-project-copy.ts` reads the labels without importing media
 or controls. The object directory still lists every study by subject.
 
 Use `studyHref(id)` for a shareable path such as `/play/projects/cedar-trace`.
-All twelve examples have a direct path without a query or fragment.
+Every study has a direct path without a query or fragment.
 `app/play/projects/[study]/page.tsx` presents one example, with links to
 **Objects list**, **All projects** and the other studies. The page works
 without JavaScript and starts no 3D renderer. Unknown studies return 404.
@@ -223,13 +226,21 @@ Room entry fetches no study media. Audio requires a play action.
   distinct. The exporter checks the guided rows against the full benchmark.
 - `play-orbit.v1.json` holds the 41 planned camera positions. The table
   preserves every pose without JavaScript. The bottle view is illustrative.
-- Reabd retains the `three-keys` path. Its lead-in and drop use production
-  timeline frames 893 and 927 at 60 fps. These are original illustrations,
-  with the isolated keyboard stills in a separate disclosure. No source video,
-  audio or song project is shipped. Etch’s contour prints are separate from
-  its original three rasters. The project index uses eleven original JPEG
-  plates from the December 2026 study collection and the Reabd cue drawing.
-  The six directing notes are text only.
+- Reabd keeps the `three-keys` path. The cue drawings illustrate frames 893
+  and 927 at 60 fps. The screening room offers five approved full music videos
+  with sound. Keep the flashing imagery and sound warning before playback.
+  Use one native player with controls and `preload="none"`. Selecting a film
+  must neither fetch video bytes nor start playback. Keep direct links to all
+  five files available without JavaScript.
+- The index pairs the Reabd cue drawing with 14 JPEG plates. Etch’s contour
+  prints are separate from its three original rasters.
+- `PracticeTools.tsx` uses native radio buttons for three local comparisons.
+  NaviWatch tests a 340 ms mic delay against eight generated samples.
+  PedalPartner distinguishes a sustained B from a second pluck. Home Pi
+  shows a receiver noticing three missed check-ins on a fictional timeline.
+  None of these examples uses a live microphone, device or service. Only the
+  standalone PedalPartner page includes Refinger 6, which moves the same
+  five pitches to a second guitar position.
 - TabToPitch uses eight CC0 synthesized guitar strums from the study collection.
   Preserve native controls and `preload="none"`. The Toraneko parts come from
   a separate score. `Commander.deck.ts` counts a shared card once, in cents.

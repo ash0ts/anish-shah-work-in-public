@@ -5,6 +5,8 @@ import { SKYLINE_ORDER, studyHref, type SideProject, type StudyId } from "@/lib/
 import samples from "@/content/presentation/play-projects.v1.json";
 import { roomDirectoryHref } from "../room-platform/room-entry-policy";
 import { skySignal, type SkySignal } from "./sky-signal";
+import { films } from "./Reabd.films";
+import { NaviWatch, PedalPartner, HomePi, Refinger } from "./PracticeTools";
 import { Archive } from "./Archive";
 import { Orbit } from "./Orbit";
 import { CedarTrace, HeroHold, Ridgeway } from "./Comparisons";
@@ -17,6 +19,9 @@ import styles from "./Projects.module.css";
 const copy = SITE_COPY.play;
 const { cedar, road, hold } = samples;
 const exhibits = {
+  naviwatch: NaviWatch,
+  "pedal-partner": PedalPartner,
+  "home-pi": HomePi,
   "at-the-station": Station,
   "chord-positions": Chords,
   "drop-d": Listening,
@@ -32,6 +37,8 @@ const exhibits = {
 } as const satisfies Record<StudyId, () => React.JSX.Element>;
 
 const destinations: Partial<Record<StudyId, [string, string]>> = {
+  naviwatch: ["https://naviwatch-research.anish-shah-emails.workers.dev/#watch", copy["projects-navi-guide"]],
+  "home-pi": ["https://github.com/ash0ts/home-pi/blob/phone-kit-v3/docs/guide/README.md", copy["projects-pi-guide"]],
   "at-the-station": ["https://github.com/ash0ts/quizumi", copy["projects-quiz-guide"]],
   "chord-positions": ["https://github.com/ash0ts/tab-to-pitch/blob/main/docs/guitar-homework-demo.md", copy["projects-tab-guide"]],
   "drop-d": ["/work/when-a-plausible-tab-is-wrong-toraneko-evidence-level-analysis", copy["projects-toraneko-story"]],
@@ -54,7 +61,7 @@ function FilmNotes() {
     <section className={styles.notes} id="cue-notes">
       <h2>{copy["projects-notes-heading"]}</h2>
       <p>{copy["projects-keys-context"]}</p>
-      <ol>{([1,2,3,4,5,6] as const).map(n => (
+      <ol>{films.map(({ key: n }) => (
         <li key={n}>
           <strong lang={n === 4 ? "ja" : undefined}>{copy[`projects-song-${n}`]}</strong>
           <p>{copy[`projects-direction-${n}`]}</p>
@@ -81,7 +88,7 @@ export function RooftopStudy({ project, current, change, onSignal, standalone = 
   const proof = standalone && evidence[current];
   const companion = project.studies.find(id => id !== current);
   const note = current !== "three-keys" && current !== "psp-listings" ? studyNote(current) : null;
-  const detail = current === "three-keys" ? ["#cue-notes", copy["projects-keys-notes"]] :
+  const detail = current === "three-keys" ? ["#screening", standalone ? copy["projects-keys-notes"] : copy["projects-reabd-handoff"]] :
     current === "psp-listings" ? ["#psp-directory", copy["projects-psp-browse"]] : ["#project-note", note!.heading];
   const position = SKYLINE_ORDER.indexOf(current);
   const next = SKYLINE_ORDER[(position + 1) % SKYLINE_ORDER.length];
@@ -129,6 +136,12 @@ export function RooftopStudy({ project, current, change, onSignal, standalone = 
                 {detail[1]}<span aria-hidden="true">→</span>
               </a>
             )}
+            {standalone && current === "three-keys" && <a href="#cue-notes">
+              {copy["projects-notes-heading"]} <span aria-hidden="true">↓</span>
+            </a>}
+            {current === "pedal-partner" && <a href={(standalone ? "" : studyHref(current)) + "#refinger"}>
+              {copy["projects-pedal-companion"]} <span aria-hidden="true">→</span>
+            </a>}
             {source && <a href={source[0]} target="_blank" rel="noopener noreferrer">
               {source[1]} <span aria-hidden="true">↗</span>
             </a>}
@@ -147,8 +160,8 @@ export function RooftopStudy({ project, current, change, onSignal, standalone = 
         <div className={styles.desk}>
           <div className={styles.example}>
             <p className={styles.prompt}>{description}</p>
-            <Example />
-            <p className={styles.result}>{result}</p>
+            <Example standalone={standalone} />
+            {current !== "three-keys" && <p className={styles.result}>{result}</p>}
           </div>
         </div>
       </div>
@@ -164,6 +177,7 @@ export function RooftopStudy({ project, current, change, onSignal, standalone = 
           </div>
         </section>
       )}
+      {standalone && current === "pedal-partner" && <Refinger />}
       {children}
       {standalone && <a className={styles.next} href={studyHref(next)} rel="next">
         <span>{copy["projects-companion"]}</span>

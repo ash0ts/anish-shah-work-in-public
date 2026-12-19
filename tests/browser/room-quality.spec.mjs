@@ -11,6 +11,26 @@ async function expectPlayOverview(page, options = {}) {
   await expect(page).toHaveURL((url) => url.pathname === "/play", options);
 }
 
+const practiceTools = [
+  { id: "naviwatch", name: "NaviWatch", action: "navi-cue", before: "0/8", after: "8/8" },
+  { id: "pedal-partner", name: "PedalPartner", action: "pedal-pluck", before: "3/4", after: "4/4" },
+  { id: "home-pi", name: "Home Pi", action: "pi-missed", before: /08:15.*No alert/, after: /08:00.*15 minutes/ },
+];
+
+async function exerciseTool(study, { action, before, after }) {
+  const reading = study.locator("fieldset").getByRole("status").first();
+  await expect(reading).toHaveText(before, { useInnerText: true });
+  await study.locator(`label[for="${action}"]`).click();
+  await expect(study.locator(`#${action}`)).toBeChecked();
+  await expect(reading).toHaveText(after, { useInnerText: true });
+}
+
+async function tuneTower(room, frequency) {
+  await room.locator("[data-tune-tower]").click();
+  await expect(room).toHaveAttribute("data-skyline", frequency);
+  await expect(room).not.toHaveAttribute("data-tuning", "true");
+}
+
 const entryControl = room => room.getByRole("button", { name: "Objects", exact: true });
 const objectControl = (panel, id) => panel.locator(`[data-room-object-control="${id}"]`);
 async function openObjects(room) {
@@ -662,8 +682,8 @@ test.describe("Play startup and illustrated chooser", () => {
       await phone.goto("/play?fixture=ready");
       await expect(phone.locator("[data-room-entry-status]")).toHaveText("Every object opens without 3D.");
       await expect(phone.locator("[data-room-overview] svg[aria-hidden=true]")).toHaveCount(8);
-      await expect(phone.locator("[data-room-project-links] a")).toHaveCount(12);
-      await expect(phone.locator("[data-room-project-links] a").last()).toHaveAttribute("href", "/play/projects/psp-listings");
+      await expect(phone.locator("[data-room-project-links] a")).toHaveCount(15);
+      await expect(phone.locator("[data-room-project-links] a").last()).toHaveAttribute("href", "/play/projects/home-pi");
       await phone.locator('[data-room-overview] [data-room-object-link="rig"]').tap();
       await expect(phone).toHaveURL(/\/play\/rig\?fixture=ready$/u);
       await expect(phone.getByRole("heading", { name: "Guitar rig", level: 1 })).toBeVisible();
@@ -876,7 +896,7 @@ test.describe("My Room 2001 browser quality", () => {
       page.getByRole("heading", { name: "My Room, 2001" }),
     ).toBeVisible();
     await expect(page.locator("[data-room-overview] a[data-room-object-link]")).toHaveCount(8);
-    await expect(page.locator("[data-room-project-links] a")).toHaveCount(12);
+    await expect(page.locator("[data-room-project-links] a")).toHaveCount(15);
     await expect(page.locator("canvas")).toHaveCount(0);
     expect(media).toEqual([]);
     await page.goto("/play/projects/drop-d", { waitUntil: "networkidle" });
@@ -1216,6 +1236,7 @@ test.describe("My Room 2001 browser quality", () => {
             await sign.locator(action).press("End");
             await expect(sign.locator(action)).toHaveAttribute("data-sky-value", "40");
           } else {
+            if (id === "three-keys") await sign.locator(action).scrollIntoViewIfNeeded();
             await sign.locator(action).click();
           }
           await expect(room).toHaveAttribute("data-sky-response", id);
@@ -1230,14 +1251,10 @@ test.describe("My Room 2001 browser quality", () => {
           await expect(light).toBeFocused();
           await expect(light).toHaveAttribute("data-visited", "true");
         }
-        await room.locator("[data-tune-tower]").click();
-        await expect(room).toHaveAttribute("data-skyline", "featured");
-        await expect(room).not.toHaveAttribute("data-tuning", "true");
-        for (const id of ["sound", "games", "fieldwork", "featured"]) {
-          await room.locator("[data-tune-tower]").click();
-          await expect(room).toHaveAttribute("data-skyline", id);
-          await expect(room).not.toHaveAttribute("data-tuning", "true");
-          await expect(room.locator("[data-open-sign][data-visited]")).toHaveCount(3);
+        for (const id of ["tools", "featured", "sound", "games", "fieldwork", "tools", "featured"]) {
+          await tuneTower(room, id);
+          await expect(room.locator("[data-open-sign]")).toHaveCount(3);
+          await expect(room.locator("[data-open-sign][data-visited]")).toHaveCount(id === "tools" ? 0 : 3);
           await expect(room.locator("[data-roof-slot]")).toHaveCount(4);
         }
         const keyboardRoof = room.locator('[data-roof-slot="2"]');
@@ -1250,6 +1267,37 @@ test.describe("My Room 2001 browser quality", () => {
         const panel = await openObjects(room);
         await expect(panel.locator("[data-room-object-control]")).toHaveCount(8);
         expect(requests.filter(url => /github\.com|\/api\/connectors|\/simulation\//.test(url))).toEqual([]);
+      } finally { await page.close(); }
+    });
+
+    test(`After Dark lets all three tools signal the skyline at ${width}px`, async ({ browser }) => {
+      // Four full tower changes and three rendered room transitions on software WebGL.
+      test.setTimeout(60_000);
+      const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch });
+      try {
+        await page.goto("/play");
+        const room = await expectRoomReady(page);
+        await room.getByRole("button", { name: "Side projects", exact: true }).click();
+        for (const id of ["sound", "games", "fieldwork", "tools"]) await tuneTower(room, id);
+        await expect(room.locator("[data-tune-tower]")).toContainText("5/5");
+        for (const [slot, tool] of practiceTools.entries()) {
+          const button = room.locator(`[data-open-sign="${tool.id}"]`);
+          const light = room.locator(`[data-roof-slot="${slot}"]`);
+          await expect(light).toHaveAccessibleName(tool.name);
+          if (touch) await button.tap();
+          else await button.click();
+          const study = room.locator(`dialog[open] [data-study="${tool.id}"]`);
+          await expect(study.locator("[data-project-page]")).toHaveAttribute("href", `/play/projects/${tool.id}#project-note`);
+          await exerciseTool(study, tool);
+          await expect(room).toHaveAttribute("data-sky-response", tool.id);
+          await page.keyboard.press("Escape");
+          await expect(button).toBeFocused();
+          await expect(light).toHaveAttribute("data-visited", "true");
+        }
+        await expect(room.locator("[data-open-sign][data-visited]")).toHaveCount(3);
+        await tuneTower(room, "featured");
+        await expect(room.locator("[data-open-sign][data-visited]")).toHaveCount(0);
+        await expectPlayOverview(page);
       } finally { await page.close(); }
     });
   }
@@ -2256,11 +2304,11 @@ test("the directory opens one rooftop at a time without JavaScript or the 3D roo
     await page.goto("/play?view=directory");
     await expect(page.locator("a[data-room-object-link]")).toHaveCount(8);
     await expect(page.locator("[data-study]")).toHaveCount(0);
-    await expect(page.locator("[data-room-project-links] a")).toHaveCount(12);
+    await expect(page.locator("[data-room-project-links] a")).toHaveCount(15);
     await page.getByRole("link", { name: "Side projects", exact: true }).click();
     await expect(page).toHaveURL("/play/projects");
-    await expect(page.locator("main ol > li")).toHaveCount(12);
-    await expect(page.locator('main a[href^="/play/projects/"]')).toHaveCount(12);
+    await expect(page.locator("main ol > li")).toHaveCount(15);
+    await expect(page.locator('main a[href^="/play/projects/"]')).toHaveCount(15);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     await page.locator('#cedar-trace').click();
     await expect(page).toHaveURL("/play/projects/cedar-trace");
@@ -2274,6 +2322,31 @@ test("the directory opens one rooftop at a time without JavaScript or the 3D roo
     await followSign(page, "EcoCorridor", "ridgeway");
     await page.locator('label[for="road-2"]').click();
     await expect(page.locator("#road-2-result")).toBeVisible();
+  } finally { await page.close(); }
+});
+
+test("the directory lets all three tools change readings without JavaScript", async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
+  try {
+    await page.goto("/play?view=directory");
+    for (const tool of practiceTools) {
+      await followSign(page, tool.name, tool.id);
+      await exerciseTool(page.locator("#rooftop"), tool);
+      if (tool.id === "pedal-partner") {
+        await page.locator('a[href="#refinger"]').click();
+        await expect(page).toHaveURL("/play/projects/pedal-partner#refinger");
+        // An anchor can be in view while the native smooth scroll is still moving.
+        await expect.poll(() => page.locator("#refinger").evaluate(section =>
+          Math.abs(section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)),
+        )).toBeLessThan(1);
+        await exerciseTool(page.locator("#refinger"), {
+          action: "refinger-fifth", before: "×02220", after: "57765×",
+        });
+      }
+      await expect(page.locator("#project-note img")).toHaveAttribute("src", `/assets/play/projects/plates/${tool.id}.jpg`);
+      await expect(page.locator("canvas")).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    }
   } finally { await page.close(); }
 });
 
@@ -2327,6 +2400,9 @@ test("the directory opens one rooftop print or music video study and returns wit
     await page.locator('label[for="dense"]').click();
     await expect(page.locator('#rooftop img[src$="dense.webp"]').first()).toBeVisible();
     await followSign(page, "Reabd", "three-keys");
+    await expect(page.locator('#screening video[controls][preload="none"]')).toHaveCount(1);
+    await expect(page.locator('#screening a[data-film][href$=".mp4"]')).toHaveCount(5);
+    await expect(page.locator("#cue-notes li")).toHaveCount(5);
     await page.locator('input[data-sky-value="drop"] + label').click();
     await expect(page.locator('input[data-sky-value="drop"]')).toBeChecked();
     await page.locator("#rooftop summary").click();
@@ -2339,4 +2415,33 @@ test("the directory opens one rooftop print or music video study and returns wit
     await expect(page.locator('#rooftop[data-study="cedar-trace"] h2')).toBeInViewport();
     await expect(page.locator("[data-room-static-stage]")).toHaveCount(1);
   } finally { await page.close(); }
+});
+
+test("Reabd changes the selected film without starting or fetching a soundtrack", async ({ page }) => {
+  const requests = [];
+  page.on("request", request => {
+    if (request.url().endsWith(".mp4")) requests.push(request.url());
+  });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/play/projects");
+  await page.locator("#three-keys").click();
+  const player = page.locator("#screening video");
+  await expect(player).toHaveCount(1);
+  await expect(player).toHaveAttribute("preload", "none");
+  await expect(page.locator("#film-warning")).toContainText("flashing");
+  await expect(page.locator("#screening a[data-film]")).toHaveCount(5);
+  for (const slug of ["chimera", "irony", "anata", "red-eyes", "right-back"]) {
+    const item = page.locator(`a[data-film="${slug}"]`);
+    await item.press("Enter");
+    await expect(item).toHaveAttribute("aria-current", "true");
+    await expect(player).toBeFocused();
+    await expect(player).toHaveAttribute("src", `/assets/play/projects/reabd/${slug}.mp4`);
+    await expect(player).toHaveAttribute("poster", `/assets/play/projects/reabd/${slug}.jpg`);
+    await expect(player).toHaveJSProperty("paused", true);
+    await expect(player).toHaveJSProperty("muted", false);
+    await expect(player).toHaveJSProperty("readyState", 0);
+    await expect(page.locator("#film-warning")).toBeInViewport();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(requests).toEqual([]);
 });

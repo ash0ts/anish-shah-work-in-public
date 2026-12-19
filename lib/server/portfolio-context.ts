@@ -32,6 +32,9 @@ const approvedStudies = {
   commander: "lantern-crew",
   eco: "ridgeway",
   reabd: null,
+  naviwatch: null,
+  "pedal-partner": null,
+  "home-pi": null,
 } as const satisfies { [P in SideProject as P["id"]]: P["studies"][0] | null };
 
 export function parsePortfolioSelector(input: unknown): Selector | null {
@@ -104,6 +107,9 @@ const subjects = {
   eco: "ecology connectivity",
   etch: "typography generative art",
   reabd: "music video TouchDesigner",
+  naviwatch: "watch speech timing",
+  "pedal-partner": "guitar practice",
+  "home-pi": "household alerts",
   commander: "tabletop games",
   myrient: "games archive catalog",
 } satisfies Record<SideProject["id"], string>;
