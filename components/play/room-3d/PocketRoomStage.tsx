@@ -14,10 +14,11 @@ import { ROOM_OBJECT_BY_ID } from "../room-platform/room-registry";
 import type { RoomObjectId } from "../room-platform/room-types";
 import { ROOM_PALETTE } from "./room-palette";
 import { ROOM_CAMERA_FRAMING } from "./room-camera-framing";
-import { RoomViewCamera, useRoomSurface } from "./RoomViewCamera";
+import { useRoomSurface } from "./RoomViewCamera";
+import type { SkylineStartup } from "./after-dark-city";
 import { RoomScene } from "./RoomScene";
 import type { RoomRotation } from "./room-math";
-import { linkPocketRoomPrograms } from "./room-program-handoff";
+import { linkPocketRoomPrograms, pocketDrawFence } from "./room-program-handoff";
 import styles from "./RoomStage.module.css";
 
 export type PocketRoomStageProps = {
@@ -63,6 +64,7 @@ function ContextAndFrameMonitor({
   onPerformanceMiss,
   onStable,
   performanceArmedAt,
+  skylineStartupRef,
 }: {
   interactionActive: { current: boolean };
   interactionEpoch: { current: number };
@@ -70,6 +72,7 @@ function ContextAndFrameMonitor({
   onPerformanceMiss: () => void;
   onStable: () => void;
   performanceArmedAt: { current: number };
+  skylineStartupRef: SkylineStartup;
 }) {
   const { gl, invalidate } = useThree();
   const frames = useRef(0);
@@ -79,6 +82,7 @@ function ContextAndFrameMonitor({
   const performanceTripped = useRef(false);
   const shaderLinksReady = useRef<(() => boolean) | null>(null);
   const drewScene = useRef(false);
+  const pendingDraw = useRef<ReturnType<typeof pocketDrawFence>>(null);
 
   useEffect(() => {
     const canvas = gl.domElement;
@@ -88,7 +92,11 @@ function ContextAndFrameMonitor({
     };
     canvas.addEventListener("webglcontextlost", handleContextLoss, { once: true });
     invalidate();
-    return () => canvas.removeEventListener("webglcontextlost", handleContextLoss);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", handleContextLoss);
+      pendingDraw.current?.dispose();
+      pendingDraw.current = null;
+    };
   }, [gl, invalidate, onContextLoss]);
 
   useFrame(({ gl, scene, camera }, rawDelta) => {
@@ -96,8 +104,32 @@ function ContextAndFrameMonitor({
       return;
     }
 
+    if (pendingDraw.current) {
+      try {
+        if (!pendingDraw.current.ready()) {
+          invalidate();
+          return;
+        }
+      } catch {
+        queueMicrotask(onContextLoss);
+        return;
+      }
+      pendingDraw.current.dispose();
+      pendingDraw.current = null;
+      if (frames.current === 2) {
+        stableSent.current = true;
+        queueMicrotask(onStable);
+        return;
+      }
+    }
+
     if (!drewScene.current) {
       try {
+        if (skylineStartupRef.current) {
+          if (skylineStartupRef.current.next().done) skylineStartupRef.current = null;
+          invalidate();
+          return;
+        }
         if (!shaderLinksReady.current) {
           shaderLinksReady.current = linkPocketRoomPrograms(gl, scene, camera);
           invalidate();
@@ -133,10 +165,15 @@ function ContextAndFrameMonitor({
         duration > 33 ? consecutiveMisses.current + 1 : 0;
     }
 
-    if (frames.current < 2) invalidate();
-    else if (!stableSent.current) {
-      stableSent.current = true;
-      queueMicrotask(onStable);
+    if (!stableSent.current) {
+      // Submission isn't completion. Keep the poster and probe in place
+      // while each initial frame finishes, especially on shared GPUs.
+      pendingDraw.current = pocketDrawFence(gl.getContext());
+      if (frames.current < 2 || pendingDraw.current) invalidate();
+      else {
+        stableSent.current = true;
+        queueMicrotask(onStable);
+      }
     }
 
     if (consecutiveMisses.current >= 3) {
@@ -173,6 +210,7 @@ export function PocketRoomStage({
   const interactionActive = useRef(false);
   const interactionEpoch = useRef(0);
   const readySent = useRef(false);
+  const skylineStartupRef = useRef<SkylineStartup["current"]>(null);
   const performanceArmedAt = useRef(Number.POSITIVE_INFINITY);
   const approachPoseId = selectedId
     ? ROOM_OBJECT_BY_ID[selectedId].approachPoseId
@@ -211,7 +249,7 @@ export function PocketRoomStage({
   }, [reportReady]);
 
   useEffect(() => {
-    // RoomApproachRig normally reports its own settled transform. Demand-mode
+    // The camera normally reports its own settled view. Demand-mode
     // rendering must not leave the poster up forever if a platform drops one
     // of those final invalidations, though. The entry has a minimum authored
     // beat and a bounded fallback that both sit inside the 650ms shell handoff.
@@ -273,7 +311,7 @@ export function PocketRoomStage({
           resize={{ offsetSize: true }}
           gl={{
             alpha: false,
-            antialias: false,
+            antialias: true,
             depth: true,
             failIfMajorPerformanceCaveat: true,
             powerPreference: "low-power",
@@ -290,7 +328,6 @@ export function PocketRoomStage({
           role="presentation"
           tabIndex={-1}
         >
-          <RoomViewCamera width={surface.width} height={surface.height} projection="pocket-perspective" zoom={zoom} />
           <ContextAndFrameMonitor
             interactionActive={interactionActive}
             interactionEpoch={interactionEpoch}
@@ -298,13 +335,12 @@ export function PocketRoomStage({
             onPerformanceMiss={onPerformanceMiss}
             onStable={handleStable}
             performanceArmedAt={performanceArmedAt}
+            skylineStartupRef={skylineStartupRef}
           />
           <RoomScene
             interactionBlocked={controlsBlocked}
-            // The poster remains visible until the scene settles. Start at
-            // the final pose instead of rendering an invisible entrance tween.
-            // User-driven turns and object approaches still animate normally.
-            animateEntry={false}
+            projection="pocket-perspective"
+            skylineStartupRef={skylineStartupRef}
             approachPoseId={approachPoseId}
             focusedId={focusedId}
             onHoverChange={handleHover}

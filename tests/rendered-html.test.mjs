@@ -5,6 +5,7 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import test, { after, before } from "node:test";
 import { fileURLToPath } from "node:url";
+import { SIDE_PROJECTS, PROJECT_GROUPS, SKYLINE_ORDER } from "../lib/play-side-projects.ts";
 import publicBundle from "../content/public/anish-content.public.v1.json" with {
   type: "json",
 };
@@ -313,6 +314,7 @@ test("all public routes expose useful server-rendered content", async () => {
         />Computer<\/strong><small>Games</i,
         />Treadmill<\/strong><small>Move</i,
         /data-room-static-stage="true"/i,
+        /data-room-project-links="true"/i,
         /aria-labelledby="room-directory-title"/i,
         /fetchpriority="high"/i,
         /my-room-2001-neutral-mobile\.[a-f0-9]{12}\.avif/i,
@@ -365,6 +367,51 @@ test("all public routes expose useful server-rendered content", async () => {
     /\b(?:I|me|my|mine|myself)\b/iu,
     "Work metadata must remain artifact-first",
   );
+});
+
+test("Play links to canonical standalone examples and still honors directory bookmarks", async () => {
+  const paths = PROJECT_GROUPS.flatMap(({ studies }) => studies.map(id => `/play/projects/${id}`));
+  const index = documentMarkup(await renderHtml("/play/projects"));
+  assert.match(index, /rel="canonical" href="https:\/\/anish-shah-is\.online\/play\/projects"/u);
+  assert.deepEqual([...index.matchAll(/href="(\/play\/projects\/[^"]+)"/gu)].map(match => match[1]), SKYLINE_ORDER.map(id => `/play/projects/${id}`));
+  assert.equal(index.match(/<small>FlowBlock<\/small>/gu)?.length, 2);
+  for (const id of ["cedar-trace", "ridgeway", "hero-hold"]) assert.ok(index.includes(`id="${id}"`));
+  assert.doesNotMatch(index, /data-room-static-stage|<canvas\b|data-study=/u);
+  for (const entry of ["/play", "/play?view=directory"]) {
+    const markup = documentMarkup(await renderHtml(entry));
+    const directory = markup.match(/<nav\b[^>]*data-room-project-links[^>]*>[\s\S]*?<\/nav>/iu)?.[0] ?? "";
+    assert.deepEqual([...directory.matchAll(/href="([^"]+)"/gu)].map(match => match[1]), paths);
+    assert.doesNotMatch(markup, /data-study=/u);
+  }
+  for (const id of SIDE_PROJECTS.flatMap(project => project.studies)) {
+    const path = `/play/projects/${id}`;
+    const response = await renderWithoutFollowingRedirect(path);
+    assert.equal(response.status, 200, path);
+    const markup = documentMarkup(await response.text());
+    const canonical = markup.match(/<link\b(?=[^>]*\brel="canonical")(?=[^>]*\bhref="([^"]+)")[^>]*>/iu)?.[1];
+    assert.equal(canonical, `https://anish-shah-is.online${path}`);
+    assert.deepEqual([...markup.matchAll(/data-study="([^"]+)"/gu)].map(match => match[1]), [id]);
+    assert.match(markup, /<h1\b[^>]*id="rooftop-title"/u);
+    if (id === "three-keys") {
+      assert.match(markup, /id="cue-notes"/);
+      assert.doesNotMatch(markup, /<(video|audio)\b/);
+    }
+    if (id === "psp-listings") assert.ok(markup.includes('href="https://myrient-memorial.vercel.app/"'));
+    if (id === "chord-positions") assert.equal(markup.match(/<audio\b[^>]*preload="none"/g)?.length, 8);
+    assert.match(markup, /href="\/play\?view=directory"/u);
+    assert.doesNotMatch(markup, /data-room-static-stage|<canvas\b|<link\b(?=[^>]*rel="preload")[^>]*href="\/assets\/play\//iu);
+  }
+  const unknown = await renderWithoutFollowingRedirect("/play/projects/unknown");
+  assert.equal(unknown.status, 404);
+  const legacy = await renderWithoutFollowingRedirect("/play?view=directory&rooftop=cedar-trace#rooftop");
+  assert.equal(legacy.status, 200);
+  const markup = documentMarkup(await legacy.text());
+  assert.match(markup, /data-room-static-stage/u);
+  assert.match(markup, /id="rooftop"/u);
+  assert.match(markup, /data-study="cedar-trace"/u);
+  for (const query of ["rooftop=cedar-trace", "view=directory&rooftop=unknown", "view=directory&rooftop=cedar-trace&rooftop=three-keys"]) {
+    assert.doesNotMatch(documentMarkup(await renderHtml(`/play?${query}`)), /data-study=/u);
+  }
 });
 
 test("About publishes a bounded career profile without resume-level private detail", async () => {

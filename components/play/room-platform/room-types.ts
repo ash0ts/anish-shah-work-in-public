@@ -61,7 +61,6 @@ export type RoomFocusTargetRegistry = {
 
 export type RoomTransitionPhase =
   | "idle"
-  | "acknowledging"
   | "approaching"
   | "navigating"
   | "presenting"
@@ -91,8 +90,8 @@ export type RoomExperienceState = {
 export type RoomExperienceAction =
   | { type: "enter" }
   | { type: "focus"; id: RoomObjectId | null }
-  | { type: "select"; id: RoomObjectId }
-  | { type: "phase"; phase: RoomTransitionPhase; epoch: number }
+  | { type: "select"; id: RoomObjectId; epoch: number }
+  | { type: "navigate"; epoch: number }
   | { type: "route"; id: RoomObjectId | null }
   | { type: "return" }
   | { type: "exit"; suppressStartup?: boolean }

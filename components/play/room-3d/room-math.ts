@@ -68,23 +68,14 @@ export function rotationFromPocketPointerDelta(
   return clampRoomRotation({ x: start.x + deltaY * 0.055, y: start.y + deltaX * 0.2 });
 }
 
-export function snapPocketRoomRotation(rotation: RoomRotation): RoomRotation {
-  const y = POCKET_ROOM_YAW_STOPS.reduce((nearest, stop) =>
-    Math.abs(stop - rotation.y) < Math.abs(nearest - rotation.y)
-      ? stop
-      : nearest,
-  );
-  return { x: clampRoomRotation(rotation).x, y };
-}
-
+// Buttons jump to the next stop in the requested direction, even when a
+// recent drag left the camera partway between authored views.
 export function adjacentPocketRoomRotation(
   rotation: RoomRotation,
   direction: -1 | 1,
 ): RoomRotation {
-  const current = snapPocketRoomRotation(rotation);
-  const index = POCKET_ROOM_YAW_STOPS.indexOf(
-    current.y as (typeof POCKET_ROOM_YAW_STOPS)[number],
-  );
-  const nextIndex = clamp(index + direction, 0, POCKET_ROOM_YAW_STOPS.length - 1);
-  return { x: current.x, y: POCKET_ROOM_YAW_STOPS[nextIndex] };
+  const y = direction > 0
+    ? POCKET_ROOM_YAW_STOPS.find(stop => stop > rotation.y)
+    : POCKET_ROOM_YAW_STOPS.findLast(stop => stop < rotation.y);
+  return clampRoomRotation({ x: rotation.x, y: y ?? rotation.y });
 }

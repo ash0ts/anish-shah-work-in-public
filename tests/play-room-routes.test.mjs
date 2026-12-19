@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
+const { ROOM_APPROACH_DURATION_MS } = await import("../components/play/room-platform/room-view.ts");
 const { isPlayPath } = await import("../worker/security-headers.ts");
 const {
   collectionQueryFrom,
@@ -130,17 +131,48 @@ test("room registries derive eight objects while connector dispatch excludes loc
   assert.match(travelRoute, /ROOM_SCREEN_LOADERS\.travel\(\)/);
 });
 
-test("the room reducer clamps rotation and ignores stale transitions", async () => {
+test("the room reducer clamps rotation and preserves failures", async () => {
   const reducer = await source("components/play/room-platform/room-reducer.ts");
   assert.match(reducer, /Math\.max\(-7, Math\.min\(7, rotation\.x\)\)/);
   assert.match(reducer, /Math\.max\(-12, Math\.min\(12, rotation\.y\)\)/);
-  assert.match(reducer, /action\.epoch !== state\.transitionEpoch\) return state/);
-  assert.match(reducer, /transitionEpoch: state\.transitionEpoch \+ 1/);
   assert.match(reducer, /entered: true, phase: "idle"/);
   assert.match(reducer, /phase: action\.id \? "presenting" : "idle"/);
   assert.match(reducer, /action\.type === "reset-view"/);
   assert.match(reducer, /if \(state\.fallbackReason\) return state/);
   assert.match(reducer, /fallbackReason: state\.fallbackReason/);
+});
+
+test("the latest approach owns navigation and leaves the saved camera intact on return", () => {
+  const initial = {
+    ...INITIAL_ROOM_STATE,
+    entered: true,
+    rotation: { x: 4.25, y: -5.7 },
+    zoom: 1.4,
+  };
+  const first = roomExperienceReducer(initial, { type: "select", id: "watch", epoch: 4 });
+  assert.equal(first.phase, "approaching");
+  assert.equal(first.selectedId, "watch");
+  const latest = roomExperienceReducer(first, { type: "select", id: "travel", epoch: 5 });
+  assert.equal(roomExperienceReducer(latest, { type: "navigate", epoch: 4 }), latest);
+  const waiting = roomExperienceReducer(latest, { type: "navigate", epoch: 5 });
+  assert.equal(waiting.phase, "navigating");
+  assert.equal(waiting.selectedId, "travel");
+  assert.equal(waiting.entered, true);
+  const destination = roomExperienceReducer(waiting, { type: "route", id: "travel" });
+  assert.equal(destination.phase, "presenting");
+  assert.equal(roomExperienceReducer(destination, { type: "navigate", epoch: 5 }), destination);
+  const back = roomExperienceReducer(destination, { type: "return" });
+  assert.equal(back.selectedId, null);
+  assert.equal(back.phase, "returning");
+  assert.equal(roomExperienceReducer(back, { type: "navigate", epoch: 5 }), back);
+  for (const from of [back, destination]) {
+    const overview = roomExperienceReducer(from, { type: "route", id: null });
+    assert.equal(overview.phase, "idle");
+    assert.equal(overview.lastObjectId, "travel");
+    assert.equal(overview.focusedId, "travel");
+    assert.deepEqual(overview.rotation, initial.rotation);
+    assert.equal(overview.zoom, initial.zoom);
+  }
 });
 
 test("room hover and rotation actions are idempotent", () => {
@@ -200,11 +232,14 @@ test("room transitions are cancellable, phased, and restore semantic focus", asy
       ].map((name) => source(`components/play/room-screens/${name}`)),
     ),
   ]);
-  assert.match(provider, /import \{ animate \} from "animejs"/);
-  assert.doesNotMatch(provider, /setTimeout\(/);
-  assert.match(provider, /animation\.cancel\(\)/);
-  assert.match(provider, /phase: "approaching"/);
-  assert.match(provider, /phase: "navigating"/);
+  assert.equal(ROOM_APPROACH_DURATION_MS, 280);
+  assert.doesNotMatch(provider, /animejs|setTimeout\(|opacity:|scale:/);
+  assert.match(provider, /cancelAnimationFrame\(frame\.current\)/);
+  assert.match(provider, /performance\.now\(\) \+ ROOM_APPROACH_DURATION_MS/);
+  assert.match(provider, /epoch !== transitionEpoch\.current/);
+  assert.match(provider, /prefers-reduced-motion: reduce/);
+  assert.match(provider, /afterApproach\(epoch, navigate\)/);
+  assert.match(provider, /routeId !== null && !supersededRoute/);
   assert.doesNotMatch(provider, /sessionRoomFailure/);
   assert.match(provider, /activeRuntimeId\.current === id\) failRoom\(reason\)/);
   assert.match(provider, /pendingFocus\.current \?\? lastInvoker\.current/);
@@ -579,18 +614,14 @@ test("object screens share a shell without taking ownership of provider data", a
   assert.match(disclosure, /Escape/);
 });
 
-test("each object screen has a distinct cancellable match-cut enhancement", async () => {
-  const matchCut = await source(
-    "components/play/room-screens/MatchCutSurface.tsx",
-  );
-  for (const id of ["watch", "read", "listen", "collect", "play", "move", "travel", "rig"]) {
-    assert.match(matchCut, new RegExp(`^  ${id}: \\{`, "m"));
-  }
-  assert.match(matchCut, /import \{ animate \} from "animejs"/);
-  assert.match(matchCut, /prefers-reduced-motion: reduce/);
-  assert.match(matchCut, /animation\.cancel\(\)/);
-  assert.match(matchCut, /onComplete: \(\) => \{[\s\S]*element\.removeAttribute\("style"\);[\s\S]*matchCutState = "settled"/);
-  assert.doesNotMatch(matchCut, /style=\{preset\.initial\}/);
+test("object screens render fully visible at first paint with opt-in entry audio", async () => {
+  const matchCut = await source("components/play/room-screens/MatchCutSurface.tsx");
+  assert.match(matchCut, /data-match-cut-object=\{objectId\}/);
+  assert.match(matchCut, /data-match-cut-surface=\{surface\}/);
+  assert.match(matchCut, /data-match-cut-state="settled"/);
+  assert.doesNotMatch(matchCut, /animejs|useLayoutEffect|opacity|transform|style=/);
+  assert.match(matchCut, /if \(!audioEnabled \|\| objectId === "listen" \|\| objectId === "rig"\) return/);
+  assert.match(matchCut, /playCue\(ENTRY_CUE_BY_OBJECT\[objectId\]\)/);
 });
 
 test("Collect defines readable ink directly against its recessed catalog", async () => {
@@ -630,16 +661,44 @@ test("Travel trip pages expose bounded semantic page-size controls", async () =>
   assert.doesNotMatch(route, /parseInt/);
 });
 
-test("side projects keep stable independent links outside the eight-object room", async () => {
-  for (const file of ["RoomOverview", "RoomControls"]) {
-    const text = await source(`components/play/room-platform/${file}.tsx`);
-    assert.match(text, /<\/ol>\s*<SideProjectsLink/u);
+test("rooftop examples use clean allowlisted paths outside the eight room objects", async () => {
+  assert.equal(roomObjectContract("projects"), null);
+  const { projectForStudy, resolveStudy, studyHref, SIDE_PROJECTS, PROJECT_GROUPS, FREQUENCIES } = await import("../lib/play-side-projects.ts");
+  const { routeObject } = await import("../components/play/room-platform/room-history.ts");
+  const page = await source("components/play/rooftops/RooftopStudy.tsx");
+  const ids = SIDE_PROJECTS.flatMap(project => project.studies);
+  assert.deepEqual(FREQUENCIES.map(group => group.id), ["featured", "sound", "games", "fieldwork"]);
+  assert.deepEqual(FREQUENCIES.map(group => group.signs.length), [3, 3, 3, 3]);
+  assert.deepEqual(FREQUENCIES[0].signs.map(sign => sign.study), ["three-keys", "sunrise", "orbit"]);
+  assert.deepEqual(PROJECT_GROUPS.flatMap(group => group.studies).sort(), [...ids].sort());
+  assert.deepEqual(FREQUENCIES.flatMap(group => group.signs.map(sign => sign.study)).sort(), [...ids].sort());
+  for (const { signs } of FREQUENCIES) {
+    assert.equal(new Set(signs.map(sign => sign.object)).size, signs.length);
   }
-  assert.match(await source("components/play/room-platform/SideProjectsLink.tsx"), /<a [^>]*href="\/play\/projects"/u);
-  const page = await source("app/play/projects/page.tsx");
-  assert.match(page, /path: "\/play\/projects"/u);
+  assert.equal(new Set(SIDE_PROJECTS.map(project => project.id)).size, 10);
+  assert.equal(ids.length, 12);
+  assert.equal(new Set(ids).size, 12);
+  assert.deepEqual(SIDE_PROJECTS.map(({ studies }) => studies[0]), [
+    "at-the-station", "chord-positions", "hero-hold", "sunrise", "drop-d",
+    "psp-listings", "cedar-trace", "lantern-crew", "ridgeway", "three-keys",
+  ]);
+  assert.equal(projectForStudy("three-keys")?.id, "reabd");
+  assert.equal(projectForStudy("namecode")?.id, "commander");
+  for (const invalid of ["", "unknown", "constructor", "__proto__", "cedar", "Cedar-trace", "cedar-trace?view=directory", "ridgeway#rooftop"]) {
+    assert.equal(resolveStudy(invalid), undefined, invalid);
+    assert.equal(projectForStudy(invalid), undefined, invalid);
+  }
+  for (const project of SIDE_PROJECTS) for (const id of project.studies) {
+    assert.equal(projectForStudy(id), project);
+    assert.deepEqual(resolveStudy(id), { project, current: id });
+    assert.equal(studyHref(id), `/play/projects/${id}`);
+    assert.equal(routeObject(studyHref(id)), null);
+  }
+  const { listings } = JSON.parse(await source("content/presentation/play-psp-listings.v1.json"));
+  assert.equal(listings.length, 3449);
+  assert.equal(new Set(listings.map(row => row.title)).size, 2147);
+  for (const row of listings) assert.deepEqual(Object.keys(row), ["title", "filename", "region", "listedAt", "displayedSize"]);
   assert.doesNotMatch(page, /use client|\bfetch\(|connector|provider|room-3d|dangerouslySetInnerHTML/iu);
-  assert.match(await source("app/sitemap.ts"), /\$\{baseUrl\}\/play\/projects/u);
   const { cedar, road, hold } = JSON.parse(await source("content/presentation/play-projects.v1.json"));
   assert.deepEqual([cedar.id, road.id, hold.id], ["cedar-trace", "ridgeway", "hero-hold"]);
   for (const { source: revision, href } of [cedar, road, hold]) {
@@ -668,4 +727,40 @@ test("side projects keep stable independent links outside the eight-object room"
     [frame, x, y, width, height]), [[1, 128, 43, 41, 100], [38, 138, 43, 41, 100], [75, 148, 43, 41, 100]]);
   assert.deepEqual(hold.before, { durationSeconds: 8, measuredFrames: 75, findingKinds: ["duration"] });
   assert.deepEqual(hold.after, { durationSeconds: 5, measuredFrames: 75, findingKinds: [] });
+});
+
+test("rooftop choices send the same values to the window grid as the local studies", async () => {
+  const { skySignal } = await import("../components/play/rooftops/sky-signal.ts");
+  const { cedar, road } = JSON.parse(await source("content/presentation/play-projects.v1.json"));
+  const lit = signal => signal.lights.filter(value => value > 0).length;
+  assert.equal(skySignal("at-the-station", "1").effect, "train");
+  assert.equal(skySignal("at-the-station", "0").effect, undefined);
+  assert.equal(lit(skySignal("chord-positions", "×5×565")), 8);
+  assert.equal(lit(skySignal("chord-positions", "8××987")), 8);
+  const start = skySignal("orbit", "0"), end = skySignal("orbit", "40");
+  assert.equal(start.lights.length, 72);
+  assert.ok(start.lights[48] === 1 && end.lights[59] === 1 && end.lights[48] < 1);
+  assert.equal(lit(skySignal("hero-hold", "0")), 2 * 8);
+  assert.equal(lit(skySignal("hero-hold", "1")), 2 * 5);
+  assert.notDeepEqual(skySignal("three-keys", "lead").lights, skySignal("three-keys", "drop").lights);
+  assert.ok(lit(skySignal("sunrise", "0")) < lit(skySignal("sunrise", "2")));
+  assert.equal(lit(skySignal("drop-d", "f".repeat(64))), 72);
+  assert.equal(lit(skySignal("drop-d", "0".repeat(64))), 0);
+  assert.ok(lit(skySignal("psp-listings", "0", 3)) > lit(skySignal("psp-listings", "2", 2)));
+  assert.equal(lit(skySignal("lantern-crew", "121100")), 5 * 6);
+  assert.ok(skySignal("namecode", "miss").lights.includes(-1));
+  assert.ok(!skySignal("namecode", "confirm").lights.includes(-1));
+  cedar.designs.forEach(({ peakChanges }, i) => {
+    const { lights, effect } = skySignal("cedar-trace", String(i));
+    assert.equal(effect, "rain");
+    assert.equal(lights.filter(value => value < 0).length, 8 * peakChanges.filter(v => v > 0).length);
+  });
+  const max = Math.max(...road.cases.flatMap(c => [...c.candidate, ...c.baseline]));
+  road.cases.forEach(({ candidate }, i) => {
+    const { lights } = skySignal("ridgeway", String(i));
+    candidate.forEach((value, j) => {
+      const x = Math.floor(j / 4), y = 4 - j % 4;
+      assert.equal(lights[y * 12 + x], Math.sqrt(value / max));
+    });
+  });
 });

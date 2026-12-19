@@ -8,6 +8,7 @@ import { tsImport } from "tsx/esm/api";
 import {
   buildCopyDeck,
   copyChangedPaths,
+  copyRiskManifest,
   parseCopyDocument,
 } from "../scripts/lib/copy-deck.mjs";
 import {
@@ -16,6 +17,7 @@ import {
   GIT_OWNED_WORK_GROUP_FIELDS,
 } from "../lib/copy-ownership.ts";
 import { COPY_PAGE_DEFINITIONS } from "../lib/copy-contract.ts";
+import { SIDE_PROJECTS } from "../lib/play-side-projects.ts";
 import { validateEditorialPatchOwnership } from "../lib/server/editorial-policy.ts";
 const {
   buildHomeStructuredData,
@@ -43,6 +45,33 @@ test("COPY_VERSION includes the reviewed Home signal and rail contract", async (
   );
   assert.match(source, /content\/presentation\/home-overview\.v2\.json/u);
   assert.match(source, /content\/presentation\/speaker-profile\.v1\.json/u);
+});
+
+test("Play side projects pair each featured object with a local example and reviewed copy", async () => {
+  const { pages } = await buildCopyDeck(root);
+  const fields = new Map((await copyRiskManifest(root)).map((field) => [field.key, field]));
+  assert.deepEqual(SIDE_PROJECTS.map(({ id, object }) => [id, object]), [
+    ["quizumi", "watch"],
+    ["tab-to-pitch", "rig"],
+    ["flowblock", "play"],
+    ["etch", "read"],
+    ["toraneko", "listen"],
+    ["myrient", "play"],
+    ["cedar", "travel"],
+    ["commander", "collect"],
+    ["eco", "play"],
+    ["reabd", "listen"],
+  ]);
+  assert.deepEqual(SIDE_PROJECTS.map(project => project.studies[0]), ["at-the-station", "chord-positions", "hero-hold", "sunrise", "drop-d", "psp-listings", "cedar-trace", "lantern-crew", "ridgeway", "three-keys"]);
+  assert.equal(fields.get("play.projects-cedar")?.route, "/play");
+  for (const { id } of SIDE_PROJECTS) {
+    for (const key of [`side-project-${id}-name`, `side-project-${id}-summary`]) {
+      assert.ok(pages.play[key]?.trim(), key);
+      const field = fields.get(`play.${key}`);
+      assert.equal(field?.risk, "fact_check", key);
+      assert.equal(field?.route, "/play", key);
+    }
+  }
 });
 
 test("speaker copy keeps factual content in fact-check fields", async () => {

@@ -1,29 +1,36 @@
+import { Vector3 } from "three";
 import type { RoomObjectDefinition } from "../room-platform/room-types";
+import { ROOM_SCENE_OBJECTS } from "./room-scene-layout.ts";
 
 export type RoomApproachPoseId = RoomObjectDefinition["approachPoseId"];
 
-export type RoomApproachTransform = Readonly<{
-  position: readonly [number, number, number];
-  scale: number;
-  yawDeg: number;
+// Aim at the actual hardware. The points are in each prop's local frame and
+// inherit placement changes from the same layout as the visible geometry.
+export const ROOM_APPROACH_POSES = {
+  "watch-approach":   { id: "watch",   point: [0, 1.06, .3] },
+  "read-approach":    { id: "read",    point: [0, 1.94, .32] },
+  "listen-approach":  { id: "listen",  point: [0, 1.08, .29] },
+  "collect-approach": { id: "collect", point: ROOM_SCENE_OBJECTS.collect.layout.motionPivot },
+  "play-approach":    { id: "play",    point: [-.35, 2.05, .3] },
+  "move-approach":    { id: "move",    point: [0, 1.38, -.74] },
+  "travel-approach":  { id: "travel",  point: ROOM_SCENE_OBJECTS.travel.layout.motionPivot },
+  "rig-approach":     { id: "rig",     point: [-.56, .8, 0] },
+} as const satisfies Record<RoomApproachPoseId, {
+  id: keyof typeof ROOM_SCENE_OBJECTS; point: readonly number[];
 }>;
 
-export const ROOM_OVERVIEW_TRANSFORM: RoomApproachTransform = Object.freeze({
-  position: [0, 0, 0] as const,
-  scale: 1,
-  yawDeg: 0,
-});
+export function roomApproachPoint(pose: RoomApproachPoseId, pocket: boolean) {
+  const { id, point } = ROOM_APPROACH_POSES[pose];
+  const layout = ROOM_SCENE_OBJECTS[id].layout;
+  const target = new Vector3().fromArray(point)
+    .multiplyScalar(layout.scale).applyAxisAngle(new Vector3(0, 1, 0), layout.rotation)
+    .add(new Vector3().fromArray(layout.position)).multiplyScalar(pocket ? .92 : 1);
+  target.y -= pocket ? .8 : .55;
+  return target;
+}
 
-export const ROOM_APPROACH_POSES: Record<
-  RoomApproachPoseId,
-  RoomApproachTransform
-> = Object.freeze({
-  "watch-approach": { position: [2.15, -0.08, 0.68], scale: 1.2, yawDeg: 4 },
-  "read-approach": { position: [1.58, -0.3, 0.72], scale: 1.18, yawDeg: 2 },
-  "listen-approach": { position: [0.48, 0.18, 1.05], scale: 1.34, yawDeg: 0 },
-  "collect-approach": { position: [1.55, 0.18, 0.92], scale: 1.27, yawDeg: 4 },
-  "play-approach": { position: [-1.58, -0.1, 0.82], scale: 1.2, yawDeg: -3 },
-  "move-approach": { position: [-1.85, -0.12, 0.68], scale: 1.18, yawDeg: -5 },
-  "travel-approach": { position: [-1.08, -0.18, 1.08], scale: 1.34, yawDeg: -2 },
-  "rig-approach": { position: [-0.55, 0.12, 0.8], scale: 1.2, yawDeg: -2 },
-});
+// Smooth position and velocity at both ends, with no spring or overshoot.
+export function roomApproachEase(elapsed: number) {
+  const t = Math.min(1, Math.max(0, elapsed));
+  return t * t * (3 - 2 * t);
+}

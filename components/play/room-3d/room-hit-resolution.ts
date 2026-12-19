@@ -4,6 +4,7 @@ export function resolveRoomRayHit(
   ray: Ray,
   hitTargets: Iterable<Object3D>,
   occluders: Iterable<Object3D>,
+  miss: unknown = null,
 ): unknown {
   const candidates = [...hitTargets, ...occluders];
   if (candidates.length === 0) return null;
@@ -15,6 +16,7 @@ export function resolveRoomRayHit(
     80,
   );
   const nearest = raycaster.intersectObjects(candidates, true)[0];
+  if (!nearest) return miss;
   // Targets may be single meshes or registered prop roots with multiple
   // visible meshes. The nearest surface still wins over everything behind it.
   for (let part: Object3D | null = nearest?.object ?? null; part; part = part.parent) {

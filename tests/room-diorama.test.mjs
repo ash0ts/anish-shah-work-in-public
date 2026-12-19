@@ -9,7 +9,10 @@ import sharp from "sharp";
 import { roomAtlasPlugin, validateRoomAtlasBytes } from "../components/play/room-3d/room-atlas.ts";
 import { BAKED_ROOM_OBJECT_IDS } from "../components/play/room-3d/room-scene-layout.ts";
 import { ROOM_OBJECT_IDS } from "../components/play/room-platform/room-object-contract.ts";
-import { roomFamiliarPose, roomPropResponse, settleRoomPose } from "../components/play/room-3d/room-prop-response.ts";
+import {
+  ROOM_HOVER_DWELL_MS, roomFamiliarPose, roomPropProgress, roomPropResponse, roomPropTarget, settleRoomPose,
+} from "../components/play/room-3d/room-prop-response.ts";
+import { interiorGeometry } from "../components/play/room-3d/after-dark-interior-geometry.ts";
 import { routeObject, markRoomHistoryEntry, clearRoomHistoryEntry, historyRoomObject, historyRoomDepth, historyRoomPath, roomReturnDepth } from "../components/play/room-platform/room-history.ts";
 
 test("the optimized first-party asset matches its hash, registry, and actual mesh budgets", async () => {
@@ -36,6 +39,23 @@ test("the optimized first-party asset matches its hash, registry, and actual mes
     const body = root.listNodes().find(node => node.getName() === "body__" + id);
     const bodyTriangles = body.getMesh().listPrimitives().reduce((sum, primitive) => sum + primitive.getIndices().getCount()/3, 0);
     assert.ok(bodyTriangles > 200, `${id} has an authored body, not a wireframe placeholder`);
+    if (id === "watch" || id === "play") {
+      // Sample the glass patch in the exported atlas. The centre of the
+      // tube must stand proud of the rim, but behind the hover strokes.
+      const prim = body.getMesh().listPrimitives()[0];
+      const uv = prim.getAttribute("TEXCOORD_0");
+      const position = prim.getAttribute("POSITION");
+      const depths = [];
+      for (let i = 0; i < uv.getCount(); i++) {
+        const [u, v] = uv.getElement(i, []);
+        if (u > .25 && u < .5 && v > .5 && v < .625) {
+          depths.push(position.getElement(i, [])[2] * body.getScale()[2] + body.getTranslation()[2]);
+        }
+      }
+      const crown = Math.max(...depths);
+      assert.ok(crown - Math.min(...depths) > .025, `${id} has convex glass`);
+      assert.ok(crown < (id === "watch" ? .514 : .358), `${id} clears its response surface`);
+    }
     const motion = root.listNodes().find(node => node.getName() === "motion__" + id);
     assert.equal(motion.getMesh(),null,"quantization must not recenter the animation pivot");
     assert.equal(motion.listChildren().length,1);
@@ -103,6 +123,54 @@ test("the familiar glances toward objects, handles interruption, then stops requ
   assert.equal(settleRoomPose(.1, 0, NaN), .1);
 });
 
+test("an incidental hover never triggers selection motion, even after a long idle", () => {
+  for (const id of ROOM_OBJECT_IDS) {
+    const preview = roomPropTarget(id, true, false);
+    assert.ok(preview > 0 && preview < 1);
+    assert.equal(roomPropTarget(id, false, false), 0);
+    assert.equal(roomPropTarget(id, true, true), 1);
+    assert.equal(roomPropTarget(id, false, true), 1);
+    assert.equal(roomPropProgress(0, preview, ROOM_HOVER_DWELL_MS), 0);
+    const halfway = roomPropProgress(0, preview, ROOM_HOVER_DWELL_MS + 75);
+    assert.equal(halfway, preview / 2);
+    assert.equal(roomPropProgress(0, preview, 10_000), preview);
+    // Retarget the displayed pose, including during a reversal.
+    assert.equal(roomPropProgress(halfway, 0, 0), halfway);
+    const leaving = roomPropProgress(halfway, 0, 36);
+    assert.ok(leaving < halfway && leaving > 0);
+    assert.ok(roomPropProgress(leaving, preview, 16) > leaving, "an interrupted exit reverses without a pause");
+    assert.equal(roomPropProgress(leaving, 1, 0), leaving);
+    assert.ok(roomPropProgress(leaving, 1, 16) > leaving, "selection skips the dwell");
+    assert.equal(roomPropProgress(leaving, 1, 195), 1);
+    assert.equal(roomPropProgress(1, 0, 180), 0);
+  }
+  assert.equal(roomPropResponse("read", roomPropTarget("read", true, false)).offsetZ, .048);
+  const globe = roomPropResponse("travel", roomPropTarget("travel", true, false));
+  assert.ok(globe.yaw > .08 && globe.yaw < .09, "the preview turns the globe about five degrees");
+});
+
+test("the masonry, paired CRTs and ten glows share three geometry batches", () => {
+  const { walls, tubes, spill } = interiorGeometry();
+  try {
+    assert.equal(walls.index.count / 3, 4);
+    assert.equal(tubes.index.count / 3, 4);
+    assert.equal(spill.index.count / 3, 20);
+    const channels = geometry => [...geometry.getAttribute("channel").array].filter((_, i) => i % 4 === 0);
+    assert.deepEqual(channels(tubes), [0, 2]);
+    assert.deepEqual(channels(spill), [0, 2, 1, 1, 1, 1, 1, 1, 1, 1]);
+    for (const mesh of [walls, tubes, spill]) {
+      const position = mesh.getAttribute("position");
+      assert.ok([...position.array].every(Number.isFinite));
+      assert.ok([...mesh.index.array].every(i => i < position.count));
+    }
+    walls.computeBoundingBox();
+    assert.equal(walls.boundingBox.max.y, 0, "masonry begins immediately below the slab");
+    assert.ok(walls.boundingBox.min.y < -4);
+  } finally {
+    walls.dispose(); tubes.dispose(); spill.dispose();
+  }
+});
+
 test("every prop response is bounded, reversible, and uses the intended axis", () => {
   for (const id of ROOM_OBJECT_IDS) {
     assert.deepEqual(roomPropResponse(id,-1), roomPropResponse(id,0));
@@ -112,12 +180,12 @@ test("every prop response is bounded, reversible, and uses the intended axis", (
     assert.ok(idle.offsetY === 0);
     assert.ok(idle.offsetZ === 0);
     assert.ok(idle.yaw === 0);
-    assert.equal(idle.scale,1);
+    assert.equal("scale" in roomPropResponse(id,1),false,"a response cannot grow the whole prop");
   }
   assert.equal(roomPropResponse("listen",1).offsetY,-.025);
   assert.equal(roomPropResponse("read",1).offsetZ,.2);
-  assert.equal(roomPropResponse("collect",1).yaw,-.6);
-  assert.equal(roomPropResponse("travel",1).yaw,Math.PI*.7);
+  assert.equal(roomPropResponse("collect",1).yaw,-.38);
+  assert.equal(roomPropResponse("travel",1).yaw,Math.PI*.135);
   for (const id of ["watch","play","move"]) {
     assert.equal(roomPropResponse(id,0).visible,false);
     assert.equal(roomPropResponse(id,1).visible,true);

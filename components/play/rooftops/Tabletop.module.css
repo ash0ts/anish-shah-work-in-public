@@ -1,0 +1,142 @@
+.turn {
+  --ink: #131939;
+  --highlight: #ffdc58;
+  --paper: #fff8e6;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.75rem), 1fr));
+  gap: 1.1rem;
+  align-items: center;
+  background: #3146cf;
+  border-radius: .74rem;
+  padding: clamp(.7rem, 4%, 1.3rem);
+  color: var(--ink);
+  font-size: .96rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .5rem .34rem;
+  justify-self: center;
+  width: min(100%, 18rem);
+}
+.board > * {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: .48rem;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  box-shadow: inset 0 -3px #141c392b, 0 3px var(--ink);
+}
+.board svg { width: 65%; height: auto; }
+.board .card {
+  background: var(--highlight);
+  cursor: pointer;
+}
+.board .card:hover { transform: translateY(-2px); }
+.turn:has([value="circle"]:checked) [for="namecode-circle"],
+.turn:has([value="pick"]:checked) [for="namecode-pick"] {
+  border: 2px dashed;
+  background: #fff098;
+  transform: translateY(-.18rem) rotate(-5deg);
+}
+.turn:has([value="confirm"]:checked) [for="namecode-pick"],
+.turn:has([value="miss"]:checked) [for="namecode-circle"] {
+  color: white;
+  background: #275fb6;
+  border: 3px double #97caff;
+  transform: rotateY(180deg);
+}
+.turn:has([value="miss"]:checked) [for="namecode-circle"] {
+  background: #575062;
+  border-color: #dad2e2;
+}
+.steps {
+  min-width: 0;
+  padding: 0 .7rem .8rem;
+  border: 2px solid var(--ink);
+  border-radius: 1rem;
+  background: var(--paper);
+  box-shadow: 3px 4px var(--ink);
+  margin: 0;
+}
+.steps legend {
+  padding: .35rem .7rem;
+  background: var(--highlight);
+  border: 2px solid;
+  border-radius: .7rem;
+  transform: rotate(-2deg);
+  font: italic 850 1.6rem/1 var(--font-body);
+  letter-spacing: -.045em;
+}
+.steps legend svg { width: 2.7rem; display: inline-block; vertical-align: middle; margin-right: .35rem; transform: rotate(-9deg); }
+.actions {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: .32rem;
+  margin-block: .85rem;
+}
+.actions label { min-width: 0; position: relative; }
+.actions > [aria-hidden], .actions :is([data-action="miss"], [data-action="confirm"]) {
+  display: none;
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.actions:has([value="clue"]:checked) > span {
+  display: flex;
+  border: 1px dashed;
+  color: #595962;
+  box-shadow: none;
+  cursor: default;
+}
+.actions:has(:is([value="circle"],[value="miss"]):checked) [data-action="miss"],
+.actions:has(:is([value="pick"],[value="confirm"]):checked) [data-action="confirm"] { display: block; }
+.actions input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.actions span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .28rem;
+  border: 1.5px solid var(--ink);
+  border-radius: .46rem;
+  box-shadow: 0 2px var(--ink);
+  font-weight: 720;
+  line-height: 1.13;
+  font-size: .875rem;
+  cursor: pointer;
+}
+.actions span { height: 100%; text-align: center; text-wrap: balance; }
+.actions label span:hover { background: #f7e6b1; }
+.actions input:checked + span {
+  background: var(--highlight);
+  box-shadow: none;
+  transform: translateY(2px);
+}
+.actions input:focus-visible + span {
+  outline: 2px solid #2049cb;
+  outline-offset: 1px;
+}
+.messages { min-height: 5.45em; font-size: .92rem; }
+.messages strong { display: block; margin-bottom: .3rem; color: #2637ad; font-weight: 800; }
+.messages > div { display: none; }
+.steps:has([value="clue"]:checked) [data-step="clue"],
+.steps:has([value="circle"]:checked) [data-step="circle"],
+.steps:has([value="miss"]:checked) [data-step="miss"],
+.steps:has([value="pick"]:checked) [data-step="pick"],
+.steps:has([value="confirm"]:checked) [data-step="confirm"] { display: block; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .card { transition: transform .32s var(--ease-out), background-color .22s, color .22s; }
+}
+@media (forced-colors: active) {
+  .turn:has([value="confirm"]:checked) [for="namecode-pick"],
+  .turn:has([value="miss"]:checked) [for="namecode-circle"],
+  .actions input:checked + span { color: HighlightText; background: Highlight; border: 3px double HighlightText; }
+  .actions input:focus + span { outline-color: Highlight; }
+}

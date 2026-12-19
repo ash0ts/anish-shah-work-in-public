@@ -59,6 +59,26 @@
       "sha256": "363b2a0a3b33b78bc5a933ece75813574070b677f723622cbbecd8200c33c29b"
     },
     {
+      "path": "content/presentation/play-cedar-screen.v1.json",
+      "bytes": 6137,
+      "sha256": "d4e5c8f205971b6255d6e870e64b69c3d01c14b9e1da5fd1dc91f4a498ab12bf"
+    },
+    {
+      "path": "content/presentation/play-orbit.v1.json",
+      "bytes": 10501,
+      "sha256": "cbe66327d4b9dd2ecb8ef517a61f7f99c105d44fe947a803a8180c0267f9ce20"
+    },
+    {
+      "path": "content/presentation/play-psp-examples.v1.json",
+      "bytes": 1834,
+      "sha256": "1dac7f1570219ba98342de9114ffd633acb12b250f29ade6cb565dd10d724421"
+    },
+    {
+      "path": "content/presentation/play-psp-listings.v1.json",
+      "bytes": 624405,
+      "sha256": "9b9a3b0ac0a86e2352644adc8ec5a6737eb64b29fcac214e255adf7a3097897c"
+    },
+    {
       "path": "content/presentation/career.v1.json",
       "bytes": 918,
       "sha256": "a61b636e010d3b60c56cf5480904fb43cdbdfc6e2367151a2881a0352e220296"

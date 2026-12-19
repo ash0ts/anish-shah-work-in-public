@@ -46,13 +46,13 @@ export function roomExperienceReducer(
       selectedId: action.id,
       focusedId: action.id,
       lastObjectId: action.id,
-      phase: "acknowledging",
-      transitionEpoch: state.transitionEpoch + 1,
+      phase: "approaching",
+      transitionEpoch: action.epoch,
     };
   }
-  if (action.type === "phase") {
-    if (action.epoch !== state.transitionEpoch) return state;
-    return { ...state, phase: action.phase };
+  if (action.type === "navigate") {
+    if (action.epoch !== state.transitionEpoch || state.phase !== "approaching") return state;
+    return { ...state, phase: "navigating" };
   }
   if (action.type === "route") {
     return {

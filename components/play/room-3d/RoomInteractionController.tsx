@@ -1,4 +1,4 @@
-import type { ThreeEvent } from "@react-three/fiber";
+import { useThree, type ThreeEvent } from "@react-three/fiber";
 import { usePathname } from "next/navigation";
 import { Ray, type Mesh, type Object3D } from "three";
 import {
@@ -14,13 +14,16 @@ import { zoomFromPinch } from "../room-platform/room-view";
 import { isRoomObjectId } from "../room-platform/room-registry";
 import { detectRoomCapability } from "./room-capability";
 import { ROOM_BASIC_MATERIALS } from "./room-materials";
+import { FREQUENCIES } from "@/lib/play-side-projects";
+import { useAfterDark } from "./AfterDarkContext";
+import { ROOM_HOVER_DWELL_MS } from "./room-prop-response";
+import { rooftopAt, TOWER } from "./rooftop-layout";
 import { resolveRoomRayHit } from "./room-hit-resolution";
 import {
   crossedRoomDragThreshold,
   POCKET_ROOM_DRAG_THRESHOLD_PX,
   rotationFromPointerDelta,
   rotationFromPocketPointerDelta,
-  snapPocketRoomRotation,
   type RoomRotation,
 } from "./room-math";
 import {
@@ -35,7 +38,7 @@ type PointerIntent =
   | {
       kind: "pending";
       pointerId: number;
-      downObject: RoomObjectId | null;
+      downObject: RoomObjectId | number | null;
       origin: readonly [number, number];
       viewportAtStart: ViewportSnapshot;
       viewAtStart: RoomRotation;
@@ -79,16 +82,24 @@ function touchDistance(touches: Map<number, TouchPoint>) {
   return left && right ? Math.hypot(right.x - left.x, right.y - left.y) : 0;
 }
 
-function resolveObjectFromRay(
+const SKY = Symbol("sky");
+const streets = FREQUENCIES.map(({ signs }) => new Map<RoomObjectId, number>(
+  signs.map(({ object }, i) => [object, i]),
+));
+
+function resolveTarget(
   ray: Ray,
   hitTargets: MutableRefObject<Map<RoomObjectId, Object3D>>,
   occluders: MutableRefObject<Set<Mesh>>,
+  pointer: { x: number; y: number },
+  size: { width: number; height: number },
+  frequency: number,
 ) {
-  const candidate = resolveRoomRayHit(
-    ray,
-    hitTargets.current.values(),
-    occluders.current.values(),
-  );
+  const candidate = resolveRoomRayHit(ray, hitTargets.current.values(), occluders.current.values(), SKY);
+  if (candidate === SKY) {
+    const slot = rooftopAt(pointer.x, pointer.y, size.width, size.height);
+    return slot === TOWER || (slot !== null && FREQUENCIES[frequency].signs[slot]) ? slot : null;
+  }
   return isRoomObjectId(candidate) ? candidate : null;
 }
 
@@ -139,6 +150,13 @@ export function RoomInteractionController({
   rotation,
   zoom,
 }: RoomInteractionControllerProps) {
+  const { size, invalidate } = useThree();
+  const { hand, setHandActive, hover, select, frequency } = useAfterDark();
+  const streetForObject = streets[frequency];
+  const position = (event: ThreeEvent<PointerEvent>) => ({
+    x: event.nativeEvent.offsetX / size.width,
+    y: event.nativeEvent.offsetY / size.height,
+  });
   const pocket = presentation === "pocket";
   const pathname = usePathname();
   const intent = useRef<PointerIntent>({ kind: "idle" });
@@ -169,20 +187,43 @@ export function RoomInteractionController({
     }
   }, []);
 
-  const queueHover = useCallback(
-    (ray: Ray) => {
-      hoverRay.current.copy(ray);
-      if (hoverFrame.current !== null) return;
+  const dwell = useRef<{ object: RoomObjectId; timer: number } | null>(null);
+  const cancelDwell = useCallback(() => {
+    if (!dwell.current) return;
+    window.clearTimeout(dwell.current.timer);
+    dwell.current = null;
+  }, []);
+  const clearHover = useCallback(() => {
+    cancelDwell();
+    setHandActive(false);
+    hover(null);
+    onHoverChange(null);
+    invalidate();
+  }, [cancelDwell, hover, invalidate, onHoverChange, setHandActive]);
 
-      hoverFrame.current = requestAnimationFrame(() => {
-        hoverFrame.current = null;
-        onHoverChange(
-          resolveObjectFromRay(hoverRay.current, hitTargets, occluders),
-        );
-      });
-    },
-    [hitTargets, occluders, onHoverChange],
-  );
+  const queueHover = (event: ThreeEvent<PointerEvent>) => {
+    hoverRay.current.copy(event.ray);
+    Object.assign(hand.current, position(event));
+    if (hoverFrame.current !== null) return;
+    hoverFrame.current = requestAnimationFrame(() => {
+      hoverFrame.current = null;
+      const hit = resolveTarget(hoverRay.current, hitTargets, occluders, hand.current, size, frequency);
+      const object = typeof hit === "string" ? hit : null;
+      setHandActive(hit === null);
+      // A quick pass over a prop only catches the light. A deliberate
+      // pause reveals its rooftop, while the lights themselves work at once.
+      if (!object || object !== dwell.current?.object) {
+        cancelDwell();
+        hover(typeof hit === "number" ? hit : null);
+        const project = object && streetForObject.get(object);
+        if (object && project != null) {
+          dwell.current = { object, timer: window.setTimeout(() => hover(project), ROOM_HOVER_DWELL_MS) };
+        }
+      }
+      onHoverChange(object);
+      invalidate();
+    });
+  };
 
   const cancelGesture = useCallback(
     (restoreView: boolean) => {
@@ -206,12 +247,12 @@ export function RoomInteractionController({
         onRotationPreview(current.viewAtStart);
       }
       onInteractionActiveChange?.(false);
-      onHoverChange(null);
+      clearHover();
     },
     [
       cancelHoverFrame,
       cancelPendingSelection,
-      onHoverChange,
+      clearHover,
       onInteractionActiveChange,
       onRotationPreview,
     ],
@@ -259,7 +300,7 @@ export function RoomInteractionController({
         if (beforePinch.kind === "dragging") onRotationPreview(beforePinch.viewAtStart);
         intent.current = { kind: "idle" };
         cancelHoverFrame();
-        onHoverChange(null);
+        clearHover();
         if (touches.current.size === 2 && !pinch.current) {
           pinch.current = { distance: touchDistance(touches.current), zoom, viewport: roomViewportSnapshot() };
           onInteractionActiveChange?.(true);
@@ -267,7 +308,6 @@ export function RoomInteractionController({
           pinch.current = "draining";
         }
         event.stopPropagation();
-        pointer.preventDefault();
         captureTarget?.setPointerCapture(event.pointerId);
         return;
       }
@@ -290,7 +330,6 @@ export function RoomInteractionController({
     }
 
     event.stopPropagation();
-    event.nativeEvent.preventDefault();
 
     if (intent.current.kind !== "idle") {
       cancelGesture(true);
@@ -302,7 +341,7 @@ export function RoomInteractionController({
     intent.current = {
       kind: "pending",
       pointerId: event.pointerId,
-      downObject: resolveObjectFromRay(event.ray, hitTargets, occluders),
+      downObject: resolveTarget(event.ray, hitTargets, occluders, position(event), size, frequency),
       origin,
       viewportAtStart: roomViewportSnapshot(),
       viewAtStart: rotation,
@@ -333,7 +372,7 @@ export function RoomInteractionController({
     const current = intent.current;
     if (current.kind === "idle") {
       if (isRoomInteractivePointer(event.nativeEvent.pointerType)) {
-        queueHover(event.ray);
+        queueHover(event);
       }
       return;
     }
@@ -368,7 +407,7 @@ export function RoomInteractionController({
         captureTarget: current.captureTarget,
       };
       onInteractionActiveChange?.(true);
-      onHoverChange(null);
+      clearHover();
     }
 
     const updated = intent.current;
@@ -419,23 +458,19 @@ export function RoomInteractionController({
     }
 
     const resumeHoverFromRelease = current.kind === "pending";
-    let selectedObject: RoomObjectId | null = null;
+    let selectedObject: RoomObjectId | number | null = null;
     let selectionViewport: ViewportSnapshot | null = null;
     let selectionView: typeof currentView.current | null = null;
     if (current.kind === "pending") {
-      const upObject = resolveObjectFromRay(event.ray, hitTargets, occluders);
-      if (current.downObject && current.downObject === upObject &&
+      const upObject = resolveTarget(event.ray, hitTargets, occluders, position(event), size, frequency);
+      if (current.downObject !== null && current.downObject === upObject &&
           current.zoomAtStart === zoom && current.viewAtStart === rotation) {
         selectedObject = current.downObject;
         selectionViewport = current.viewportAtStart;
         selectionView = currentView.current;
       }
     } else {
-      onRotationCommit(
-        pocket
-          ? snapPocketRoomRotation(current.latestView)
-          : current.latestView,
-      );
+      onRotationCommit(current.latestView);
     }
 
     intent.current = { kind: "idle" };
@@ -445,12 +480,12 @@ export function RoomInteractionController({
       isRoomInteractivePointer(event.nativeEvent.pointerType) &&
       event.nativeEvent.pointerType !== "touch"
     ) {
-      queueHover(event.ray);
+      queueHover(event);
     } else {
-      onHoverChange(null);
+      clearHover();
     }
 
-    if (selectedObject && selectionViewport) {
+    if (selectedObject !== null && selectionViewport) {
       // Resizing a touch viewport can synthesize a pointer-up immediately
       // before the browser dispatches its resize event. Defer activation so
       // environment cancellation wins, then re-check the live projection
@@ -466,7 +501,8 @@ export function RoomInteractionController({
         ) {
           return;
         }
-        onSelect(selectedObject);
+        if (typeof selectedObject === "number") select(selectedObject);
+        else onSelect(selectedObject);
       };
       if (event.nativeEvent.pointerType === "touch") {
         // A short confirmation window lets mobile browsers finish synthetic
@@ -483,7 +519,7 @@ export function RoomInteractionController({
   const handlePointerLeave = () => {
     if (intent.current.kind === "idle") {
       cancelHoverFrame();
-      onHoverChange(null);
+      clearHover();
     }
   };
 

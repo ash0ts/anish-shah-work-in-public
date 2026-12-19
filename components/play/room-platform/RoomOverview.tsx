@@ -3,10 +3,11 @@ import { routeWithPreviewFixture } from "./preview-fixture-navigation";
 import { ROOM_OBJECTS } from "./room-registry";
 import { RoomDirectoryLink } from "./RoomDirectoryLink";
 import { RoomEntryControl } from "./RoomEntryControl";
-import { SideProjectsLink } from "./SideProjectsLink";
 import { RoomObjectGlyph } from "./RoomObjectGlyph";
 import { RevealSimulationControl } from "./RevealSimulationControl";
 import styles from "./RoomOverview.module.css";
+import { SideProjectsLink } from "./SideProjectsLink";
+import { ProjectLinks } from "./SideProjects";
 import { SITE_COPY } from "@/lib/copy";
 
 const entryMessages = {
@@ -23,10 +24,12 @@ const entryClasses = { link: styles.entryLink, container: styles.entry, status: 
 
 export function RoomOverview({
   fixture,
+  rooftop,
   simulationEnabled = false,
   travelEnabled = false,
 }: {
   fixture?: PreviewFixtureScenario;
+  rooftop?: React.ReactNode;
   simulationEnabled?: boolean;
   travelEnabled?: boolean;
 }) {
@@ -40,9 +43,9 @@ export function RoomOverview({
       id="main"
     >
       <link rel="preload" as="image" type="image/avif" fetchPriority="high"
-        media="(max-width: 767px)" href="/assets/play/my-room-2001-neutral-mobile.cb7ee0619308.avif" />
+        media="(max-width: 767px)" href="/assets/play/my-room-2001-neutral-mobile.477fda87c60a.avif" />
       <link rel="preload" as="image" type="image/avif" fetchPriority="high"
-        media="(min-width: 768px)" href="/assets/play/my-room-2001-neutral.4edcf2c380f5.avif" />
+        media="(min-width: 768px)" href="/assets/play/my-room-2001-neutral.d583267dba35.avif" />
       <header className={styles.intro}>
         <h1>{SITE_COPY.play["intro-title"]}</h1>
         <div>
@@ -64,16 +67,16 @@ export function RoomOverview({
           <picture>
             <source
               media="(max-width: 767px)"
-              srcSet="/assets/play/my-room-2001-neutral-mobile.cb7ee0619308.avif"
+              srcSet="/assets/play/my-room-2001-neutral-mobile.477fda87c60a.avif"
               type="image/avif"
             />
             <source
-              srcSet="/assets/play/my-room-2001-neutral.4edcf2c380f5.avif"
+              srcSet="/assets/play/my-room-2001-neutral.d583267dba35.avif"
               type="image/avif"
             />
             <source
               media="(max-width: 767px)"
-              srcSet="/assets/play/my-room-2001-neutral-mobile.e1cc0d1ad2de.webp"
+              srcSet="/assets/play/my-room-2001-neutral-mobile.0a5eef76f92f.webp"
               type="image/webp"
             />
             <img
@@ -83,7 +86,7 @@ export function RoomOverview({
               height="1000"
               loading="eager"
               sizes="(max-width: 767px) calc(100vw - 2rem), 60vw"
-              src="/assets/play/my-room-2001-neutral.30364e150078.webp"
+              src="/assets/play/my-room-2001-neutral.afcf7601a7f2.webp"
               width="1600"
             />
           </picture>
@@ -103,9 +106,14 @@ export function RoomOverview({
               </li>
             ))}
           </ol>
-          <SideProjectsLink className={styles.projects} />
+
         </nav>
       </section>
+      <section className={styles.projects}>
+        <h2><SideProjectsLink className={styles.allProjects} /></h2>
+        <ProjectLinks className={styles.projectLinks} />
+      </section>
+      {rooftop}
     </main>
   );
 }

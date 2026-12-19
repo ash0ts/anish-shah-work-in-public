@@ -875,6 +875,10 @@ test("the CSS architecture is scoped and has no page-level overflow masking", as
     "selector": ".sleeve"
   },
   {
+    "file": "components/play/rooftops/Etch.module.css",
+    "selector": ".crop"
+  },
+  {
     "file": "components/play/room-3d/RoomStage.module.css",
     "selector": ".stage"
   },

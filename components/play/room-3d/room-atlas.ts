@@ -1,4 +1,4 @@
-import { ClampToEdgeWrapping, NearestFilter, NearestMipmapNearestFilter, Texture } from "three";
+import { ClampToEdgeWrapping, NearestFilter, LinearMipmapLinearFilter, Texture } from "three";
 import type { GLTFLoaderPlugin, GLTFParser } from "three/addons/loaders/GLTFLoader.js";
 
 export function validateRoomAtlasBytes(bytes: ArrayBuffer): void {
@@ -41,7 +41,7 @@ export function roomAtlasPlugin(parser: GLTFParser): GLTFLoaderPlugin {
       texture.flipY = false;
       texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
       texture.magFilter = NearestFilter;
-      texture.minFilter = NearestMipmapNearestFilter;
+      texture.minFilter = LinearMipmapLinearFilter;
       texture.needsUpdate = true;
       texture.addEventListener("dispose", () => bitmap.close());
       return texture;

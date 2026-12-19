@@ -6,21 +6,18 @@ export function afterRoomFirstPaint(signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     let observer: PerformanceObserver | undefined;
     let frame: number | undefined;
+    let fallback: ReturnType<typeof setTimeout> | undefined;
     let finished = false;
     const finish = () => {
       if (finished) return;
       finished = true;
       observer?.disconnect();
+      if (fallback !== undefined) clearTimeout(fallback);
       if (frame !== undefined) cancelAnimationFrame(frame);
       signal?.removeEventListener("abort", finish);
       resolve();
     };
     signal?.addEventListener("abort", finish, { once: true });
-    // Even a browser that advertises Paint Timing can omit the entry. Two
-    // visible frames provide a paint opportunity without an indefinite wait.
-    frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(finish);
-    });
     if (typeof PerformanceObserver !== "undefined" &&
         PerformanceObserver.supportedEntryTypes?.includes("paint")) {
       try {
@@ -28,9 +25,17 @@ export function afterRoomFirstPaint(signal?: AbortSignal): Promise<void> {
           if (list.getEntries().some((entry) => entry.name === "first-contentful-paint")) finish();
         });
         observer.observe({ type: "paint", buffered: true });
+        // Animation frames can run before the compositor presents the
+        // poster. Trust the paint event, but allow for a silent observer.
+        fallback = setTimeout(finish, 1_000);
+        return;
       } catch {
-        // The frame fallback still owns completion when observation fails.
+        observer?.disconnect();
+        observer = undefined;
       }
     }
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(finish);
+    });
   });
 }
