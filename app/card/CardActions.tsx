@@ -1,21 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import styles from "./card.module.css";
 
 type Labels = Record<"save" | "share" | "copy" | "copied" | "manual" | "failed", string>;
 
+// These capabilities are fixed for the document. Keep the server and the
+// first client render identical, including in browsers without either API.
+const subscribe = () => () => {};
+const unavailable = () => false;
+const canCopy = () => typeof navigator.clipboard?.writeText === "function";
+const canShare = () => typeof navigator.share === "function";
+
 export function CardActions({ url, name, labels }: { url: string; name: string; labels: Labels }) {
-  const [available, setAvailable] = useState({ copy: false, share: false });
+  const copyAvailable = useSyncExternalStore(subscribe, canCopy, unavailable);
+  const shareAvailable = useSyncExternalStore(subscribe, canShare, unavailable);
   const [notice, setNotice] = useState("");
   const copied = notice === labels.copied;
-
-  useEffect(() => {
-    setAvailable({
-      copy: typeof navigator.clipboard?.writeText === "function",
-      share: typeof navigator.share === "function",
-    });
-  }, []);
 
   useEffect(() => {
     if (!copied) return;
@@ -51,13 +52,13 @@ export function CardActions({ url, name, labels }: { url: string; name: string; 
           </svg>
           {labels.save}
         </a>
-        {available.copy && <button type="button" onClick={copyLink}>
+        {copyAvailable && <button type="button" onClick={copyLink}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             {copied ? <path d="m4 13 5 5L20 6" /> : <path d="m9 15 6-6m-4-2 2-2a4.25 4.25 0 1 1 6 6l-2 2m-4 4-2 2a4.25 4.25 0 1 1-6-6l2-2" />}
           </svg>
           {copied ? labels.copied : labels.copy}
         </button>}
-        {available.share && <button type="button" onClick={share}>
+        {shareAvailable && <button type="button" onClick={share}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2" />
           </svg>
