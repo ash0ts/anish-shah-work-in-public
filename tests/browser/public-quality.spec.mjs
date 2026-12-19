@@ -640,7 +640,7 @@ test("mobile Work keeps search, calendar years, and filter-sheet focus synchroni
   ).toBeVisible();
   await expect(
     page.locator('[data-variant="context"]:visible'),
-  ).toHaveCount(4);
+  ).toHaveCount(6);
   const clearOrganization = page.getByRole("link", {
     name: "Remove Google Cloud organization filter",
   });
@@ -726,7 +726,10 @@ test("mobile Work keeps primary filter actions readable at 320px", async ({
   await expect(organizationLens).toHaveAttribute("open", "");
   await expect(
     organizationLens.locator('[data-variant="directory"]:visible'),
-  ).toHaveCount(24);
+  ).toHaveCount(45);
+  const employer = organizationLens.getByRole("link", { name: /^CoreWeave:/ });
+  await expect(employer.locator('[data-relationship="built-at"]')).toBeVisible();
+  await expect(employer.locator('[data-relationship="presented-with-or-at"]')).toBeVisible();
 
   const overflow = await pageOverflow(page);
   expect(overflow.offenders).toEqual([]);
@@ -1101,10 +1104,13 @@ test("public routes retain semantic fallbacks without JavaScript", async ({ brow
   await expect(organizations).toHaveAttribute("open", "");
   await expect(
     organizations.locator('[data-variant="directory"]'),
-  ).toHaveCount(24);
+  ).toHaveCount(45);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(391);
+  await organizations.getByRole("link", { name: /^Fully Connected:/ }).click();
+  await expect(page.locator("#work-index-title")).toHaveText("Fully Connected projects");
+  await expect(page.locator("li[data-work-id]")).toHaveCount(4);
   await context.close();
 });
 

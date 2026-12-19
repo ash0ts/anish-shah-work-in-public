@@ -7,7 +7,10 @@ GenAI application development at Google Cloud Startup School
 Google Cloud GenAI Startup School
 
 ## summary
-One GenAI application-development lesson ran across two regional Startup School sessions.
+The Americas and EMEA/APAC sessions covered the same approach to building generative AI applications with W&B.
 
 ## role-summary
 Presented both regional sessions
+
+## work-done-1
+Presented with Shai Alon and Ivan Nardini in the recorded Startup School session.

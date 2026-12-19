@@ -7,7 +7,13 @@ Fine-tuning Azure OpenAI models with W&B
 Azure OpenAI model customization
 
 ## summary
-Azure OpenAI Service fine-tuning with W&B was taught across two sessions.
+The webinar and Microsoft’s theater session at NVIDIA GTC showed how to fine-tune Azure OpenAI models with W&B.
 
 ## role-summary
-Presenter across both sessions
+Webinar and theater presenter
+
+## work-done-1
+Co-presented the March 4 webinar with Alicia Frame and Chris Van Pelt.
+
+## work-done-2
+Presented the material at Microsoft’s booth on March 20.

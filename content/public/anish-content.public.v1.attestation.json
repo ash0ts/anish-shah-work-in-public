@@ -1,12 +1,12 @@
 {
   "schemaVersion": "1.0",
-  "contentVersion": "9fbe9f6b3c94c4a6",
-  "generatedAt": "2026-11-15T00:00:00.000Z",
+  "contentVersion": "27bdbfbf0416db2e",
+  "generatedAt": "2026-12-18T00:00:00.000Z",
   "artifacts": [
     {
       "path": "content/public/anish-content.public.v1.json",
-      "bytes": 725690,
-      "sha256": "ffdb52bb7fbaccd2ea5d644022a88ba2d3cff6b1362a57148320d2fb8a5e5b4e"
+      "bytes": 911752,
+      "sha256": "07e311856d4ea1691c282aa6d040a1fff58c67d86be71f8a3a7149afb3234b2a"
     },
     {
       "path": "content/schema/anish-content.schema.json",
@@ -20,8 +20,8 @@
     },
     {
       "path": "content/curation/content-v1.1.json",
-      "bytes": 16937,
-      "sha256": "b7b03a01543af87af5fa1af8c69cc2711158e086c62d4d8153aebcb8a2dde8e0"
+      "bytes": 18088,
+      "sha256": "53b881caf509e6561724591f36b26d2649dc5a08f522af7a494696a096648401"
     },
     {
       "path": "content/curation/public-claim-upgrades.v1.json",
@@ -30,13 +30,13 @@
     },
     {
       "path": "content/curation/work-groups.v1.json",
-      "bytes": 18301,
-      "sha256": "dc5f38cf0fba3a6f80b805fcdef8a5cedf8507403cdd4e9d47601f675119099e"
+      "bytes": 19786,
+      "sha256": "fc0fc50a1fca97aed09889a3affd728fba20c0b0d739404eb1fd3395d8b53c6c"
     },
     {
       "path": "content/curation/portfolio-updates.v1.json",
-      "bytes": 31390,
-      "sha256": "ba549711a33e39ff69a503328614f8c892e2a665154beda1bcd71558fe7a6912"
+      "bytes": 126099,
+      "sha256": "fb29c6a377d01aba06d80215bed8bf5fc1624e58a122cfeefddd4a67c0c00640"
     },
     {
       "path": "content/presentation/metric-groups.v1.json",
@@ -65,8 +65,8 @@
     },
     {
       "path": "content/presentation/work-organizations.v1.json",
-      "bytes": 11067,
-      "sha256": "a85e1e8610598d761209c667ae0647d3ade7335345691febdd512e37d5974fe6"
+      "bytes": 20151,
+      "sha256": "26e909fca27622894f13bb1f1c72535e1e51f1e3b359ed4a7590fda7f47dccad"
     },
     {
       "path": "content/presentation/brand-assets.v1.json",
@@ -101,16 +101,16 @@
   ],
   "generator": {
     "moduleCount": 13,
-    "sha256": "0a58c1d70fe1ebe9e84e0d7ffbb900bf91132f983c16dee88405cb976aca93ea"
+    "sha256": "29b2ada89e1d8ece0948369cd25dc40704a9fae3c2b74203f218ee45a9ee306e"
   },
   "counts": {
-    "items": 202,
-    "entities": 143,
-    "workGroups": 88,
+    "items": 259,
+    "entities": 193,
+    "workGroups": 113,
     "metrics": 19,
     "metricGroups": 4,
-    "evidence": 210,
-    "relations": 67,
+    "evidence": 246,
+    "relations": 69,
     "collections": 9,
     "narratives": 5,
     "sourceSnapshots": 3
@@ -118,10 +118,10 @@
   "sourceSummary": {
     "footprintRows": 184,
     "impactRows": 95,
-    "supplementalArtifacts": 18,
-    "publicItems": 202,
+    "supplementalArtifacts": 75,
+    "publicItems": 259,
     "approvedMetricCount": 19,
     "footprintBackedUniqueWorks": 99,
-    "supplementalUniqueWorks": 7
+    "supplementalUniqueWorks": 57
   }
 }

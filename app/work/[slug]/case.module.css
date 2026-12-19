@@ -584,6 +584,12 @@
   color: rgba(255, 255, 255, 0.58);
 }
 
+@media (min-width: 761px) {
+  .facts:has(> div:nth-child(4)) {
+    grid-template-columns: 1.2fr 0.8fr 1fr 1fr;
+  }
+}
+
 @media (max-width: 1050px) {
   .content {
     grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.6fr);

@@ -26,19 +26,19 @@ const {
   workOrganizationFilterLabel,
 } = await tsImport("../lib/work-archive-query.ts", import.meta.url);
 
-test("the curated organization contract resolves exactly the vetted 24 marks", () => {
+test("the curated organization contract resolves the reviewed employers, contributors and hosts", () => {
   const parsed = validateWorkOrganizationManifest(publicBundle);
   const resolved = workOrganizationMarksFrom(publicBundle);
   const sections = workOrganizationSectionsFrom(publicBundle);
 
-  assert.equal(parsed.marks.length, 24);
-  assert.equal(resolved.length, 24);
+  assert.equal(parsed.marks.length, 45);
+  assert.equal(resolved.length, parsed.marks.length);
   assert.deepEqual(
     sections.map(({ id, marks }) => [id, marks.length]),
     [
-      ["built-at", 1],
+      ["built-at", 2],
       ["contributed-to", 8],
-      ["presented-with-or-at", 15],
+      ["presented-with-or-at", 35],
     ],
   );
   assert(resolved.every(({ projectCount }) => projectCount > 0));
@@ -59,7 +59,7 @@ test("the curated organization contract resolves exactly the vetted 24 marks", (
   );
   assert.equal(
     resolved.find(({ id }) => id === "weights-biases")?.projectCount,
-    40,
+    68,
   );
   assert.equal(
     resolved.find(({ id }) => id === "google-cloud")?.projectCount,
@@ -103,26 +103,60 @@ test("strict validation rejects missing evidence and duplicate presentation iden
   );
 });
 
-test("Work archive records carry mark IDs and curated organization queries return exact projects", () => {
+test("every directory filter returns exactly its advertised projects, even for legacy ecosystem IDs", () => {
   const records = workArchiveRecordsFrom(publicBundle);
-  const google = workOrganizationMarksFrom(publicBundle).find(
-    ({ id }) => id === "google-cloud",
-  );
-  assert(google);
+  for (const mark of workOrganizationMarksFrom(publicBundle)) {
+    const results = filterWorkArchiveRecords(
+      records,
+      parseWorkArchiveQuery({ organization: mark.id }),
+    );
+    assert.deepEqual(
+      results.map(({ id }) => id).sort(),
+      [...mark.workGroupIds].sort(),
+      mark.id,
+    );
+    assert(
+      results.every(({ organizationMarkIds }) =>
+        organizationMarkIds.includes(mark.id),
+      ),
+      mark.id,
+    );
+  }
+});
 
-  const results = filterWorkArchiveRecords(
-    records,
-    parseWorkArchiveQuery({ organization: "google-cloud" }),
+test("repeat workshops and academic hosts retain one project per topic", () => {
+  const marks = new Map(
+    workOrganizationMarksFrom(publicBundle).map((mark) => [mark.id, mark]),
   );
-  assert.deepEqual(
-    results.map(({ id }) => id).sort(),
-    [...google.workGroupIds].sort(),
-  );
-  assert(
-    results.every(({ organizationMarkIds }) =>
-      organizationMarkIds.includes("google-cloud"),
-    ),
-  );
+  assert.deepEqual(marks.get("fully-connected").workGroupIds, [
+    "group:standalone:oc-fp-0015",
+    "group:talks:architecting-agents",
+    "group:standalone:oc-fp-0042",
+    "group:portfolio:your-agent-learned-to-cheat",
+  ]);
+  for (const id of ["weights-biases", "coreweave"]) {
+    assert.equal(marks.get(id).group, "built-at");
+    assert.deepEqual(marks.get(id).secondaryGroups, ["presented-with-or-at"]);
+    assert(marks.get(id).workGroupIds.includes("group:standalone:wk-fp-0161"));
+  }
+  assert.deepEqual(marks.get("neurips").workGroupIds, ["group:portfolio:openfold-neurips"]);
+  for (const id of ["university-of-waterloo", "national-university-of-singapore"]) {
+    assert.deepEqual(marks.get(id).workGroupIds, [
+      "group:portfolio:university-ml-competitions",
+    ]);
+  }
+  for (const id of [
+    "uc-berkeley",
+    "georgetown-university",
+    "nyu",
+    "columbia-university",
+    "norquest-college",
+    "ibm",
+  ]) {
+    assert.deepEqual(marks.get(id).workGroupIds, [
+      "group:portfolio:guest-ml-teaching",
+    ]);
+  }
 });
 
 test("legacy raw organization and ecosystem query values remain compatible", () => {
@@ -175,7 +209,7 @@ test("contextual marks use the complete filtered scope and retain a selected mar
     records,
     selected.id,
   );
-  assert.equal(context.matchingMarkCount, 24);
+  assert.equal(context.matchingMarkCount, allMarks.length);
   assert.equal(context.marks.length, 6);
   assert(context.marks.some(({ id }) => id === selected.id));
   assert(

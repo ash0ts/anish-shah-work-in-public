@@ -15,10 +15,10 @@ export function applyPortfolioUpdates(curation, workGroups, updates) {
       throw new Error(`Unknown portfolio update field: ${key}`);
     }
   }
-  // Later metric reviews must not redate previously reviewed project evidence.
-  const metricsReviewedAt = updates.metricsReviewedAt ?? updates.reviewedAt;
-  if (!DATE.test(metricsReviewedAt) || metricsReviewedAt < updates.reviewedAt) {
-    throw new Error("Metric review date must be valid and cannot precede the portfolio review");
+  // Project and measurement reviews advance independently.
+  const metricsReviewedAt = updates.metricsReviewedAt;
+  if (!DATE.test(metricsReviewedAt)) {
+    throw new Error("Metric observations require their own review date");
   }
   for (const key of ["items", "entities", "groups", "metricObservations"]) {
     if (!Array.isArray(updates[key])) throw new Error(`Missing update list: ${key}`);
@@ -39,7 +39,11 @@ export function applyPortfolioUpdates(curation, workGroups, updates) {
     if (item.dateStart && !/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/u.test(item.dateStart)) {
       throw new Error(`Invalid update date: ${item.id}`);
     }
-    if (item.dateStart && item.dateStart > updates.reviewedAt) {
+    const capturedAt = item.reviewedAt ?? updates.reviewedAt;
+    if (!DATE.test(capturedAt) || capturedAt > updates.reviewedAt) {
+      throw new Error(`Invalid review date for update: ${item.id}`);
+    }
+    if (item.dateStart && item.dateStart > capturedAt) {
       throw new Error(`Update date follows its review: ${item.id}`);
     }
     if (!item.primaryUrl && item.materials !== "not-public") {
@@ -55,7 +59,7 @@ export function applyPortfolioUpdates(curation, workGroups, updates) {
       ...item,
       sourceSnapshotId: "snapshot:portfolio-updates-v1",
       sourceLine: index + 2,
-      capturedAt: updates.reviewedAt,
+      capturedAt,
     });
   }
   for (const entity of updates.entities) {

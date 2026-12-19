@@ -288,6 +288,16 @@
     display: none;
   }
 
+  /* Keep the table in place while the year selector becomes interactive. */
+  @media (scripting: enabled) {
+    .yearControls:not([data-ready]) {
+      display: block;
+      height: 2.75rem;
+      margin-bottom: 0.75rem;
+      visibility: hidden;
+    }
+  }
+
   .yearControls[data-ready="true"] {
     position: relative;
     display: grid;

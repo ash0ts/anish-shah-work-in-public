@@ -54,13 +54,13 @@ test("public bundle preserves the complete footprint inventory", () => {
   assert.deepEqual(publicBundle.sourceSummary, {
     footprintRows: 184,
     impactRows: 95,
-    supplementalArtifacts: 18,
-    publicItems: 202,
+    supplementalArtifacts: 75,
+    publicItems: 259,
     approvedMetricCount: 19,
     footprintBackedUniqueWorks: 99,
-    supplementalUniqueWorks: 7,
+    supplementalUniqueWorks: 57,
   });
-  assert.equal(publicBundle.items.length, 202);
+  assert.equal(publicBundle.items.length, 259);
   assert.equal(
     publicBundle.items.filter((item) => item.id.startsWith("item:fp-")).length,
     184,
@@ -70,22 +70,22 @@ test("public bundle preserves the complete footprint inventory", () => {
     2,
   );
   assert.equal(publicBundle.metrics.length, 19);
-  assert.equal(publicBundle.workGroups.length, 88);
+  assert.equal(publicBundle.workGroups.length, 113);
   assert.equal(publicBundle.metricGroups.length, 4);
-  assert.equal(publicBundle.evidence.length, 210);
+  assert.equal(publicBundle.evidence.length, 246);
 
   const expectedCategories = {
-    article: 18,
-    course: 5,
-    event: 50,
+    article: 21,
+    course: 8,
+    event: 82,
     external_reference: 24,
     mirror: 12,
-    open_source_pr: 26,
-    open_source_repo: 8,
+    open_source_pr: 38,
+    open_source_repo: 11,
     producer_credit: 4,
     profile: 6,
-    recording: 23,
-    technical_report: 15,
+    recording: 26,
+    technical_report: 16,
     translation: 11,
   };
   const actualCategories = Object.fromEntries(
@@ -374,7 +374,7 @@ test("known public URL correction is present and superseded Play narrative is ab
 
 test("owner bundle retains source accounting when available", { skip: !existsSync(OWNER_PATH) }, () => {
   const ownerBundle = JSON.parse(readFileSync(OWNER_PATH, "utf8"));
-  assert.equal(ownerBundle.items.length, 202);
+  assert.equal(ownerBundle.items.length, 259);
   assert.equal(
     ownerBundle.items.filter(
       (item) => item.sourceRecord?.snapshotId === "snapshot:public-footprint-csv",

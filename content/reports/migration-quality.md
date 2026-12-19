@@ -1,6 +1,6 @@
 # Canonical content migration quality report
 
-Generated from four immutable source files plus reviewed canonical and presentation curation. Content version: `9fbe9f6b3c94c4a6`.
+Generated from four immutable source files plus reviewed canonical and presentation curation. Content version: `27bdbfbf0416db2e`.
 
 ## Source accounting
 
@@ -14,7 +14,7 @@ Generated from four immutable source files plus reviewed canonical and presentat
 
 The impact CSV has **24 more rows** than the plan baseline. The importer preserves those immutable observations; separately reviewed aggregate additions do not rewrite the CSV.
 
-The canonical bundle also contains **18 reviewed supplemental records** from the supplied Markdown and versioned portfolio updates. Owner-reviewed descriptions may have no public materials; they never expose private links or masquerade as public code. Original footprint observations are unchanged.
+The canonical bundle also contains **75 reviewed supplemental records** from the supplied Markdown and versioned portfolio updates. Owner-reviewed descriptions may have no public materials; they never expose private links or masquerade as public code. Original footprint observations are unchanged.
 
 ## Footprint inventory
 
@@ -46,7 +46,7 @@ The canonical bundle also contains **18 reviewed supplemental records** from the
 | implements | 7 |
 | mirror_of | 12 |
 | part_of | 9 |
-| recording_of | 20 |
+| recording_of | 22 |
 | references | 6 |
 | translation_of | 12 |
 
@@ -54,23 +54,23 @@ Recording relations require a unique best typed match across URL role, date, exa
 
 ## Canonical entities
 
-- Entity groups: 143 (artifact 40, occurrence 53, program 8, work 42).
+- Entity groups: 193 (artifact 40, occurrence 86, program 8, work 59).
 - Source observations keep stable opaque IDs and retain their legacy IDs and route aliases.
 - Work, occurrence, artifact, and program groupings preserve every source item; representations and context records remain inspectable without inflating unique-work views.
 
 ## Public WorkGroups
 
-- Public WorkGroups: 88 (courses-learning 5, products-open-source 16, talks-programs 44, writing-research 23).
+- Public WorkGroups: 113 (courses-learning 11, products-open-source 18, talks-programs 57, writing-research 27).
 - Every public `unique_work` entity belongs to exactly one WorkGroup, including the reviewed EvalForge supplemental work.
 - Explicit curation groups related courses, workshop editions, regional broadcasts, repeated talk deliveries, pull-request families, and production credits without changing canonical entity IDs or legacy routes.
 - Remaining eligible entities receive deterministic standalone groups; context entities never become standalone WorkGroups.
-- Owner-only grouping ledger decisions: program_sibling 2, reference_only 30, same_occurrence_representation 31, same_story 11, standalone 77.
+- Owner-only grouping ledger decisions: program_sibling 2, reference_only 30, same_occurrence_representation 32, same_story 22, standalone 91.
 - Duplicate titles and URLs alone never create a grouping; the ledger requires explicit curation, typed relations, or deterministic standalone classification.
 
 ## Publication projection
 
-- Owner bundle: 202 items (184 footprint observations + 18 reviewed supplemental records), 95 exact metric observations plus 19 reviewed public projections, 230 evidence records, and 23 source narrative blocks.
-- Public bundle: 202 public items, 143 canonical entities, 88 WorkGroups, 19 rounded or derived public measures in 4 presentation groups, 210 public evidence records, and 9 collections.
+- Owner bundle: 259 items (184 footprint observations + 75 reviewed supplemental records), 95 exact metric observations plus 19 reviewed public projections, 266 evidence records, and 23 source narrative blocks.
+- Public bundle: 259 public items, 193 canonical entities, 113 WorkGroups, 19 rounded or derived public measures in 4 presentation groups, 246 public evidence records, and 9 collections.
 - Legacy exact metric observations remain only in the ignored owner bundle. The versioned update input contains only owner-approved, public-safe aggregates.
 - Dated active-claim replacements select the Home MCP checkpoint and cross-year program total without deleting older owner observations. October review dates are not invented measurement cutoffs.
 - Public metrics contain display strings and qualifiers, never raw numeric value fields.
@@ -159,7 +159,7 @@ Completion floors, paid-organization associations, aggregate course-campaign lea
 
 ## Verification checks
 
-- Stable opaque source-observation IDs are unique across all 202 items; legacy IDs and old route slugs remain aliases.
+- Stable opaque source-observation IDs are unique across all 259 items; legacy IDs and old route slugs remain aliases.
 - Every organization, entity, evidence, relation, collection, and metric subject reference resolves.
 - Every WorkGroup member, context entity, item, organization, and metric presentation reference resolves.
 - All 184 footprint rows and 95 impact rows retain source-row fingerprints in the owner bundle.

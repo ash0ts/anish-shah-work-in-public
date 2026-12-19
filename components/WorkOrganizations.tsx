@@ -265,6 +265,9 @@ function OrganizationMark({
         {primaryRelationship && variant === "directory" ? (
           <span className={styles.markRelationshipIcon}>
             <RelationshipIcon relationship={mark.relationship} />
+            {secondaryRelationships.map((relationship) => (
+              <RelationshipIcon key={relationship} relationship={relationship} />
+            ))}
           </span>
         ) : null}
       </span>

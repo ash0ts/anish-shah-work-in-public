@@ -7,7 +7,7 @@ Agent observability in practice
 Observing AI agents
 
 ## summary
-Observability methods make agent behavior inspectable in a practical meetup session.
+The Seattle AI Innovators talk showed how to trace an agent’s tool calls and pinpoint failures.
 
 ## role-summary
-Presented at AI Innovators
+Speaker at the W&B and Union.ai meetup

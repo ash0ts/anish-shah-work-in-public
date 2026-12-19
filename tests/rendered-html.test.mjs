@@ -395,9 +395,9 @@ test("Sources paginates the complete searchable bibliography 24 rows at a time",
   const compactMarkup = documentMarkup(compactHtml);
   const sourceText = visibleText(compactHtml);
   for (const value of [
-    "202",
-    "88",
-    "210",
+    "259",
+    "113",
+    "246",
     "13",
     "Claims",
     "Method",
@@ -423,7 +423,7 @@ test("Sources paginates the complete searchable bibliography 24 rows at a time",
     "the default bibliography should render its first 24 rows",
   );
   assert.match(compactIndex, /1—24 shown/i);
-  assert.match(compactIndex, /Page 1 of 9/i);
+  assert.match(compactIndex, /Page 1 of 11/i);
   assert.match(
     compactIndex,
     /<form\b[^>]*action="\/sources#bibliography"[^>]*method="get"/i,
@@ -444,7 +444,7 @@ test("Sources paginates the complete searchable bibliography 24 rows at a time",
     )?.[0] ?? "";
   assert.equal((secondIndex.match(/<li\b/g) ?? []).length, 24);
   assert.match(secondIndex, /25—48 shown/i);
-  assert.match(secondIndex, /Page 2 of 9/i);
+  assert.match(secondIndex, /Page 2 of 11/i);
   assert.doesNotMatch(secondIndex, /Browse all|Show the first/i);
 
   const searchHtml = await renderHtml("/sources?q=MCP");

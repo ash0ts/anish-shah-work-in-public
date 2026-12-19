@@ -7,7 +7,7 @@ Operating LLM applications in practice
 Practical LLMOps
 
 ## summary
-Practical decisions involved in operating LLM applications, discussed in an interview.
+The interview with Harpreet Sahota covered the decisions teams face when they put LLM applications into production.
 
 ## role-summary
-Joined as the interview guest
+Interview guest

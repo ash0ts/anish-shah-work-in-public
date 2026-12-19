@@ -156,6 +156,51 @@
       "dateBasis": "publication_date",
       "dateSourceUrl": "https://github.com/NVIDIA-AI-Blueprints/data-flywheel/pull/11",
       "dateRationale": "GitHub pull request created_at."
+    },
+    "event:2024-06-05:fine-tuning-and-evaluating-llms-for-agentic-use-cases-part-1": {
+      "title": "Perfecting Prompting",
+      "displayTitle": "Perfecting Prompting",
+      "shortTitle": "Perfecting Prompting",
+      "topics": [
+        "llms",
+        "education"
+      ]
+    },
+    "event:2024-06-12:fine-tuning-and-evaluating-llms-for-agentic-use-cases-part-2": {
+      "title": "Evaluating an LLM application with Weave",
+      "displayTitle": "Evaluating an LLM application with Weave",
+      "shortTitle": "Evaluating an LLM application with Weave",
+      "topics": [
+        "llms",
+        "weave",
+        "evaluation"
+      ]
+    },
+    "event:2023-09-09:build-and-deploy-llm-based-apps": {
+      "additionalOrganizations": [
+        "WiMLDS",
+        "South Park Commons"
+      ]
+    },
+    "event:2024-09-21:judgment-day-hackathon": {
+      "additionalOrganizations": [
+        "Weights & Biases"
+      ]
+    },
+    "event:2025-06-17:architecting-and-orchestrating-ai-agents": {
+      "additionalOrganizations": [
+        "Weights & Biases"
+      ]
+    },
+    "event:2025-06-17:optimizing-and-evaluating-agentic-ai-applications": {
+      "additionalOrganizations": [
+        "Weights & Biases"
+      ]
+    },
+    "event:2025-09-09:agent-observability": {
+      "additionalOrganizations": [
+        "Union.ai"
+      ]
     }
   },
   "relationOverrides": [
@@ -278,14 +323,12 @@
       "id": "entity:pg-0002",
       "slug": "fine-tuning-and-evaluating-agentic-llms-series",
       "displayTitle": "Fine-Tuning and Evaluating LLMs for Agentic Use Cases",
-      "shortTitle": "Agentic LLM series",
-      "summary": "A multi-session public workshop series; each scheduled session remains a distinct occurrence.",
+      "shortTitle": "Agentic LLM workshop",
+      "summary": "A workshop on fine-tuning and evaluating language models for agentic use cases.",
       "practice": "teach",
       "year": 2024,
       "memberLegacyIds": [
-        "event:2024-05-29:fine-tuning-and-evaluating-llms-for-agentic-use-cases",
-        "event:2024-06-05:fine-tuning-and-evaluating-llms-for-agentic-use-cases-part-1",
-        "event:2024-06-12:fine-tuning-and-evaluating-llms-for-agentic-use-cases-part-2"
+        "event:2024-05-29:fine-tuning-and-evaluating-llms-for-agentic-use-cases"
       ]
     },
     {

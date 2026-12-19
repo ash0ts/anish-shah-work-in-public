@@ -246,14 +246,17 @@ test("canonical selectors expose explicit work groups without collection outcome
   assert(workIndex.length > 0);
   assert(workIndex.every((entity) => entity.countability === "unique_work"));
   assert(workIndex.every((entity) => entity.sourceBasis !== "supplemental"));
+  const supplemental = supplementalWorkEntriesFrom(staticBundle);
+  assert.equal(supplemental.length, 57);
+  assert(supplemental.every((entity) =>
+    entity.sourceBasis === "supplemental" && entity.countability === "unique_work"));
   assert.deepEqual(
-    supplementalWorkEntriesFrom(staticBundle).map((entity) => entity.id),
-    [
-      "entity:oc-up-0006", "entity:wk-up-0004", "entity:wk-up-0007",
-      "entity:wk-up-0009", "entity:wk-up-0001", "entity:wk-up-0008",
-      "entity:wk-0003",
-    ],
+    new Set([...workIndex, ...supplemental].map(({ id }) => id)),
+    new Set(staticBundle.entities
+      .filter(({ countability }) => countability === "unique_work")
+      .map(({ id }) => id)),
   );
+  assert(supplemental.some(({ id }) => id === "entity:wk-0003"));
 });
 
 test("published selector applies only visibility, order, feature, wording, and caveat", async () => {

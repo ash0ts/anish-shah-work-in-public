@@ -269,7 +269,7 @@ test("Work keeps the four-line calendar primary and paginates canonical work", a
     markup,
     /<details\b(?=[^>]*id="work-organizations")(?![^>]*\bopen(?:=|\s|>))[^>]*>/i,
   );
-  assert.match(markup, />Organizations<[\s\S]{0,160}>24</i);
+  assert.match(markup, />Organizations<[\s\S]{0,160}>45</i);
   assert.doesNotMatch(
     markup,
     /id="work-context-organizations-title"|Organizations in this view/i,
@@ -277,7 +277,7 @@ test("Work keeps the four-line calendar primary and paginates canonical work", a
   assert.equal(
     (markup.match(/href="\/work\?organization=[^"]+#work-index"/gi) ?? [])
       .length,
-    24,
+    45,
   );
   assert.equal((calendarBody.match(/<tr\b/g) ?? []).length, 4);
   assert.equal((calendarBody.match(/<td\b/g) ?? []).length, 24);
@@ -417,9 +417,11 @@ test("Work keeps the four-line calendar primary and paginates canonical work", a
   ].map((match) => match[1]);
   assert.deepEqual(organizationContextIds, [
     "google-cloud",
+    "weights-biases",
     "coreweave",
     "mlops-world",
     "odsc",
+    "fully-connected",
   ]);
 
   const fugueMarkup = documentMarkup(await renderHtml("/work?q=Fugue"));
@@ -464,7 +466,11 @@ test("Work keeps the four-line calendar primary and paginates canonical work", a
   );
   assert.equal(
     (legacyOrganizationMarkup.match(/data-variant="context"/gi) ?? []).length,
-    0,
+    1,
+  );
+  assert.match(
+    legacyOrganizationMarkup,
+    /<a\b(?=[^>]*data-organization-id="weights-biases")(?=[^>]*data-variant="context")/i,
   );
 });
 
@@ -542,6 +548,21 @@ test("child slugs search and redirect to the exact form anchor", async () => {
   );
   assert.equal(primaryLocation.pathname, `/work/${multiPrimary.group.slug}`);
   assert.equal(primaryLocation.hash, `#${multiPrimary.primaryItem.id}`);
+});
+
+test("repeat appearances display the full program period and credit each delivery", async () => {
+  const pageText = async (slug) =>
+    textFromMarkup(documentMarkup(await renderHtml(`/work/${slug}`)));
+  const masterclass = await pageText("masterclass-executive-ai-lab");
+  assert.match(masterclass, /Sep 3\s*–\s*Dec 8, 2026/);
+  assert.match(masterclass, /View repository/);
+  assert.match(masterclass, /Dec 3, 2026 · Lab instructor/);
+  assert.match(masterclass, /Sep 3, 2026 · Curriculum contributor/);
+  const nj = await pageText("nj-ai-hub-forge-challenge");
+  assert.match(nj, /Nov 12\s*–\s*Dec 15, 2026/);
+  const teaching = await pageText("guest-ml-teaching");
+  assert.equal(occurrences(teaching, "Feb 15, 2024 · Guest instructor"), 2);
+  assert.match(await pageText("snowflake-build-code-llama"), /Watch recording/);
 });
 
 test("single- and multi-form WorkGroup details avoid duplicate presentation", async () => {

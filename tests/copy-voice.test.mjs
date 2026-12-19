@@ -136,7 +136,7 @@ test("the complete deck obeys public first-person and density budgets", async ()
   assert.deepEqual(report.errors, []);
 
   const summaries = Object.values(deck.workGroups).map((group) => group.summary);
-  assert.equal(summaries.length, 88);
+  assert.equal(summaries.length, 113);
   assert(
     summaries.every(
       (summary) =>

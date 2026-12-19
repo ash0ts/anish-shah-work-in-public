@@ -7,7 +7,7 @@ Faster diffusion workflows with Hugging Face
 Hugging Face diffusion workflows
 
 ## summary
-Hugging Face tooling speeds diffusion workflows in a joint recording.
+The December 15, 2022 webinar covered faster diffusion with Hugging Face. The recording followed on January 13, 2023.
 
 ## role-summary
 Co-presented with Zach Mueller and Suraj Patil

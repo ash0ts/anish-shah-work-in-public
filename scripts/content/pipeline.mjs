@@ -146,7 +146,7 @@ export async function buildContent({ check = false } = {}) {
     .map((row) => normalizeRecordedDate(row.date_recorded))
     .filter(Boolean)
     .sort().at(-1);
-  const asOf = [latestObservation, updates.reviewedAt].sort().at(-1);
+  const asOf = [latestObservation, updates.reviewedAt, updates.metricsReviewedAt].sort().at(-1);
   const generatedAt = `${asOf}T00:00:00.000Z`;
   const sourceContents = [
     footprintCsv,
@@ -195,7 +195,7 @@ export async function buildContent({ check = false } = {}) {
     ...makeSupplementalItems(curation),
   ];
   assertUniqueItemSlugs(ownerItems);
-  const publicEvidence = buildPublicEvidence(ownerItems, legacyAsOf, curation.supplementalItems, updates.metricsReviewedAt ?? updates.reviewedAt);
+  const publicEvidence = buildPublicEvidence(ownerItems, legacyAsOf, curation.supplementalItems, updates.metricsReviewedAt);
   const organizations = buildOrganizations(footprintRows, curation);
   const relations = buildRelations(ownerItems, curation);
   const entities = buildCanonicalEntities(ownerItems, relations, curation);
@@ -206,7 +206,7 @@ export async function buildContent({ check = false } = {}) {
     entities,
     curation,
     ownerEvidence,
-    asOf,
+    updates.metricsReviewedAt,
   );
   const footprintSections = parseMarkdownSections(
     footprintMarkdown,
@@ -304,7 +304,7 @@ export async function buildContent({ check = false } = {}) {
       id: "snapshot:metric-groups-v1",
       label: "Public metric presentation groups",
       content: metricGroupSource,
-      capturedAt: asOf,
+      capturedAt: updates.metricsReviewedAt,
       rowCount: metricGroupPresentation.groups.length,
       access: "owner_private",
       sourceFile: path.relative(PROJECT_ROOT, SOURCE_FILES.metricGroups),
@@ -313,7 +313,7 @@ export async function buildContent({ check = false } = {}) {
       id: "snapshot:public-claim-upgrades-v1",
       label: "Selected public measure revisions",
       content: claimUpgradeSource,
-      capturedAt: asOf,
+      capturedAt: updates.metricsReviewedAt,
       rowCount: claimUpgrades.claims.length,
       access: "owner_private",
       sourceFile: path.relative(PROJECT_ROOT, SOURCE_FILES.claimUpgrades),
@@ -394,7 +394,7 @@ export async function buildContent({ check = false } = {}) {
       {
         id: "snapshot:public-claims-review",
         label: "Rounded impact claim review",
-        capturedAt: asOf,
+        capturedAt: updates.metricsReviewedAt,
         rowCount: publicMetrics.length,
         sectionCount: null,
         access: "public_web",

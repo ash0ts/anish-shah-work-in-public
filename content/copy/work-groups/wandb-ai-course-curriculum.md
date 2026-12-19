@@ -10,13 +10,16 @@ AI curriculum
 Three practical courses teach prompting, LLM evaluation, and agent engineering.
 
 ## role-summary
-Instructor across three courses; contributor to open-source materials
+Course instructor and contributor to open-source materials
 
 ## work-done-1
-Taught prompting, LLM evaluation, and agent engineering.
+Taught LLM prompting with Teodora Danilovic.
 
 ## work-done-2
-Contributed open-source course materials.
+Taught LLM application evaluation with Ayush Thakur. Paige Bailey and Graham Neubig joined as guest instructors.
+
+## work-done-3
+Taught agent engineering with Ilan Bigio.
 
 ## skill-1
 Curriculum design
