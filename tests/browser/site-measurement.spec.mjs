@@ -8,6 +8,7 @@ const root = path.resolve(import.meta.dirname, "../..");
 const origin = "https://anish-shah-is.online";
 const endpoint = "/api/site-measurement";
 const preference = "site-measurement";
+const pendingResponses = new Set();
 let worker;
 let points;
 
@@ -39,11 +40,15 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => { await worker?.dispose(); });
-test.afterEach(async ({ page }) => {
-  // Complete pending synthetic responses before Playwright disposes the
-  // request context. The context-level network guard remains in place.
+test.afterEach(async ({ page }) => { await removeFixture(page); });
+
+async function removeFixture(page) {
+  // Removing the page handler while parallel prefetches are settling can
+  // pass a still-pending route to the context guard before its fulfill().
+  // Drain each batch with both handlers installed, including any new assets.
+  while (pendingResponses.size) await Promise.all(pendingResponses);
   await page.unrouteAll({ behavior: "wait" });
-});
+}
 
 async function installFixture(context, page, baseURL) {
   const requests = [];
@@ -55,7 +60,7 @@ async function installFixture(context, page, baseURL) {
   );
   // Real browser request headers against the built Worker, but neither a DNS
   // connection to production nor a real Analytics Engine write is possible.
-  await page.route("**/*", async (route) => {
+  async function serveFixture(route) {
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin !== origin) return route.abort();
@@ -74,6 +79,15 @@ async function installFixture(context, page, baseURL) {
       headers: Object.fromEntries(result.headers),
       body: Buffer.from(await result.arrayBuffer()),
     });
+  }
+  await page.route("**/*", async (route) => {
+    const response = serveFixture(route);
+    pendingResponses.add(response);
+    try {
+      await response;
+    } finally {
+      pendingResponses.delete(response);
+    }
   });
   return requests;
 }
@@ -131,7 +145,7 @@ test("Global Privacy Control overrides a stored yes and synthetic previews conta
   await page.goto(origin + "/privacy");
   await expect(page.locator("#site-measurement").getByRole("checkbox", { name: "Measurements off (privacy signal)" })).toBeDisabled();
   expect(requests).toHaveLength(0);
-  await page.unrouteAll({ behavior: "wait" });
+  await removeFixture(page);
   const preview = await page.goto(baseURL + "/privacy");
   expect(preview.headers()["cache-control"]).toContain("no-transform");
   await expect(page.locator("[data-public-measurement]")).toHaveCount(0);
