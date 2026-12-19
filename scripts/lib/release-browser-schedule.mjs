@@ -45,9 +45,26 @@ export function releaseBrowserSchedule(coverage, lane = "complete") {
   const interaction = [
     spec("release-config"),
     ...(scopes.includes("public") ? [spec("public-quality")] : []),
-    ...(scopes.includes("room") ? ["room-quality", "room-art-direction"].map(spec) : []),
+    ...(scopes.includes("room") ? [spec("room-art-direction")] : []),
   ];
-  const schedule = [chromium(lane, lane === "complete" ? [...pages, ...interaction] : lane === "pages" ? pages : interaction)];
+  const room = scopes.includes("room") ? [spec("room-quality")] : [];
+  const schedule = [chromium(lane, lane === "complete" ? [...pages, ...interaction, ...room] : lane === "pages" ? pages : interaction)];
+
+  // Shard only the Room suite, so changes to the other specs cannot move
+  // expensive WebGL cases between runners. Each shard needs its own receipt.
+  if (lane !== "complete" && room.length) {
+    const shard = HOSTED_BROWSER_LANES.indexOf(lane) + 1;
+    const count = HOSTED_BROWSER_LANES.length;
+    const phase = chromium(lane, room);
+    schedule.push({
+      ...phase,
+      id: `chromium-room-${shard}-of-${count}`,
+      label: `Chromium Room coverage ${shard}/${count}`,
+      port: 4182 + shard,
+      segment: `release-room-${shard}`,
+      arguments_: [...phase.arguments_, `--shard=${shard}/${count}`],
+    });
+  }
 
   if (lane !== "pages") {
     if (modes && (modes.simulationExperienceMode !== "disabled" || modes.travelAtlasMode !== "atlas-v1")) {

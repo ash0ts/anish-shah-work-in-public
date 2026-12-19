@@ -69,8 +69,9 @@ hosted state. After all four pass, `npm run release:resume -- --prepare`
 downloads and verifies the Validate artifact, retains any previous local
 `dist`, runs candidate validation, and writes the guarded plan using the
 read-only production coordinates below. No rebuild or deployment occurs.
-The plan requires all expected Browser Quality phases, from both hosted lanes
-or the complete disposable-runner lane. These reports must match the producing
+The plan requires all expected Browser Quality phases from both hosted lanes
+or the complete disposable-runner lane. When Room is in scope, both hosted
+Room shards must pass in their assigned lanes. These reports must match the producing
 Validate run, artifact bytes, build configuration, and coverage. The direct
 `npm run release:plan` path verifies the same browser evidence; only the
 prepared production Wrangler config is excluded from the original byte set.

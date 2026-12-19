@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -135,7 +136,10 @@ test("hosted browser lanes preserve the complete plan and run supplemental phase
     const schedules = HOSTED_BROWSER_LANES.map((lane) => releaseBrowserSchedule(coverage, lane));
     const chromium = schedules.map(([phase]) => phase);
     const files = (phase) => phase.arguments_.slice(0, -3);
+    const shards = schedules.flat().filter((phase) => phase.id.startsWith("chromium-room-"));
+    assert.equal(shards.length, coverage.scopes.includes("room") ? 2 : 0);
     const split = chromium.flatMap(files);
+    if (shards.length) split.push("tests/browser/room-quality.spec.mjs");
     assert.deepEqual(split, files(complete[0]));
     assert.equal(split.length, new Set(split).size);
     for (const phase of chromium) {
@@ -143,10 +147,36 @@ test("hosted browser lanes preserve the complete plan and run supplemental phase
       assert.equal(phase.timeoutMs, complete[0].timeoutMs);
     }
     assert.equal(chromium.reduce((sum, phase) => sum + phase.workers, 0), 2);
-    const extra = schedules.flatMap((schedule) => schedule.slice(1));
+    for (const [index, shard] of shards.entries()) {
+      assert.equal(schedules[index][1], shard);
+      assert.equal(shard.workers, 1);
+      assert.equal(shard.timeoutMs, complete[0].timeoutMs);
+      assert.deepEqual(shard.arguments_, [
+        "tests/browser/room-quality.spec.mjs", ...complete[0].arguments_.slice(-3), `--shard=${index + 1}/2`,
+      ]);
+    }
+    const extra = schedules.flat().filter((phase) => !phase.id.startsWith("chromium-"));
     assert.deepEqual(extra.map((phase) => phase.id).sort(), complete.slice(1).map((phase) => phase.id).sort());
     assert.equal(new Set(extra.map((phase) => phase.id)).size, extra.length);
   }
+});
+
+test("hosted Chromium phases select the complete Playwright release suite exactly once", () => {
+  const list = (lane) => releaseBrowserSchedule(DEFAULT_BROWSER_COVERAGE, lane)
+    .filter((phase) => phase.id.startsWith("chromium-"))
+    .flatMap((phase) => {
+      const output = execFileSync(process.execPath, [
+        "node_modules/@playwright/test/cli.js", "test", ...phase.arguments_,
+        `--workers=${phase.workers}`, "--list", "--reporter=list",
+      ], { encoding: "utf8" });
+      const cases = output.split("\n").map((line) => line.trim()).filter((line) => line.includes(" › "));
+      assert.ok(cases.length, phase.id);
+      return cases;
+    });
+  const complete = list("complete");
+  const hosted = HOSTED_BROWSER_LANES.flatMap(list);
+  assert.equal(new Set(hosted).size, hosted.length);
+  assert.deepEqual(hosted.sort(), complete.sort());
 });
 
 const expected = {
@@ -183,6 +213,12 @@ test("a missing, skipped, or mismatched browser phase or lane never counts as re
   assert.throws(() => assertBrowserArtifacts([pages], expected), /both hosted lanes/);
   assert.throws(() => assertBrowserArtifacts([pages, pages], expected), /both hosted lanes/);
   assert.throws(() => assertBrowserArtifacts([pages, browserReport("complete")], expected), /both hosted lanes/);
+  for (const lane of [pages, interaction]) {
+    const missing = { ...lane, phases: lane.phases.filter((phase) => !phase.id.startsWith("chromium-room-")) };
+    assert.throws(() => assertBrowserArtifacts([missing, lane === pages ? interaction : pages], expected), /passing phases/);
+  }
+  const duplicate = { ...interaction, phases: [interaction.phases[0], pages.phases[1]] };
+  assert.throws(() => assertBrowserArtifacts([pages, duplicate], expected), /passing phases/);
   for (const partial of [
     { ...pages, phases: pages.phases.slice(0, -1) },
     { ...pages, phases: pages.phases.map((phase) => phase.id === "webkit" ? { ...phase, status: "skipped" } : phase) },

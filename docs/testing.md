@@ -147,8 +147,11 @@ approval record in a fixture or checked-in environment file.
 Before release, collect Validate, Gitleaks, CodeQL, and Browser Quality evidence
 for the same full 40-character pushed SHA. Reuse eligible evidence from the
 merged commit and owner-dispatch Browser Quality. Hosted Browser Quality splits
-Chromium into two isolated ARM64 lanes, with one worker per lane and the same
-8m45s deadline. WebKit and Lighthouse run once. Both lanes must pass and bind
+Chromium into two isolated ARM64 lanes with one worker per lane. When Room
+coverage is required, each lane also runs one half of the Room interaction
+suite in a separate Chromium phase. Playwright partitions the same filtered
+spec on both runners. Each phase has an 8m45s deadline and a distinct entry
+in the timing report. WebKit and Lighthouse run once. Both lanes must pass and bind
 to the exact producing Validate artifact. If hosted minutes or artifact
 storage are unavailable, the
 documented owner-local mode runs the first, second, and fourth gates directly
@@ -208,8 +211,9 @@ For a standalone browser check without an existing build, `npm run validate:brow
 builds first. Do not run that convenience command after `npm run validate`.
 
 The release gate uses one Worker and at most two Chromium workers, with isolated
-browser contexts and no retries. Chromium retains its 525-second deadline;
-WebKit and Lighthouse then run sequentially with their existing deadlines.
+browser contexts and no retries. The complete local Chromium run and each
+hosted Chromium phase have a 525-second deadline. The hosted jobs retain their
+20-minute limits. WebKit and Lighthouse run sequentially on the pages runner.
 Disabled Simulation receives reachability checks, not an activated gameplay
 soak. A verified release coverage plan adds enabled, affected Simulation checks.
 Without a coverage plan, the gate conservatively runs all active public,
