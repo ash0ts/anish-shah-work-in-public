@@ -38,7 +38,7 @@ The loading runtime stays measurable but hidden, without a second poster or
 hidden shell animation. The server owns the overview styles and sends only
 the entry status and announcement strings through the early client boundary.
 Entry and renderer share one WebGL2 verdict. Preflight follows first paint
-or two frames, and a twelve-second foreground startup deadline covers a stalled
+when available. A twelve-second foreground startup deadline covers a stalled
 probe, import, or scene. Hiding the tab pauses startup without reporting failure.
 After a recoverable error, **Retry 3D room** refreshes any failed first-party
 renderer preloads within a three-second budget, then loads a fresh document.
@@ -107,8 +107,9 @@ DOM-canvas probe. Motion/data-saving/viewport exclusions are checked first, and
 late results cannot override a newer capability decision.
 
 Pocket builds the skyline in short batches while the poster is visible. Each
-sign gets a separate frame. The renderer links the skyline shaders and uploads
-the signs before drawing the city once into a texture. An interrupted build
+sign separates its lettering and surface texture across frames. The renderer
+links the skyline shaders against the same offscreen target used for drawing,
+then uploads the signs before drawing the city once into a texture. An interrupted build
 releases the temporary geometry and materials. Resizing and changing projects
 keep the same layout and artwork.
 
@@ -117,7 +118,9 @@ It uploads the shared texture once on a separate demand frame so the first
 scene draw doesn't also generate mipmaps. With parallel shader compilation
 it checks completion without blocking, then lets Three reflect one program
 per demand frame, including the ordinary link diagnostics. The poster and
-directory remain usable until the scene completes two draws.
+directory remain usable until the scene completes two draws. WebGL2 fences
+confirm each startup draw without blocking input or repeatedly drawing the
+scene while waiting for the GPU. No fences run during interaction.
 
 An ineligible device never requests the 3D chunk and keeps the poster plus
 directory. Context loss or runtime failure permanently falls back for the
@@ -309,7 +312,8 @@ per cube face after DPR scaling. Pocket uses native edge antialiasing when
 available and keeps its perspective camera and existing drawing buffer cap.
 The initial graphics probe follows the first contentful paint, so driver startup
 cannot hold up the usable HTML/poster. Browsers without Paint Timing yield two
-animation frames instead. This is automatic entry, not a timer or another doorway.
+animation frames. If a browser accepts a paint observer but sends no event,
+a one-second fallback keeps automatic entry available.
 
 ## Input and transitions
 

@@ -117,8 +117,13 @@ function prepareInterior() {
   const train = new Texture();
   const cameraMark = new Texture();
   train.colorSpace = cameraMark.colorSpace = SRGBColorSpace;
+  function* paintTubes() {
+    yield* paintMarquee(train, 0);
+    yield;
+    yield* paintMarquee(cameraMark, 2);
+  }
   return {
-    ...geometry, wall, train, cameraMark,
+    ...geometry, wall, train, cameraMark, panels: paintTubes(),
     dispose() {
       for (const resource of [...Object.values(geometry), wall, train, cameraMark]) resource.dispose();
     },
@@ -141,11 +146,10 @@ export function AfterDarkInterior() {
   useEffect(() => () => interior.dispose(), [interior]);
   const tubes = useRef<Mesh>(null);
   const spill = useRef<Mesh>(null);
-  useFrame(() => {
-    // Both tubes are dark on entry. Paint one panel per startup frame
-    // before the first gesture, outside the scene's React commit.
-    if (!interior.train.image) paintMarquee(interior.train, 0);
-    else if (!interior.cameraMark.image) paintMarquee(interior.cameraMark, 2);
+  useFrame(({ invalidate }) => {
+    // Both tubes are dark on entry. Paint the artwork and grain in short
+    // batches before the first gesture, outside the scene's React commit.
+    if (!interior.panels.next().done) invalidate();
     mountedLevels.set(levels[tv] ?? 0, levels[rig] ?? 0, Math.max(levels[camera] ?? 0, levels[orbit] ?? 0));
     const screensOn = mountedLevels.x > .005 || mountedLevels.z > .005;
     if (tubes.current) tubes.current.visible = screensOn;

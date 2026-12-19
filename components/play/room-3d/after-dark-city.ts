@@ -3,7 +3,7 @@ import { paintSecondMarquee } from "./second-marquees.ts";
 import { CITY_PITCH, rooftopLayout } from "./rooftop-layout.ts";
 import {
   BufferAttribute, BufferGeometry, Color, DoubleSide, Matrix3, Mesh,
-  MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, Texture, WebGLRenderTarget,
+  MeshBasicMaterial, OrthographicCamera, PlaneGeometry, Scene, Sphere, Texture, Vector3, WebGLRenderTarget,
   type WebGLRenderer,
 } from "three";
 
@@ -19,7 +19,7 @@ function seededRandom(seed: number) {
 }
 
 /** The room's two picture tubes use crops of the same artwork, without type. */
-export function paintMarquee(texture: Texture, index: number, title = "", artwork?: string) {
+export function* paintMarquee(texture: Texture, index: number, title = "", artwork?: string) {
   const canvas = document.createElement("canvas");
   const width = canvas.width = 840, height = canvas.height = 420;
   // The finished bitmap is read back into a WebGL texture. Keep these
@@ -164,6 +164,8 @@ export function paintMarquee(texture: Texture, index: number, title = "", artwor
   }
 
   if (artwork || index !== 1) {
+    // Finish the enamel on a separate frame from the type and neon.
+    yield;
     neon();
     for (let j = 0; j < 9700; j++) {
       const x = random() * width, y = random() * height;
@@ -199,7 +201,7 @@ export function rooftopCity(renderer: WebGLRenderer, mobile: boolean, px: number
   if (startup) startup.current = bake;
   else {
     try {
-      bake.next();
+      while (!bake.next().done) { /* Finish before sampling either skyline. */ }
     } catch (error) {
       target.dispose();
       throw error;
@@ -474,8 +476,10 @@ function* bakeCity(renderer: WebGLRenderer, mobile: boolean, layout: ReturnType<
       }
       for (const y of [22, h + 12]) b.block(0, 0, y, w * .97, 3, 3);
       if (id !== "tab-to-pitch") b.block(0, 0, 16, w + 5, 5, h + 5, 0x6f5c73, 0x342d47, 0x1f1937);
+      // The fixed orthographic camera only sees the front of each sign.
+      const map = yield* paintMarquee(new Texture(), plate, name, plate < 0 ? id : undefined);
       const sign = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({
-        map: paintMarquee(new Texture(), plate, name, plate < 0 ? id : undefined), transparent: true, alphaTest: .012, side: DoubleSide,
+        map, transparent: true, alphaTest: .012,
       }));
       sign.rotation.y = -angle;
       sign.position.set(...b.point(0, 3.3, 18 + h / 2));
@@ -488,32 +492,30 @@ function* bakeCity(renderer: WebGLRenderer, mobile: boolean, layout: ReturnType<
     geometry.setAttribute("position", new BufferAttribute(positions.subarray(0, components), 3));
     geometry.setAttribute("color", new BufferAttribute(colors.subarray(0, components), 3));
     geometry.setIndex(new BufferAttribute(indices.subarray(0, indexCount), 1));
+    // This single batch fills the bake camera. The whole view volume is
+    // a conservative bound, avoiding two vertex scans just to cull it.
+    geometry.boundingSphere = new Sphere(new Vector3(), Math.hypot(W, H, camera.far));
     town.add(new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true, side: DoubleSide })));
 
-    if (staged) {
-      yield;
-      const ready = linkPocketRoomPrograms(renderer, town, camera);
-      do { yield; } while (!ready());
-    }
-
-    // Do not suspend with any renderer state borrowed from the live room.
     const pass = new WebGLRenderTarget(target.width, target.height, { samples: 2, resolveDepthBuffer: false });
-    const previous = renderer.getRenderTarget();
-    const face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
-    const clear = renderer.getClearColor(new Color()), alpha = renderer.getClearAlpha();
     try {
-      renderer.setRenderTarget(pass);
-      renderer.setClearColor(0, 0);
-      renderer.clear();
-      renderer.render(town, camera);
-      // Keep just the resolved color texture while the room is open. The
-      // multisampled color and depth attachments are only needed for this pass.
-      renderer.setRenderTarget(null);
-      renderer.initRenderTarget(target);
-      renderer.copyTextureToTexture(pass.texture, target.texture);
+      if (staged) {
+        yield;
+        // Three keys shader programs by output color space. Compile against
+        // the same offscreen target as the draw, never the sRGB canvas.
+        const prior = renderer.getRenderTarget();
+        const face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
+        let ready: () => boolean;
+        try {
+          renderer.setRenderTarget(pass);
+          ready = linkPocketRoomPrograms(renderer, town, camera);
+        } finally {
+          renderer.setRenderTarget(prior, face, mip);
+        }
+        do { yield; } while (!ready());
+      }
+      drawTown(renderer, town, camera, pass, target);
     } finally {
-      renderer.setRenderTarget(previous, face, mip);
-      renderer.setClearColor(clear, alpha);
       pass.dispose();
     }
   } finally {
@@ -523,5 +525,25 @@ function* bakeCity(renderer: WebGLRenderer, mobile: boolean, layout: ReturnType<
       mesh.material.map?.dispose();
       mesh.material.dispose();
     }
+  }
+}
+
+function drawTown(renderer: WebGLRenderer, town: Scene, camera: OrthographicCamera,
+  pass: WebGLRenderTarget, target: WebGLRenderTarget) {
+  const previous = renderer.getRenderTarget();
+  const face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
+  const clear = renderer.getClearColor(new Color()), alpha = renderer.getClearAlpha();
+  try {
+    renderer.setRenderTarget(pass);
+    renderer.setClearColor(0, 0);
+    renderer.clear();
+    renderer.render(town, camera);
+    // Retain only the resolved color texture while the room is open.
+    renderer.setRenderTarget(null);
+    renderer.initRenderTarget(target);
+    renderer.copyTextureToTexture(pass.texture, target.texture);
+  } finally {
+    renderer.setRenderTarget(previous, face, mip);
+    renderer.setClearColor(clear, alpha);
   }
 }

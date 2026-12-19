@@ -43,3 +43,19 @@ export function linkPocketRoomPrograms(renderer: WebGLRenderer, scene: Scene, ca
     return false;
   };
 }
+
+/** Check submitted frames without a synchronous readback or another room draw. */
+export function pocketDrawFence(context: WebGLRenderingContext | WebGL2RenderingContext) {
+  if (!("fenceSync" in context)) return null;
+  const fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!fence) return null;
+  context.flush();
+  return {
+    ready() {
+      const result = context.clientWaitSync(fence, 0, 0);
+      if (result === context.WAIT_FAILED) throw new Error("Room draw failed");
+      return result !== context.TIMEOUT_EXPIRED;
+    },
+    dispose() { context.deleteSync(fence); },
+  };
+}
