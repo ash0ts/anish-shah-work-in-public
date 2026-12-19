@@ -1,6 +1,6 @@
 {
   "name": "anish-shah-work-in-public",
-  "version": "2.6.2",
+  "version": "2.7.0",
   "private": true,
   "packageManager": "npm@11.6.2",
   "engines": {
@@ -158,7 +158,7 @@
     "sharp": "0.35.5",
     "typescript": "5.9.3",
     "vinext": "1.2.0",
-    "vite": "8.3.5",
+    "vite": "8.3.7",
     "wrangler": "4.116.0",
     "wrangler-e2e": "npm:wrangler@4.152.0"
   },

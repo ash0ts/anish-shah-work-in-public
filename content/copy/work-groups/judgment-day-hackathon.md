@@ -7,7 +7,10 @@ Judgment Day Hackathon
 Judgment Day Hackathon
 
 ## summary
-Submitted projects were judged during the in-person Judgment Day Hackathon.
+Teams at W&B’s Judgment Day Hackathon built tools for evaluating LLMs.
 
 ## role-summary
 Hackathon judge
+
+## work-done-1
+Judged submissions alongside Greg Kamradt, Eugene Yan, Charles Frye, Shreya Shankar, Shawn Lewis and Tim Sweeney.

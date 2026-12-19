@@ -20,6 +20,10 @@ import {
   verificationFromConfidence,
 } from "./primitives.mjs";
 
+function organizationIdsFor(primary, additional = []) {
+  return [...new Set([primary, ...additional].filter(Boolean).map(makeOrganizationId))];
+}
+
 export function makePortfolioItems(rows, curation) {
   const candidates = rows.map((row, index) => {
     const start = row.date_start || row.year || null;
@@ -63,7 +67,7 @@ export function makePortfolioItems(rows, curation) {
       row.primary_url && { kind: "primary", url: canonicalPublicUrl(row.primary_url) },
       row.secondary_url && { kind: "secondary", url: canonicalPublicUrl(row.secondary_url) },
     ].filter(Boolean);
-    const organizationIds = row.organization ? [makeOrganizationId(row.organization)] : [];
+    const organizationIds = organizationIdsFor(row.organization, presentation.additionalOrganizations);
 
     return {
       id,
@@ -71,7 +75,7 @@ export function makePortfolioItems(rows, curation) {
       slug,
       slugAliases: slug === legacySlug ? [] : [legacySlug],
       type: row.category,
-      title: row.title,
+      title: presentation.title || row.title,
       displayTitle: presentation.displayTitle || row.title,
       shortTitle: presentation.shortTitle || presentation.displayTitle || row.title,
       date: {
@@ -91,7 +95,7 @@ export function makePortfolioItems(rows, curation) {
       status: row.status,
       urls,
       summary: row.notes || null,
-      topics: inferTopics(row),
+      topics: presentation.topics || inferTopics(row),
       durationSeconds: row.category === "recording" ? parseDurationSeconds(row.notes) : null,
       publicationState: "public",
       verificationState: verificationFromConfidence(row.confidence),
@@ -130,7 +134,7 @@ export function makeSupplementalItems(curation) {
       additionalDates: [],
       year: start ? Number(start.slice(0, 4)) : null,
       role: entry.role,
-      organizationIds: entry.organization ? [makeOrganizationId(entry.organization)] : [],
+      organizationIds: organizationIdsFor(entry.organization, entry.additionalOrganizations),
       location: entry.location || { label: "GitHub", kind: "platform" },
       status: entry.status,
       urls: entry.primaryUrl ? [{ kind: "primary", url: canonicalPublicUrl(entry.primaryUrl) }] : [],
@@ -164,6 +168,7 @@ export function assertUniqueItemSlugs(items) {
 function evidenceKind(url, itemType) {
   const hostname = new URL(url).hostname;
   if (
+    hostname === "youtu.be" ||
     hostname === "youtube.com" ||
     hostname.endsWith(".youtube.com") ||
     hostname === "brighttalk.com" ||
@@ -256,6 +261,8 @@ export function buildOrganizations(rows, curation) {
     ...new Set([
       ...rows.map((row) => row.organization).filter(Boolean),
       ...curation.supplementalItems.map((item) => item.organization).filter(Boolean),
+      ...Object.values(curation.itemPresentation).flatMap((entry) => entry.additionalOrganizations ?? []),
+      ...curation.supplementalItems.flatMap((entry) => entry.additionalOrganizations ?? []),
     ]),
   ].sort((left, right) => left.localeCompare(right));
   return names.map((name) => ({ id: makeOrganizationId(name), name }));

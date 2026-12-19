@@ -89,11 +89,12 @@
       "featuredOrder": null,
       "primaryEntityId": "entity:wk-fp-0160",
       "memberEntityIds": [
-        "entity:wk-fp-0160"
+        "entity:wk-fp-0160",
+        "entity:oc-up-0072"
       ],
       "contextEntityIds": [],
-      "decision": "standalone",
-      "rationale": "The repository is one public work; its raw repository slug remains a searchable alias."
+      "decision": "same_story",
+      "rationale": "The webinar demonstrates the existing code generation and testing project."
     },
     {
       "id": "group:standalone:ar-fp-0171",
@@ -260,21 +261,19 @@
       "id": "group:courses:agentic-llm-series",
       "slug": "fine-tuning-and-evaluating-agentic-llms-series",
       "title": "Fine-Tuning and Evaluating LLMs for Agentic Use Cases",
-      "shortTitle": "Agentic LLM workshop series",
-      "summary": "A multi-session public workshop series on adapting and evaluating LLMs for agentic use cases.",
-      "roleSummary": "Speaker and co-instructor",
+      "shortTitle": "Agentic LLM workshop",
+      "summary": "A workshop on fine-tuning and evaluating language models for agentic use cases.",
+      "roleSummary": "Workshop speaker",
       "bucket": "courses-learning",
       "featuredOrder": 2,
       "primaryEntityId": "entity:pg-0002",
       "memberEntityIds": [
         "entity:pg-0002",
-        "entity:oc-fp-0016",
-        "entity:oc-fp-0017",
-        "entity:oc-fp-0018"
+        "entity:oc-fp-0016"
       ],
       "contextEntityIds": [],
       "decision": "same_story",
-      "rationale": "The program and its three scheduled sessions are one authored workshop series."
+      "rationale": "The May workshop has its own listing. The June sessions belong to the business workflows workshop."
     },
     {
       "id": "group:courses:startup-school",
@@ -448,6 +447,45 @@
       "contextEntityIds": [],
       "decision": "same_story",
       "rationale": "The transcript archive and producer credits describe one bounded production body of work."
+    },
+    {
+      "id": "group:standalone:oc-fp-0015",
+      "slug": "lets-get-better-step-by-step-llms-in-your-business-event-2024-05-21-fff5af",
+      "title": "Let's Get Better Step By Step — LLMs in Your Business",
+      "shortTitle": "Let's Get Better Step By Step — LLMs in Your Business",
+      "summary": "Presenter.",
+      "roleSummary": "Presenter",
+      "bucket": "talks-programs",
+      "featuredOrder": null,
+      "primaryEntityId": "entity:oc-fp-0015",
+      "memberEntityIds": [
+        "entity:oc-fp-0015",
+        "entity:oc-up-0069",
+        "entity:oc-fp-0017",
+        "entity:oc-fp-0018"
+      ],
+      "contextEntityIds": [],
+      "decision": "same_story",
+      "rationale": "The April prompting workshop was adapted for Microsoft Reactor and the two-part W&B virtual workshop."
+    },
+    {
+      "id": "group:standalone:oc-fp-0033",
+      "slug": "ai-in-production-evals-and-observability",
+      "title": "AI in Production: Evals & Observability",
+      "shortTitle": "AI in Production: Evals & Observability",
+      "summary": "Workshop speaker.",
+      "roleSummary": "Workshop speaker",
+      "bucket": "talks-programs",
+      "featuredOrder": null,
+      "primaryEntityId": "entity:oc-fp-0033",
+      "memberEntityIds": [
+        "entity:oc-fp-0033",
+        "entity:oc-up-0070",
+        "entity:oc-up-0071"
+      ],
+      "contextEntityIds": [],
+      "decision": "same_story",
+      "rationale": "Two Seattle workshops and the February Toronto workshop cover tracing, datasets and evaluations."
     }
   ],
   "contextDecisions": [

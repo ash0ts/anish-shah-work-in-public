@@ -7,13 +7,13 @@ Groq code-generation testing demo
 Testing code generation with Groq
 
 ## summary
-The Groq webinar demo covers code-generation testing.
+The Conquering Hallucinations webinar used a coding demo to show how tests can catch errors in AI-generated code.
 
 ## role-summary
-Demo repository owner
+Demo repository owner and webinar co-presenter
 
 ## work-done-1
-Owned the supporting code-generation testing demo repository.
+Presented the demo with Groq’s Daniel Loman on August 6.
 
 ## skill-1
 Groq

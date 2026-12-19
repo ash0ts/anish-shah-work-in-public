@@ -139,12 +139,12 @@ const ecosystemMatchers: Array<{
   {
     id: "events-communities",
     pattern:
-      /anyscale|ray summit|odsc|ai tinkerers|genai innovators|bay area ai|cerebral valley|shack15|ai stac|judgment day|devpost|mdli ops/i,
+      /anyscale|ray summit|odsc|ai tinkerers|genai innovators|bay area ai|cerebral valley|shack15|ai stac|judgment day|devpost|mdli ops|fully connected|wimlds|south park commons|nj ai hub|nyc deep learning|ml for production|neurips/i,
   },
   {
     id: "learning-media",
     pattern:
-      /class central|deeplearning\.ai|fourthbrain|datatalksclub|bilibili|forem|harpreet sahota|note\.com|actualtech media/i,
+      /class central|deeplearning\.ai|fourthbrain|datatalksclub|bilibili|forem|harpreet sahota|note\.com|actualtech media|masterclass|university|uc berkeley|norquest college|\bnyu\b/i,
   },
   { id: "google", pattern: /google/i },
   { id: "microsoft", pattern: /microsoft|azure/i },
@@ -152,7 +152,7 @@ const ecosystemMatchers: Array<{
   { id: "nvidia", pattern: /nvidia|\bgtc\b/i },
   {
     id: "data-compute-platforms",
-    pattern: /snowflake|pinecone|coreweave/i,
+    pattern: /snowflake|pinecone|coreweave|groq|union\.ai|activeloop|numenta|\bibm\b/i,
   },
 ];
 

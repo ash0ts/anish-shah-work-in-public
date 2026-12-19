@@ -30,7 +30,7 @@ const entitiesById = new Map(
 
 test("public WorkGroups compress the archive into four stable buckets", () => {
   assert.equal(publicBundle.schemaVersion, "1.2");
-  assert.equal(publicBundle.workGroups.length, 88);
+  assert.equal(publicBundle.workGroups.length, 113);
   assert.deepEqual(
     Object.fromEntries(
       [
@@ -45,10 +45,10 @@ test("public WorkGroups compress the archive into four stable buckets", () => {
       ]),
     ),
     {
-      "products-open-source": 16,
-      "courses-learning": 5,
-      "writing-research": 23,
-      "talks-programs": 44,
+      "products-open-source": 18,
+      "courses-learning": 11,
+      "writing-research": 27,
+      "talks-programs": 57,
     },
   );
   assert.equal(
@@ -63,7 +63,7 @@ test("every eligible entity belongs to exactly one WorkGroup", () => {
       entity.publicationState === "public" &&
       entity.countability === "unique_work",
   );
-  assert.equal(eligible.length, 106);
+  assert.equal(eligible.length, 156);
   const memberships = new Map();
   for (const group of publicBundle.workGroups) {
     assert(group.memberEntityIds.includes(group.primaryEntityId), group.id);
@@ -106,9 +106,13 @@ test("reviewed multi-entity WorkGroups use the exact curated memberships", () =>
     ],
     "group:courses:agentic-llm-series": [
       "entity:oc-fp-0016",
+      "entity:pg-0002",
+    ],
+    "group:standalone:oc-fp-0015": [
+      "entity:oc-fp-0015",
       "entity:oc-fp-0017",
       "entity:oc-fp-0018",
-      "entity:pg-0002",
+      "entity:oc-up-0069",
     ],
     "group:courses:startup-school": [
       "entity:oc-fp-0036",

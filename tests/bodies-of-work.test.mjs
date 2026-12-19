@@ -81,11 +81,11 @@ const { homeWorkAreasFrom } = await tsImport(
 
 test("Home resolves every public WorkGroup into one of four lines", () => {
   assert.equal(bundle.schemaVersion, "1.2");
-  assert.equal(bundle.workGroups.length, 88);
+  assert.equal(bundle.workGroups.length, 113);
   const publicGroups = bundle.workGroups.filter(
     (group) => group.publicationState === "public",
   );
-  assert.equal(publicGroups.length, 88);
+  assert.equal(publicGroups.length, 113);
   assert.deepEqual(
     Object.fromEntries(
       [
@@ -99,10 +99,10 @@ test("Home resolves every public WorkGroup into one of four lines", () => {
       ]),
     ),
     {
-      "products-open-source": 16,
-      "courses-learning": 5,
-      "writing-research": 23,
-      "talks-programs": 44,
+      "products-open-source": 18,
+      "courses-learning": 11,
+      "writing-research": 27,
+      "talks-programs": 57,
     },
   );
   assert(

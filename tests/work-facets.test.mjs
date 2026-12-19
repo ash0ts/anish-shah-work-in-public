@@ -29,7 +29,7 @@ const expectedDefinitionCounts = {
 };
 
 test("presentation facets use the compact reviewed vocabularies", () => {
-  assert.equal(records.length, 88);
+  assert.equal(records.length, 113);
   assert.equal(themeFacetDefinitions.length, expectedDefinitionCounts.theme);
   assert.equal(mediaFacetDefinitions.length, expectedDefinitionCounts.media);
   assert.equal(
@@ -92,40 +92,40 @@ test("facet counts are stable, multi-mapped, and select-ready", () => {
     );
 
   assert.deepEqual(optionCounts("theme"), {
-    "foundation-models": 29,
-    "ml-systems-infrastructure": 25,
-    "open-source-ecosystems": 20,
-    "evaluation-observability": 25,
-    "agent-systems": 19,
-    "education-community": 13,
+    "foundation-models": 42,
+    "ml-systems-infrastructure": 36,
+    "open-source-ecosystems": 23,
+    "evaluation-observability": 38,
+    "agent-systems": 28,
+    "education-community": 28,
     "retrieval-knowledge-systems": 4,
-    "applied-ml": 3,
+    "applied-ml": 4,
   });
   assert.deepEqual(optionCounts("media"), {
-    "live-session": 42,
-    publication: 28,
-    "recorded-media": 24,
-    software: 20,
-    course: 3,
+    "live-session": 57,
+    publication: 32,
+    "recorded-media": 27,
+    software: 27,
+    course: 6,
   });
   assert.deepEqual(optionCounts("ecosystem"), {
-    "weights-biases": 55,
-    "open-source": 20,
-    "events-communities": 13,
-    "learning-media": 9,
+    "weights-biases": 68,
+    "open-source": 23,
+    "events-communities": 22,
+    "learning-media": 12,
     google: 7,
     microsoft: 7,
     "mlops-community": 5,
-    nvidia: 4,
-    "data-compute-platforms": 6,
+    nvidia: 5,
+    "data-compute-platforms": 20,
   });
   assert.deepEqual(optionCounts("contribution"), {
-    "speaker-presenter": 30,
-    "author-coauthor": 22,
-    "builder-contributor": 18,
-    "instructor-educator": 13,
-    "producer-reviewer": 3,
-    "host-organizer": 2,
+    "speaker-presenter": 37,
+    "author-coauthor": 27,
+    "builder-contributor": 23,
+    "instructor-educator": 18,
+    "producer-reviewer": 4,
+    "host-organizer": 4,
   });
 });
 

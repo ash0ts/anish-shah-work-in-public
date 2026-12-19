@@ -393,10 +393,10 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
                     entity ? (
                       <li id={entity.id} key={entity.id}>
                         <span>
-                          {entity.year ?? "Undated"} · {entity.role}
+                          {formatDate(entity.representativeDate)} · {entity.role}
                         </span>
                         <h3>{entity.displayTitle}</h3>
-                        {entity.summary && entity.summary !== group.summary ? (
+                        {entity.summary && entity.summary !== group.summary && entity.summary !== entity.displayTitle ? (
                           <p>{entity.summary}</p>
                         ) : null}
                       </li>
@@ -625,6 +625,15 @@ function formatGroupPeriod(group: WorkGroup) {
   ) {
     return `${group.yearStart}—${group.yearEnd}`;
   }
+  const { start, end, precision } = group.period;
+  if (start && end && precision === "day") {
+    return new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    }).formatRange(new Date(start), new Date(end));
+  }
   return formatDate(group.period);
 }
 
@@ -668,13 +677,13 @@ function PublicArtifactLink({
       rel="noreferrer"
       target="_blank"
     >
-      {artifactLinkLabel(item.type)}{" "}
+      {artifactLinkLabel(item.type, url.url)}{" "}
       <span aria-hidden="true">↗</span>
     </a>
   );
 }
 
-function artifactLinkLabel(type: PortfolioItem["type"]) {
+function artifactLinkLabel(type: PortfolioItem["type"], url: string) {
   const labels: Record<PortfolioItem["type"], string> = {
     event: "View event",
     article: "Read article",
@@ -689,5 +698,10 @@ function artifactLinkLabel(type: PortfolioItem["type"]) {
     open_source_repo: "View repository",
     open_source_pr: "View pull request",
   };
+  // Some workshop records link directly to their public materials.
+  if (type === "course" || type === "event" || type === "technical_report") {
+    if (url.startsWith("https://github.com/")) return labels.open_source_repo;
+    if (/^https:\/\/(?:www\.youtube\.com|youtu\.be)\//.test(url)) return labels.recording;
+  }
   return labels[type];
 }

@@ -228,6 +228,9 @@ export function filterWorkArchiveRecords(
   query: WorkArchiveQuery,
 ): WorkArchiveRecord[] {
   const needle = normalized(query.query);
+  // A directory link must match its exact project count, even when a legacy
+  // ecosystem uses the same ID (for example, MLOps Community vs MLOps World).
+  const curatedOrganization = workOrganizationLabelForId(query.organization);
   return records.filter((work) => {
     const facets = workFacetsForRecord(work);
     const searchMatches =
@@ -255,9 +258,10 @@ export function filterWorkArchiveRecords(
       (!query.organization ||
         work.organizationMarkIds.includes(query.organization) ||
         work.organizationIds.includes(query.organization) ||
-        facets.ecosystem.includes(
-          query.organization as (typeof facets.ecosystem)[number],
-        )) &&
+        (!curatedOrganization &&
+          facets.ecosystem.includes(
+            query.organization as (typeof facets.ecosystem)[number],
+          ))) &&
       (!query.role ||
         work.role === query.role ||
         facets.contribution === query.role) &&

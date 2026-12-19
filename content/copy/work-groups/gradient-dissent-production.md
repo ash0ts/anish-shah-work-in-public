@@ -7,13 +7,16 @@ Gradient Dissent transcripts and production
 Gradient Dissent archive production
 
 ## summary
-Interview production includes transcripts plus Korean and Japanese translations.
+The Gradient Dissent archive includes interview transcripts and Korean and Japanese editions of selected episodes.
 
 ## role-summary
 Produced interviews and contributed transcripts
 
 ## work-done-1
-Produced interviews and contributed transcripts.
+Contributed to Gradient Dissent Transcriptions with Ben Sherman, Saurav Maheshkar and Bryan Bischof.
+
+## work-done-2
+Produced interviews with Will Falcon, Jehan Wickramasuriya, Emad Mostaque and D. Sculley.
 
 ## skill-1
 Interview production

@@ -7,7 +7,10 @@ RAG evaluation in practice
 Evaluating RAG systems
 
 ## summary
-Evaluation methods for retrieval-augmented generation, taught in a co-facilitated session.
+Participants used Pinecone for retrieval and reranking, then evaluated the RAG workflow with W&B Weave.
 
 ## role-summary
-Hosted and co-facilitated the session
+Co-host and workshop facilitator
+
+## work-done-1
+Hosted the workshop with Adam Heerwagen and Bear Douglas.

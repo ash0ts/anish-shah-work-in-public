@@ -9,9 +9,9 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const deck = await buildCopyDeck(root);
 const { splitMetricHistory, historicalMetricIds } = await tsImport("../lib/metric-history.ts", import.meta.url);
 
-test("all 88 presentations bound optional fact-checked notes", async () => {
+test("all 113 presentations bound optional fact-checked notes", async () => {
   const risks = new Map((await copyRiskManifest(root)).map((entry) => [entry.key, entry.risk]));
-  assert.equal(Object.keys(deck.workGroups).length, 88);
+  assert.equal(Object.keys(deck.workGroups).length, 113);
   for (const [id, copy] of Object.entries(deck.workGroups)) {
     for (const [key, maximum] of [["workDone", 3], ["impact", 2], ["skills", 5]]) {
       if (!copy[key]) continue;

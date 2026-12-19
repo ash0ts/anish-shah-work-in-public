@@ -7,7 +7,7 @@ Optimizing and evaluating agentic applications
 Evaluating agentic applications
 
 ## summary
-Optimization and evaluation methods for agentic applications, taught in a co-led workshop.
+The afternoon workshop at Fully Connected used Weave traces and an LLM judge to assess agent decisions and latency.
 
 ## role-summary
 Co-instructor with Sam Stowers

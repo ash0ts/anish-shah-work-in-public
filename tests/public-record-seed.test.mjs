@@ -281,14 +281,14 @@ test("canonical editorial slugs belong to WorkGroups, not their nested forms", (
     })),
   ];
 
-  assert.equal(publicBundle.items.length, 202);
-  assert.equal(publicBundle.workGroups.length, 88);
-  assert.equal(nestedItemIds.size, 173);
-  assert.equal(originalCollisions.length, 69);
+  assert.equal(publicBundle.items.length, 259);
+  assert.equal(publicBundle.workGroups.length, 113);
+  assert.equal(nestedItemIds.size, 230);
+  assert.equal(originalCollisions.length, 87);
   assert.equal(
     records.slice(0, publicBundle.items.length).filter(({ slug }) => slug === null)
       .length,
-    173,
+    230,
   );
   const expectedRecordCount =
     publicBundle.items.length +

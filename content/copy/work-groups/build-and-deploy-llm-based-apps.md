@@ -7,13 +7,16 @@ LLM applications from build to deployment
 Building and deploying LLM apps
 
 ## summary
-Hands-on instruction moved LLM applications from initial build through deployment.
+Participants built LLM applications, evaluated their outputs and considered safety risks before deployment.
 
 ## role-summary
-Organized the program, led instruction, and wrote the material
+Organizer, lead instructor and curriculum author
 
 ## work-done-1
-Organized the program, led instruction, and wrote the material.
+Organized the workshop with W&B, Women in Machine Learning and Data Science (WiMLDS) and South Park Commons.
+
+## work-done-2
+Wrote the exercises and led the hands-on session.
 
 ## skill-1
 LLM application development

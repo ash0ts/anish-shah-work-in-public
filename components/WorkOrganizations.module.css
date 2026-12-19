@@ -190,14 +190,14 @@
 
 .mark[data-variant="directory"] {
   min-height: 8.5rem;
-  grid-template-rows: 2.75rem minmax(0, 1fr) auto;
+  grid-template-rows: minmax(2.75rem, max-content) 1fr auto;
   gap: 0.55rem;
   padding: 0.85rem;
 }
 
 .mark[data-variant="context"] {
   min-height: 6.75rem;
-  grid-template-rows: 2.25rem minmax(0, 1fr) auto;
+  grid-template-rows: minmax(2.25rem, max-content) 1fr auto;
   gap: 0.38rem;
   padding: 0.75rem;
   border: 1px solid var(--hairline, rgba(23, 34, 59, 0.26));
@@ -258,6 +258,8 @@
 }
 
 .markRelationshipIcon {
+  display: flex;
+  gap: 0.4rem;
   color: var(--ink-muted, #5c6477);
 }
 

@@ -4,10 +4,10 @@
 Model adaptation and evaluation for agentic LLMs
 
 ## short-title
-Agentic LLM evaluation workshops
+Agentic LLM evaluation workshop
 
 ## summary
-Multiple workshops joined model adaptation with evaluation for agentic use cases.
+The May 29 webinar showed how to compare model checkpoints to test whether fine-tuning improves an agent’s performance.
 
 ## role-summary
-Spoke and co-instructed across the series
+Webinar instructor

@@ -7,7 +7,7 @@ Fine-tuning LLM agents for task automation
 LLM agent fine-tuning
 
 ## summary
-LLM agent fine-tuning for task automation was presented publicly and at NVIDIA GTC.
+The DeepLearning.AI webinar covered fine-tuning LLM agents to automate tasks. NVIDIA GTC featured the same material in session S63088.
 
 ## role-summary
-Speaker across both deliveries
+Webinar and GTC presenter

@@ -5,10 +5,22 @@
       "id": "weights-biases",
       "name": "Weights & Biases",
       "group": "built-at",
-      "secondaryGroups": [],
+      "secondaryGroups": ["presented-with-or-at"],
       "sourceOrganizationIds": [
         "org:weights-and-biases",
-        "org:weights-and-biases-github"
+        "org:weights-and-biases-github",
+        "org:w-and-b",
+        "org:fully-connected-w-and-b",
+        "org:google-cloud-w-and-b",
+        "org:w-and-b-anyscale",
+        "org:nvidia-gtc-w-and-b",
+        "org:microsoft-azure-w-and-b",
+        "org:google-w-and-b",
+        "org:ai-tinkerers-toronto-w-and-b",
+        "org:pinecone-w-and-b",
+        "org:weights-and-biases-microsoft-ignite",
+        "org:w-and-b-google",
+        "org:genai-innovators-w-and-b"
       ],
       "workGroupIds": [
         "group:portfolio:aria",
@@ -50,7 +62,35 @@
         "group:standalone:oc-fp-0011",
         "group:standalone:oc-fp-0005",
         "group:standalone:oc-fp-0069",
-        "group:talks:gradient-dissent"
+        "group:talks:gradient-dissent",
+        "group:portfolio:forge-winter-tips",
+        "group:portfolio:wandb-sdk-autologging",
+        "group:portfolio:applied-ml-notebooks",
+        "group:portfolio:weave-developer-cookbooks",
+        "group:portfolio:streamlit-ml-workflows",
+        "group:portfolio:spacy-projects-wandb",
+        "group:portfolio:activeloop-llm-training",
+        "group:portfolio:numenta-llm-meetup",
+        "group:portfolio:unlock-mlops",
+        "group:portfolio:openfold-neurips",
+        "group:standalone:wk-fp-0161",
+        "group:standalone:wk-fp-0160",
+        "group:courses:startup-school",
+        "group:talks:architecting-agents",
+        "group:talks:model-customization",
+        "group:standalone:oc-fp-0049",
+        "group:standalone:oc-fp-0048",
+        "group:standalone:oc-fp-0042",
+        "group:standalone:oc-fp-0038",
+        "group:standalone:oc-fp-0034",
+        "group:standalone:oc-fp-0033",
+        "group:standalone:oc-fp-0032",
+        "group:standalone:oc-fp-0030",
+        "group:standalone:oc-fp-0024",
+        "group:standalone:oc-fp-0021",
+        "group:standalone:oc-fp-0020",
+        "group:standalone:oc-fp-0015",
+        "group:standalone:oc-fp-0006"
       ],
       "featuredOrder": 1,
       "brandAssetId": "weights-biases"
@@ -97,7 +137,8 @@
         "group:standalone:wk-0004",
         "group:talks:llm-agent-fine-tuning",
         "group:standalone:oc-fp-0038",
-        "group:talks:model-customization"
+        "group:talks:model-customization",
+        "group:portfolio:gtc-agentic-ai-traceability"
       ],
       "featuredOrder": 3,
       "brandAssetId": null
@@ -106,12 +147,15 @@
       "id": "hugging-face",
       "name": "Hugging Face",
       "group": "contributed-to",
-      "secondaryGroups": [],
+      "secondaryGroups": ["presented-with-or-at"],
       "sourceOrganizationIds": [
         "org:hugging-face",
         "org:hugging-face-github"
       ],
-      "workGroupIds": ["group:products:diffusers-wandb"],
+      "workGroupIds": [
+        "group:products:diffusers-wandb",
+        "group:standalone:oc-fp-0069"
+      ],
       "featuredOrder": 4,
       "brandAssetId": "hugging-face"
     },
@@ -212,10 +256,23 @@
     {
       "id": "coreweave",
       "name": "CoreWeave",
-      "group": "presented-with-or-at",
-      "secondaryGroups": [],
+      "group": "built-at",
+      "secondaryGroups": ["presented-with-or-at"],
       "sourceOrganizationIds": ["org:w-and-b-coreweave", "org:coreweave"],
-      "workGroupIds": ["group:talks:architecting-agents", "group:portfolio:your-agent-learned-to-cheat"],
+      "workGroupIds": [
+        "group:talks:architecting-agents",
+        "group:portfolio:your-agent-learned-to-cheat",
+        "group:portfolio:aria",
+        "group:standalone:wk-fp-0161",
+        "group:portfolio:aria-support-desk-labs",
+        "group:portfolio:forge-workshop-kit",
+        "group:portfolio:gemma-f1-radio",
+        "group:portfolio:riemann-paper-dependencies",
+        "group:portfolio:looped-transformer-analysis",
+        "group:portfolio:nj-ai-hub-forge-challenge",
+        "group:portfolio:forge-winter-tips",
+        "group:portfolio:masterclass-executive-ai-lab"
+      ],
       "featuredOrder": 12,
       "brandAssetId": null
     },
@@ -234,8 +291,11 @@
       "name": "Snowflake",
       "group": "presented-with-or-at",
       "secondaryGroups": [],
-      "sourceOrganizationIds": ["org:snowflake-developers"],
-      "workGroupIds": ["group:standalone:oc-fp-0005"],
+      "sourceOrganizationIds": ["org:snowflake-developers", "org:snowflake"],
+      "workGroupIds": [
+        "group:standalone:oc-fp-0005",
+        "group:portfolio:snowflake-build-code-llama"
+      ],
       "featuredOrder": 14,
       "brandAssetId": null
     },
@@ -359,6 +419,221 @@
       "sourceOrganizationIds": ["org:mdli-ops"],
       "workGroupIds": ["group:standalone:oc-fp-0004"],
       "featuredOrder": 24,
+      "brandAssetId": null
+    },
+    {
+      "id": "fully-connected",
+      "name": "Fully Connected",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:fully-connected", "org:fully-connected-w-and-b"],
+      "workGroupIds": [
+        "group:standalone:oc-fp-0015",
+        "group:talks:architecting-agents",
+        "group:standalone:oc-fp-0042",
+        "group:portfolio:your-agent-learned-to-cheat"
+      ],
+      "featuredOrder": 25,
+      "brandAssetId": null
+    },
+    {
+      "id": "masterclass",
+      "name": "MasterClass",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:masterclass"],
+      "workGroupIds": ["group:portfolio:masterclass-executive-ai-lab"],
+      "featuredOrder": 26,
+      "brandAssetId": null
+    },
+    {
+      "id": "nj-ai-hub",
+      "name": "NJ AI Hub",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:nj-ai-hub"],
+      "workGroupIds": ["group:portfolio:nj-ai-hub-forge-challenge"],
+      "featuredOrder": 27,
+      "brandAssetId": null
+    },
+    {
+      "id": "deeplearning-ai",
+      "name": "DeepLearning.AI",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:deeplearning-ai"],
+      "workGroupIds": ["group:talks:llm-agent-fine-tuning"],
+      "featuredOrder": 28,
+      "brandAssetId": null
+    },
+    {
+      "id": "activeloop",
+      "name": "Activeloop",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:activeloop"],
+      "workGroupIds": ["group:portfolio:activeloop-llm-training"],
+      "featuredOrder": 29,
+      "brandAssetId": null
+    },
+    {
+      "id": "numenta",
+      "name": "Numenta",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:numenta"],
+      "workGroupIds": ["group:portfolio:numenta-llm-meetup"],
+      "featuredOrder": 30,
+      "brandAssetId": null
+    },
+    {
+      "id": "groq",
+      "name": "Groq",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:groq"],
+      "workGroupIds": ["group:standalone:wk-fp-0160"],
+      "featuredOrder": 31,
+      "brandAssetId": null
+    },
+    {
+      "id": "wimlds",
+      "name": "WiMLDS",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:wimlds"],
+      "workGroupIds": ["group:standalone:oc-fp-0006"],
+      "featuredOrder": 32,
+      "brandAssetId": null
+    },
+    {
+      "id": "south-park-commons",
+      "name": "South Park Commons",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:south-park-commons"],
+      "workGroupIds": ["group:standalone:oc-fp-0006"],
+      "featuredOrder": 33,
+      "brandAssetId": null
+    },
+    {
+      "id": "union-ai",
+      "name": "Union.ai",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:union-ai"],
+      "workGroupIds": ["group:standalone:oc-fp-0043"],
+      "featuredOrder": 34,
+      "brandAssetId": null
+    },
+    {
+      "id": "nyc-deep-learning",
+      "name": "NYC Deep Learning",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:nyc-deep-learning"],
+      "workGroupIds": ["group:portfolio:reproducible-ml-workflows"],
+      "featuredOrder": 35,
+      "brandAssetId": null
+    },
+    {
+      "id": "ml-for-production",
+      "name": "ML for Production",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:ml-for-production"],
+      "workGroupIds": ["group:portfolio:deployment-first-deep-learning"],
+      "featuredOrder": 36,
+      "brandAssetId": null
+    },
+    {
+      "id": "university-of-waterloo",
+      "name": "University of Waterloo",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:university-of-waterloo"],
+      "workGroupIds": ["group:portfolio:university-ml-competitions"],
+      "featuredOrder": 37,
+      "brandAssetId": null
+    },
+    {
+      "id": "national-university-of-singapore",
+      "name": "National University of Singapore",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:national-university-of-singapore"],
+      "workGroupIds": ["group:portfolio:university-ml-competitions"],
+      "featuredOrder": 38,
+      "brandAssetId": null
+    },
+    {
+      "id": "uc-berkeley",
+      "name": "UC Berkeley",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:uc-berkeley"],
+      "workGroupIds": ["group:portfolio:guest-ml-teaching"],
+      "featuredOrder": 39,
+      "brandAssetId": null
+    },
+    {
+      "id": "georgetown-university",
+      "name": "Georgetown University",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:georgetown-university"],
+      "workGroupIds": ["group:portfolio:guest-ml-teaching"],
+      "featuredOrder": 40,
+      "brandAssetId": null
+    },
+    {
+      "id": "nyu",
+      "name": "NYU",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:nyu"],
+      "workGroupIds": ["group:portfolio:guest-ml-teaching"],
+      "featuredOrder": 41,
+      "brandAssetId": null
+    },
+    {
+      "id": "columbia-university",
+      "name": "Columbia University",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:columbia-university"],
+      "workGroupIds": ["group:portfolio:guest-ml-teaching"],
+      "featuredOrder": 42,
+      "brandAssetId": null
+    },
+    {
+      "id": "ibm",
+      "name": "IBM",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:ibm"],
+      "workGroupIds": ["group:portfolio:guest-ml-teaching"],
+      "featuredOrder": 43,
+      "brandAssetId": null
+    },
+    {
+      "id": "norquest-college",
+      "name": "NorQuest College",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:norquest-college"],
+      "workGroupIds": ["group:portfolio:guest-ml-teaching"],
+      "featuredOrder": 44,
+      "brandAssetId": null
+    },
+    {
+      "id": "neurips",
+      "name": "NeurIPS",
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:neurips"],
+      "workGroupIds": ["group:portfolio:openfold-neurips"],
+      "featuredOrder": 45,
       "brandAssetId": null
     }
   ]

@@ -15,11 +15,19 @@ const hash = (value) => createHash("sha256").update(JSON.stringify(value)).diges
 const newSlugs = [
   "aria", "agent-lens-evaluation", "your-agent-learned-to-cheat",
   "autoresearch-labs", "rl-fine-tuning-workshop", "demo-generation-tooling",
+  "wandb-sdk-autologging", "hermes-otel-weave", "applied-ml-notebooks",
+  "weave-developer-cookbooks", "aria-support-desk-labs", "forge-workshop-kit",
+  "harness2-reproduction", "gemma-f1-radio", "riemann-paper-dependencies",
+  "looped-transformer-analysis", "streamlit-ml-workflows", "spacy-projects-wandb",
+  "activeloop-llm-training", "numenta-llm-meetup", "nj-ai-hub-forge-challenge",
+  "forge-winter-tips", "reproducible-ml-workflows", "deployment-first-deep-learning",
+  "university-ml-competitions", "guest-ml-teaching", "snowflake-build-code-llama",
+  "unlock-mlops", "gtc-agentic-ai-traceability", "masterclass-executive-ai-lab", "openfold-neurips",
 ];
 
-test("six reviewed projects add sixteen observations without duplicating projects", () => {
-  assert.equal(bundle.workGroups.length, 88);
-  assert.equal(bundle.items.length, 202);
+test("portfolio reviews add thirty-one projects without duplicating observations", () => {
+  assert.equal(bundle.workGroups.length, 113);
+  assert.equal(bundle.items.length, 259);
   assert.deepEqual(
     bundle.workGroups.filter(({ id }) => id.startsWith("group:portfolio:")).map(({ slug }) => slug).sort(),
     [...newSlugs].sort(),
@@ -32,17 +40,38 @@ test("six reviewed projects add sixteen observations without duplicating project
   }
 });
 
-test("the original inventory, canonical IDs, and route slugs remain unchanged", () => {
+test("the poster is a presentation and the Keras notebook stays in its collection", () => {
+  const groupFor = (id) => bundle.workGroups.find((group) => group.itemIds.includes(id));
+  const poster = bundle.items.find(({ slug }) => slug === "openfold-neurips");
+  assert.equal(poster.date.start, "2022-12-02");
+  assert.equal(poster.role, "Poster presenter");
+  assert.deepEqual(poster.urls, []);
+  assert(poster.evidenceIds.includes("evidence:methodology:owner-reviewed-work"));
+  assert.equal(groupFor(poster.id).bucket, "talks-programs");
+  const keras = bundle.items.find(({ slug }) => slug === "keras-image-captioning");
+  assert.equal(groupFor(keras.id).slug, "applied-ml-notebooks");
+  assert.equal(keras.urls[0].url, "https://github.com/ash0ts/keras-image-captioning-wandb");
+  assert.equal(keras.date.basis, "unknown");
+});
+
+test("the Weave pull request counts once and the Groq recording is a video", () => {
+  const cookbook = bundle.items.filter((item) =>
+    item.urls.some(({ url }) => url === "https://github.com/wandb/weave/pull/2089"));
+  assert.deepEqual(cookbook.map(({ id }) => id), ["item:fp-0169"]);
+  assert.equal(bundle.evidence.find(({ url }) => url === "https://youtu.be/B70jJYPVAzE").kind, "video");
+});
+
+test("the corrected inventory retains the original canonical IDs and route slugs", () => {
   assert.equal(hash(bundle.items.filter(({ id }) => !id.startsWith("item:up-"))),
-    "d934e728e4c79479ae16090ab436b21a98a28db9beb105033d48367217b5bc3f");
+    "ed463ed60596f17121af6ac3244648b1d180fcf4aaa3d12be12a8ac5265f8066");
   assert.equal(hash(bundle.workGroups.filter(({ id }) => !id.startsWith("group:portfolio:")).map(({ id, slug }) => [id, slug]).sort()),
     "9c712129f4773d551e5956291b4a3fa638e66e51275095b36fc7241a7c45f195");
   assert.equal(hash(bundle.entities.filter(({ id }) => !id.includes("-up-")).map(({ id, slug, primaryItemId }) => [id, slug, primaryItemId]).sort()),
     "40ca2f32abed28486a7c417b5fe0056394c75e827c4dc77ccccfc25e388dc773");
   assert.equal(bundle.workGroups.find(({ slug }) => slug === "wandb-mcp-server").period.start, "2026-05-21");
-  const originalEvidence = bundle.evidence.filter(({ capturedAt, id }) => capturedAt !== updates.reviewedAt && id !== "evidence:methodology:owner-reported-metrics");
+  const originalEvidence = bundle.evidence.filter(({ capturedAt, id }) => !["2026-10-22", updates.reviewedAt].includes(capturedAt) && id !== "evidence:methodology:owner-reported-metrics");
   assert.equal(originalEvidence.length, 198);
-  assert.equal(hash(originalEvidence), "10d434e06e89d79480bfee6112c1cfc309e54164047016149be437ac94cbe739");
+  assert.equal(hash(originalEvidence), "51c07b15c83fbc969cc827dc4200d8e0a7aa7f46c326050eec90550f4ed1865c");
 });
 
 test("nonpublic materials have owner-reviewed provenance, no private link, and an honest status", () => {
@@ -56,7 +85,7 @@ test("nonpublic materials have owner-reviewed provenance, no private link, and a
   const text = JSON.stringify(updates);
   assert.doesNotMatch(text, /github\.com\/(?:wandb\/(?:core|ai-sidequests|demo_gen)|ash0ts\/workshop)(?:\/|")/i);
   assert.doesNotMatch(text, /slack\.com|hex\.tech|notion\.|\/Users\/|[\w.+-]+@[\w.-]+\.[a-z]{2,}/i);
-  assert.doesNotMatch(text, /PatchPilot|Hill Climb|sourcing.agent|7\.9\/10|14.responses/i);
+  assert.doesNotMatch(text.replace("https://github.com/LorenzoWandB/PatchPilot-MasterClass", ""), /PatchPilot|Hill Climb|sourcing.agent|7\.9\/10|14.responses/i);
   assert.match(bundle.items.find(({ id }) => id === "item:up-0002").role, /published byline: The CoreWeave Team/);
   assert.match(bundle.items.find(({ id }) => id === "item:up-0006").role, /co-instructor with Lorenzo/);
 });
@@ -71,8 +100,11 @@ test("merge and article-update dates never masquerade as publication or delivery
     assert.match(item(id).status, /updated|merged/i);
   }
   assert.equal(item("item:up-0008").date.precision, "year");
-  assert.equal(bundle.generatedAt, "2026-11-15T00:00:00.000Z");
-  assert.equal(updates.reviewedAt, "2026-10-22", "New metrics must not redate project evidence");
+  assert.equal(bundle.generatedAt, "2026-12-18T00:00:00.000Z");
+  assert.equal(updates.reviewedAt, "2026-12-18");
+  assert.equal(bundle.sourceSnapshots.find(({ id }) => id === "snapshot:public-claims-review").capturedAt, "2026-11-15");
+  const previousEvidence = new Set(item("item:up-0002").evidenceIds);
+  assert.equal(bundle.evidence.find(({ id }) => previousEvidence.has(id)).capturedAt, "2026-10-22");
 });
 
 test("owner-validated October measures keep units, windows, limits, and dated source history", () => {
@@ -124,7 +156,7 @@ test("November milestones replace only active claims and keep units, limits, and
 
 test("reviewed update input is additive and rejects ambiguous dates, links, and identities", () => {
   const original = JSON.stringify([curation, groups]);
-  assert.equal(applyPortfolioUpdates(curation, groups, updates).curation.supplementalItems.length, 18);
+  assert.equal(applyPortfolioUpdates(curation, groups, updates).curation.supplementalItems.length, 75);
   assert.equal(JSON.stringify([curation, groups]), original);
   for (const change of [
     (value) => { value.schemaVersion = "2.0"; },
@@ -137,6 +169,8 @@ test("reviewed update input is additive and rejects ambiguous dates, links, and 
     (value) => { value.items.push(value.items[0]); },
     (value) => { value.items[0].dateBasis = "release"; },
     (value) => { value.items[0].dateStart = "2027-01-01"; },
+    (value) => { value.items[1].reviewedAt = "2026-12-20"; },
+    (value) => { value.items[1].reviewedAt = "2026-09-01"; },
     (value) => { delete value.items[0].materials; },
     (value) => { value.items[0].primaryUrl = "https://example.com/private"; },
     (value) => { value.items[1].primaryUrl = "javascript:alert(1)"; },
