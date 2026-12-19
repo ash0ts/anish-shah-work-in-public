@@ -438,6 +438,15 @@ test("the primary navigation signal lens follows the active route", async ({
   const work = navigation.getByRole("link", { name: "Work" });
   const play = navigation.getByRole("link", { name: "Play" });
   const indicator = navigation.locator("[data-primary-navigation-indicator]");
+  // The server header and hydrated navigation share one CSS module. Check
+  // the rules that actually arrived, independent of hashed bundle names.
+  const indicatorSheets = await indicator.evaluate((element) => {
+    const selector = "." + CSS.escape(element.classList[0]);
+    return [...document.styleSheets].filter((sheet) =>
+      [...sheet.cssRules].some((rule) => rule.selectorText === selector),
+    ).length;
+  });
+  expect(indicatorSheets).toBe(1);
   const siteHeader = page.getByRole("banner");
   const initialHeaderHeight = await siteHeader.evaluate(
     (element) => element.getBoundingClientRect().height,

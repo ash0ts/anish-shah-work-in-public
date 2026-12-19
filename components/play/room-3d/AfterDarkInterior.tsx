@@ -1,6 +1,6 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { AdditiveBlending, CanvasTexture, SRGBColorSpace, Texture, Vector3, type Mesh } from "three";
+import { AdditiveBlending, SRGBColorSpace, Texture, Vector3, type Mesh } from "three";
 import { FREQUENCIES } from "@/lib/play-side-projects";
 import { useAfterDark } from "./AfterDarkContext";
 import { paintMarquee } from "./after-dark-city";
@@ -57,9 +57,7 @@ function masonry() {
     rect(0, 0, 1050, 512, fade);
     g.restore();
   }
-  const map = new CanvasTexture(canvas);
-  map.colorSpace = SRGBColorSpace;
-  return map;
+  return canvas;
 }
 
 const vertexShader = /* glsl */ `
@@ -113,17 +111,22 @@ const localSpill = /* glsl */ `
 
 function prepareInterior() {
   const geometry = interiorGeometry();
-  const wall = masonry();
+  const wall = new Texture();
   const train = new Texture();
   const cameraMark = new Texture();
-  train.colorSpace = cameraMark.colorSpace = SRGBColorSpace;
-  function* paintTubes() {
+  wall.colorSpace = train.colorSpace = cameraMark.colorSpace = SRGBColorSpace;
+  function* paintInterior() {
+    // The facade is visible on the first draw. The two dark CRTs can finish
+    // their artwork over subsequent demand frames.
+    wall.image = masonry();
+    wall.needsUpdate = true;
+    yield;
     yield* paintMarquee(train, 0);
     yield;
     yield* paintMarquee(cameraMark, 2);
   }
   return {
-    ...geometry, wall, train, cameraMark, panels: paintTubes(),
+    ...geometry, wall, train, cameraMark, panels: paintInterior(),
     dispose() {
       for (const resource of [...Object.values(geometry), wall, train, cameraMark]) resource.dispose();
     },

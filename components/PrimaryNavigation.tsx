@@ -1,6 +1,5 @@
 "use client";
 
-import { animate } from "animejs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -8,7 +7,6 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
-import styles from "./SiteHeader.module.css";
 
 type NavigationKey = "home" | "about" | "work" | "play";
 
@@ -41,9 +39,11 @@ function navigationKeyForPath(pathname: string): NavigationKey | null {
 export function PrimaryNavigation({
   homeLabel,
   items,
+  styles,
 }: {
   homeLabel: string;
   items: readonly PrimaryNavigationItem[];
+  styles: Readonly<Record<string, string>>;
 }) {
   const pathname = usePathname();
   const activeKey = navigationKeyForPath(pathname);
@@ -53,8 +53,7 @@ export function PrimaryNavigation({
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const indicatorCoreRef = useRef<HTMLSpanElement>(null);
   const linkRefs = useRef<Partial<Record<NavigationKey, HTMLAnchorElement>>>({});
-  const motionRef = useRef<ReturnType<typeof animate> | null>(null);
-  const shapeMotionRef = useRef<ReturnType<typeof animate> | null>(null);
+  const motionFrame = useRef<number | null>(null);
   const motionState = useRef<IndicatorMotion>({ opacity: 0, width: 0, x: 0 });
   const navigationRef = useRef<HTMLElement>(null);
   const optimisticResetRef = useRef<number | null>(null);
@@ -94,8 +93,10 @@ export function PrimaryNavigation({
         "(prefers-reduced-motion: reduce)",
       ).matches;
 
-      motionRef.current?.cancel();
-      shapeMotionRef.current?.cancel();
+      if (motionFrame.current !== null) {
+        window.cancelAnimationFrame(motionFrame.current);
+        motionFrame.current = null;
+      }
 
       if (!withMotion || reducedMotion) {
         Object.assign(motionState.current, next);
@@ -106,28 +107,30 @@ export function PrimaryNavigation({
         return;
       }
 
-      const travel = Math.abs(next.x - motionState.current.x);
+      // Keep the slide and squash on one clock. The header is on every
+      // route, so its first paint shouldn't need an animation library.
+      const from = motionState.current;
+      const travel = Math.abs(next.x - from.x);
       const duration = Math.min(440, 260 + travel * 0.16);
-
-      motionRef.current = animate(motionState.current, {
-        opacity: next.opacity,
-        width: next.width,
-        x: next.x,
-        duration,
-        ease: "out(4)",
-        onUpdate: renderIndicator,
-        onComplete: renderIndicator,
-      });
-
+      const start = performance.now();
       const core = indicatorCoreRef.current;
-      if (core && target) {
-        shapeMotionRef.current = animate(core, {
-          scaleX: [1, 1.14, 1],
-          scaleY: [1, 0.88, 1],
-          duration,
-          ease: "inOut(3)",
-        });
-      }
+      const tick = (now: number) => {
+        const t = Math.max(0, Math.min(1, (now - start) / duration));
+        const slide = 1 - (1 - t) ** 4;
+        motionState.current = {
+          opacity: from.opacity + (next.opacity - from.opacity) * slide,
+          width: from.width + (next.width - from.width) * slide,
+          x: from.x + (next.x - from.x) * slide,
+        };
+        renderIndicator();
+        if (core) {
+          const phase = target ? 2 * Math.min(t, 1 - t) : 0;
+          const stretch = phase < 0.5 ? 4 * phase ** 3 : 1 - 4 * (1 - phase) ** 3;
+          core.style.transform = `scale(${1 + 0.14 * stretch}, ${1 - 0.12 * stretch})`;
+        }
+        motionFrame.current = t < 1 ? window.requestAnimationFrame(tick) : null;
+      };
+      motionFrame.current = window.requestAnimationFrame(tick);
     },
     [renderIndicator],
   );
@@ -168,8 +171,7 @@ export function PrimaryNavigation({
       if (optimisticResetRef.current !== null) {
         window.clearTimeout(optimisticResetRef.current);
       }
-      motionRef.current?.cancel();
-      shapeMotionRef.current?.cancel();
+      if (motionFrame.current !== null) window.cancelAnimationFrame(motionFrame.current);
     };
   }, [positionIndicator]);
 
