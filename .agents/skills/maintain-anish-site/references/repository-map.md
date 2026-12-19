@@ -17,6 +17,10 @@ request path, durable store, or progressive-enhancement boundary changes.
 
 - `app/`: Next/Vinext public routes and server-rendered foundations.
 - `app/about/**`: Git-owned biography and reusable speaker profile around a reviewed career chronology. The career and speaker manifests own IDs and destinations; the sanitized profile owns LinkedIn.
+- `app/card/**` renders the business card and public vCard. The site copy deck
+  owns labels. Use `PUBLIC_SITE_ORIGIN` for sharing. Verify that a scan of the
+  rendered `public/assets/card/portfolio.svg` opens the clean homepage on both
+  desktop and mobile before updating the asset digest in `tests/about-page.test.mjs`.
 - `app/play/**`: My Room overview plus eight semantic object routes.
 - `lib/play-side-projects.ts` maps 13 projects to 15 studies outside the eight
   object routes. The directory has six subject groups. `app/play/projects/page.tsx`

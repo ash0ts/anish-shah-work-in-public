@@ -38,10 +38,12 @@ function navigationKeyForPath(pathname: string): NavigationKey | null {
 
 export function PrimaryNavigation({
   homeLabel,
+  cardLabel,
   items,
   styles,
 }: {
   homeLabel: string;
+  cardLabel: string;
   items: readonly PrimaryNavigationItem[];
   styles: Readonly<Record<string, string>>;
 }) {
@@ -191,32 +193,39 @@ export function PrimaryNavigation({
       >
         <span ref={indicatorCoreRef} />
       </span>
-      <Link
-        aria-current={activeKey === "home" ? "page" : undefined}
-        aria-label={`${homeLabel}, home`}
-        className={styles.wordmark}
-        data-navigation-key="home"
-        href="/"
-        onNavigate={() => {
-          if (activeKey === "home") return;
-          if (optimisticResetRef.current !== null) {
-            window.clearTimeout(optimisticResetRef.current);
-          }
-          positionIndicator(true, "home");
-          optimisticResetRef.current = window.setTimeout(() => {
-            optimisticResetRef.current = null;
-            visualKeyRef.current = activeKeyRef.current;
-            positionIndicator(true);
-          }, 4_000);
-        }}
-        prefetch={false}
-        ref={(node) => {
-          if (node) linkRefs.current.home = node;
-          else delete linkRefs.current.home;
-        }}
-      >
-        {homeLabel}
-      </Link>
+      <span className={styles.identity}>
+        <Link
+          aria-current={activeKey === "home" ? "page" : undefined}
+          aria-label={`${homeLabel}, home`}
+          className={styles.wordmark}
+          data-navigation-key="home"
+          href="/"
+          onNavigate={() => {
+            if (activeKey === "home") return;
+            if (optimisticResetRef.current !== null) {
+              window.clearTimeout(optimisticResetRef.current);
+            }
+            positionIndicator(true, "home");
+            optimisticResetRef.current = window.setTimeout(() => {
+              optimisticResetRef.current = null;
+              visualKeyRef.current = activeKeyRef.current;
+              positionIndicator(true);
+            }, 4_000);
+          }}
+          prefetch={false}
+          ref={(node) => {
+            if (node) linkRefs.current.home = node;
+            else delete linkRefs.current.home;
+          }}
+        >
+          {homeLabel}
+        </Link>
+        <Link className={styles.cardLink} href="/card" prefetch={false}
+          aria-current={pathname === "/card" ? "page" : undefined}
+          aria-label={cardLabel} title={cardLabel}>
+          <span>{cardLabel}</span>
+        </Link>
+      </span>
       <span className={styles.navigationDestinations}>
         {items.map(([label, href]) => {
           const key = href.slice(1) as Exclude<NavigationKey, "home">;

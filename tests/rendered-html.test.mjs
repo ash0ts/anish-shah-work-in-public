@@ -602,6 +602,7 @@ test("the public shell has the exact compact navigation and footer contract", as
   }
   assert.match(header, /data-navigation-key="home"/i);
   assert.match(header, /aria-label="Anish Shah, home"/i);
+  assert.equal((header.match(/<a\b[^>]*\bhref="\/card"/giu) ?? []).length, 1);
   assert.match(header, /aria-current="page"/i);
   assert.match(header, /data-primary-navigation/i);
   assert.match(header, /data-primary-navigation-indicator/i);
@@ -618,6 +619,37 @@ test("the public shell has the exact compact navigation and footer contract", as
     footer,
     /Hugging Face|PyPI|DataTalksClub|Owner Studio|New York|proof travels/i,
   );
+});
+
+test("the contact card is noindex and exposes its QR, homepage and download in server HTML", async () => {
+  const html = documentMarkup(await renderHtml("/card"));
+  const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/iu)?.[1] ?? "";
+  const main = html.match(/<main\b[^>]*\bid="main"[^>]*>([\s\S]*?)<\/main>/iu)?.[1] ?? "";
+  assert.equal((main.match(/<h1\b/giu) ?? []).length, 1);
+  assert.match(main, /<img\b[^>]*\bsrc="\/assets\/card\/portfolio\.svg"/iu);
+  assert.match(main, /<a\b[^>]*\bhref="(?:\/|https:\/\/anish-shah-is\.online\/?)"/iu);
+  assert.match(main, /<a\b[^>]*\bhref="\/card\/anish-shah\.vcf"/iu);
+  assert.match(head, /<link\b(?=[^>]*\brel="canonical")(?=[^>]*\bhref="https:\/\/anish-shah-is\.online\/card")/iu);
+  assert.match(head, /<meta\b(?=[^>]*\bname="robots")(?=[^>]*\bcontent="[^"]*\bnoindex\b)/iu);
+});
+
+test("the contact download contains only the public name and three clean URLs", async () => {
+  const response = await fetch(`${BASE_URL}/card/anish-shah.vcf`, { redirect: "manual" });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /^text\/vcard;\s*charset=utf-8$/iu);
+  assert.equal(response.headers.get("content-disposition"), 'attachment; filename="anish-shah.vcf"');
+  assert.match(response.headers.get("x-robots-tag") ?? "", /\bnoindex\b/iu);
+  assert.deepEqual((await response.text()).split("\r\n"), [
+    "BEGIN:VCARD",
+    "VERSION:3.0",
+    "N:Shah;Anish;;;",
+    "FN:Anish Shah",
+    "URL:https://anish-shah-is.online/",
+    "URL:https://www.linkedin.com/in/anish-shah",
+    "URL:https://github.com/ash0ts",
+    "END:VCARD",
+    "",
+  ]);
 });
 
 test("the public surface and build contain no removed experience or private provenance", async () => {
@@ -707,6 +739,7 @@ test("robots and sitemap publish only public editorial surfaces", async () => {
   }
   assert.doesNotMatch(sitemap, /[?&]page=/u);
   assert.match(sitemap, /<loc>[^<]+\/about<\/loc>/i);
+  assert.doesNotMatch(sitemap, /<loc>https:\/\/anish-shah-is\.online\/card(?:[/?#<])/iu);
   assert.doesNotMatch(sitemap, /\/studio|\/api\//i);
   assert.doesNotMatch(sitemap, /workers\.dev/i);
   assert.doesNotMatch(sitemap, /<lastmod>/i, "bundle generation is not a substantive page update");
