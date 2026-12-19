@@ -34,6 +34,7 @@ import {
   observeScheduledFailure,
   observeScheduledSuccess,
 } from "./redacted-observability";
+import { reabdMedia } from "./reabd-media";
 import { productionOriginResponse } from "./production-origin";
 import { canonicalSecurityPathname } from "./request-path";
 import {
@@ -163,6 +164,9 @@ const worker = {
         env.SIMULATION_EXPERIENCE_MODE,
       );
       if (boundaryFailure) return finalize(boundaryFailure);
+
+      const film = reabdMedia(request, pathname, env.ASSETS);
+      if (film) return finalize(await film);
 
       if (pathname === PORTFOLIO_CONTEXT_PATH) {
         return finalize(await portfolioContextResponse(request, env));

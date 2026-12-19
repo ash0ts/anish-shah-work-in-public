@@ -279,6 +279,10 @@ In `components/play/rooftops`, `PracticeTools.tsx` renders the NaviWatch,
 PedalPartner and Home Pi comparisons. Refinger 6 appears only on the standalone
 PedalPartner page. Reabd’s screening room shares one native player across five
 films and preserves direct file links without JavaScript.
+Cloudflare sends static files in full, so only these five MP4 paths run
+through `worker/reabd-media.ts`. The Worker fetches the original file from
+`ASSETS` without visitor headers and streams the requested bytes. Posters
+and unrelated assets keep normal static delivery.
 Only the standalone PSP page imports the full archive through
 `lib/server/play-archive.ts`. Room entry never fetches project media or calls
 a project service. See [My Room, 2001](my-room-2001.md) for sample provenance.

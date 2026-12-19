@@ -5,6 +5,7 @@ import { scanSensitiveContent } from "../.agents/skills/maintain-anish-site/scri
 import { films, filmAsset } from "../components/play/rooftops/Reabd.films.ts";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
+import { reabdMedia, requestedBytes } from "../worker/reabd-media.ts";
 import { cueSeconds, frameGap, production } from "../components/play/rooftops/Reabd.cues.ts";
 
 test("Reabd uses one-based production cue starts, distinct from the peaks of the effects", () => {
@@ -27,6 +28,40 @@ test("the timing illustration is static and references only its own SVG geometry
   assert.deepEqual(refs, ["#reabd-bank", "#reabd-bank", "#reabd-camera", "#reabd-camera"]);
 });
 
+test("film seeks accept a single interval and keep both endpoints in bounds", () => {
+  for (const [input, start, end] of [
+    ["bytes=0-0", 0, 0], ["bytes=3-6", 3, 6], ["bytes=7-", 7, 9],
+    ["BYTES=6-15", 6, 9], ["bytes=-2", 8, 9], ["bytes=-99", 0, 9],
+  ]) assert.deepEqual(requestedBytes(input, 10), { start, end });
+  for (const input of ["bytes=10-", "bytes=7-5", "bytes=-0", "bytes=9999999999999999999999-"]) {
+    assert.equal(requestedBytes(input, 10), "unsatisfiable");
+  }
+  for (const input of [null, "bytes=-", "frames=3-5", "bytes=0-1,4-5", "bytes=2-4x"]) {
+    assert.equal(requestedBytes(input, 10), null);
+  }
+});
+
+test("only explicit requests for reviewed paths reach the asset binding", async () => {
+  const path = filmAsset(films[0], "mp4");
+  const url = "https://example.org" + path;
+  const calls = [];
+  const assets = { fetch: async request => {
+    calls.push(request);
+    return new Response("wrong file", { headers: { "content-type": "text/html" } });
+  } };
+  assert.equal(reabdMedia(new Request(url), "/assets/unlisted.mp4", assets), null);
+  for (const key of ["sec-purpose", "purpose"]) {
+    const request = new Request(url, { headers: { [key]: "prefetch;prerender" } });
+    assert.equal((await reabdMedia(request, path, assets)).status, 204);
+  }
+  assert.equal(calls.length, 0);
+  const request = new Request(url + "?x=1", { headers: { cookie: "fixture=1", range: "bytes=0-1" } });
+  assert.equal((await reabdMedia(request, path, assets)).status, 502);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, url);
+  assert.deepEqual([...calls[0].headers], []);
+});
+
 test("only the five reviewed Reabd cuts and their posters ship", async () => {
   const dir = new URL("../public/assets/play/projects/reabd/", import.meta.url);
   assert.deepEqual(films.map(f => f.key), [1, 2, 3, 4, 6]);
@@ -36,6 +71,7 @@ test("only the five reviewed Reabd cuts and their posters ship", async () => {
     const path = "public" + filmAsset(film, "mp4");
     const file = await readFile(new URL("../" + path, import.meta.url));
     const approved = reviewedExports.get(path);
+    assert.equal(film.bytes, approved.bytes);
     assert.equal(file.byteLength, approved.bytes);
     // Keep embedded text and metadata in scope even for null-delimited MP4s.
     assert.deepEqual(scanSensitiveContent(path, file.toString("latin1").replaceAll("\0", " ")), []);

@@ -488,6 +488,12 @@ A `compatible` plan still runs all staged checks; it skips only the Publish
 call. Inspect the snippet result and do not continue unless health, publication,
 and release checkpoint all succeed.
 
+Before promotion of a release affecting film delivery, test the staged
+`/play/projects/three-keys` player in Chromium and WebKit. Browse all five
+selections without transferring video, then play and seek near the end of
+each film. Verify that a `Range: bytes=0-1` request for each MP4 returns
+206 with the expected two bytes and the full size in `Content-Range`.
+
 ## 7. Promote only through the guarded deploy
 
 Promote only after the staged checkpoint succeeds:
