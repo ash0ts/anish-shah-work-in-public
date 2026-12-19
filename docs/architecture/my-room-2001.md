@@ -106,7 +106,13 @@ after at most twelve seconds of handoff time. Older browsers retain the
 DOM-canvas probe. Motion/data-saving/viewport exclusions are checked first, and
 late results cannot override a newer capability decision.
 
-Pocket starts linking the atlas, rig and skyline shaders before its first full draw.
+Pocket builds the skyline in short batches while the poster is visible. Each
+sign gets a separate frame. The renderer links the skyline shaders and uploads
+the signs before drawing the city once into a texture. An interrupted build
+releases the temporary geometry and materials. Resizing and changing projects
+keep the same layout and artwork.
+
+Pocket starts linking the atlas and rig shaders before its first full draw.
 It uploads the shared texture once on a separate demand frame so the first
 scene draw doesn't also generate mipmaps. With parallel shader compilation
 it checks completion without blocking, then lets Three reflect one program

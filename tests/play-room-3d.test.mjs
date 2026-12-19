@@ -1,3 +1,4 @@
+import { rooftopCity } from "../components/play/room-3d/after-dark-city.ts";
 import { rooftopAt, rooftopLayout } from "../components/play/room-3d/rooftop-layout.ts";
 import { RIG_RENDER_METRICS, AFTER_DARK_METRICS } from "../components/play/room-3d/room-render-metrics.ts";
 import assert from "node:assert/strict";
@@ -238,6 +239,59 @@ test("a failed graphics worker does not poison the cache for later attempts", as
   assert.equal(cached.verdict, "supported");
   assert.equal(cached.release, undefined, "only the verdict is cached");
   assert.equal(workers, 2);
+});
+
+test("Pocket prepares the same skyline across frames and releases an interrupted bake", () => {
+  const draws = [];
+  let disposals = 0;
+  const previous = {};
+  let active = previous;
+  const renderer = {
+    compile(samples) {
+      samples.children[0].geometry.addEventListener("dispose", () => { disposals++; });
+    },
+    getContext: () => ({ getExtension: () => null }),
+    info: { programs: [] },
+    getRenderTarget: () => active,
+    setRenderTarget: target => { active = target; },
+    getActiveCubeFace: () => 0,
+    getActiveMipmapLevel: () => 0,
+    getClearColor: color => color,
+    getClearAlpha: () => 1,
+    setClearColor() {}, clear() {}, initRenderTarget() {}, copyTextureToTexture() {},
+    render(scene) {
+      const { geometry } = scene.children.at(-1);
+      const hash = createHash("sha256");
+      for (const attribute of [geometry.attributes.position, geometry.attributes.color, geometry.index]) {
+        hash.update(attribute.array);
+      }
+      draws.push(hash.digest("hex"));
+    },
+  };
+  // Unlit slots exercise the facades and window transforms without a DOM canvas.
+  const direct = rooftopCity(renderer, true, 390, 686, []);
+  const startup = { current: null };
+  const staged = rooftopCity(renderer, true, 390, 686, [], startup);
+  let frames = 0;
+  while (!startup.current.next().done) {
+    assert.equal(active, previous);
+    assert.equal(draws.length, 1);
+    assert.ok(++frames < 60);
+  }
+  assert.ok(frames > 3);
+  assert.equal(active, previous);
+  assert.equal(draws.length, 2);
+  assert.equal(draws[1], draws[0]);
+  assert.deepEqual(staged.windows, direct.windows);
+  assert.equal(disposals, 1);
+
+  const interrupted = rooftopCity(renderer, true, 390, 686, [], startup);
+  for (let frame = 0; frame < frames; frame++) startup.current.next();
+  startup.current.return();
+  assert.equal(disposals, 2);
+  assert.equal(active, previous);
+  assert.equal(draws.length, 2);
+  for (const city of [direct, staged, interrupted]) city.target.dispose();
 });
 
 test("Pocket uploads the visible atlas once before checking each linked program on its own frame", () => {

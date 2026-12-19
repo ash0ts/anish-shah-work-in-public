@@ -14,6 +14,7 @@ import { RoomInteractionController } from "./RoomInteractionController";
 import { DioramaObjects } from "./DioramaObjects";
 import type { RoomRotation } from "./room-math";
 import type { RoomApproachPoseId } from "./room-approach";
+import type { SkylineStartup } from "./after-dark-city";
 import { AfterDarkSky } from "./AfterDarkSky";
 import { AfterDarkInterior } from "./AfterDarkInterior";
 import type { RoomViewProjection } from "./room-camera-framing";
@@ -21,6 +22,7 @@ import { ROOM_PALETTE } from "./room-palette";
 
 export type RoomSceneProps = {
   projection: RoomViewProjection;
+  skylineStartupRef?: SkylineStartup;
   approachPoseId: RoomApproachPoseId | null;
   focusedId?: RoomObjectId | null;
   onHoverChange?: (id: RoomObjectId | null) => void;
@@ -40,6 +42,7 @@ export type RoomSceneProps = {
 
 export function RoomScene({
   projection,
+  skylineStartupRef,
   approachPoseId,
   focusedId = null,
   onHoverChange,
@@ -97,7 +100,7 @@ export function RoomScene({
     <>
       <color attach="background" args={[ROOM_PALETTE.backdrop]} />
 
-      <AfterDarkSky projection={projection} />
+      <AfterDarkSky projection={projection} startup={skylineStartupRef} />
       <RoomViewCamera
         projection={projection}
         zoom={zoom}
@@ -110,9 +113,9 @@ export function RoomScene({
         position={presentation === "pocket" ? [0, -0.8, 0] : [0, -0.55, 0]}
         scale={presentation === "pocket" ? 0.92 : 1}
       >
-        <AfterDarkInterior />
         <DioramaObjects objectIds={objectIds} focusedId={focusedId} hoveredId={hoveredId}
           selectedId={selectedId} registerHitTarget={registerHitTarget} registerOccluder={registerOccluder} onLoaded={onAssetsLoaded} />
+        <AfterDarkInterior />
         <RoomInteractionController
           disabled={selectedId !== null || interactionBlocked}
           hitTargets={hitTargets}

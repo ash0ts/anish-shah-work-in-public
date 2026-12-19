@@ -15,6 +15,7 @@ import type { RoomObjectId } from "../room-platform/room-types";
 import { ROOM_PALETTE } from "./room-palette";
 import { ROOM_CAMERA_FRAMING } from "./room-camera-framing";
 import { useRoomSurface } from "./RoomViewCamera";
+import type { SkylineStartup } from "./after-dark-city";
 import { RoomScene } from "./RoomScene";
 import type { RoomRotation } from "./room-math";
 import { linkPocketRoomPrograms } from "./room-program-handoff";
@@ -63,6 +64,7 @@ function ContextAndFrameMonitor({
   onPerformanceMiss,
   onStable,
   performanceArmedAt,
+  skylineStartupRef,
 }: {
   interactionActive: { current: boolean };
   interactionEpoch: { current: number };
@@ -70,6 +72,7 @@ function ContextAndFrameMonitor({
   onPerformanceMiss: () => void;
   onStable: () => void;
   performanceArmedAt: { current: number };
+  skylineStartupRef: SkylineStartup;
 }) {
   const { gl, invalidate } = useThree();
   const frames = useRef(0);
@@ -98,6 +101,11 @@ function ContextAndFrameMonitor({
 
     if (!drewScene.current) {
       try {
+        if (skylineStartupRef.current) {
+          if (skylineStartupRef.current.next().done) skylineStartupRef.current = null;
+          invalidate();
+          return;
+        }
         if (!shaderLinksReady.current) {
           shaderLinksReady.current = linkPocketRoomPrograms(gl, scene, camera);
           invalidate();
@@ -173,6 +181,7 @@ export function PocketRoomStage({
   const interactionActive = useRef(false);
   const interactionEpoch = useRef(0);
   const readySent = useRef(false);
+  const skylineStartupRef = useRef<SkylineStartup["current"]>(null);
   const performanceArmedAt = useRef(Number.POSITIVE_INFINITY);
   const approachPoseId = selectedId
     ? ROOM_OBJECT_BY_ID[selectedId].approachPoseId
@@ -297,10 +306,12 @@ export function PocketRoomStage({
             onPerformanceMiss={onPerformanceMiss}
             onStable={handleStable}
             performanceArmedAt={performanceArmedAt}
+            skylineStartupRef={skylineStartupRef}
           />
           <RoomScene
             interactionBlocked={controlsBlocked}
             projection="pocket-perspective"
+            skylineStartupRef={skylineStartupRef}
             approachPoseId={approachPoseId}
             focusedId={focusedId}
             onHoverChange={handleHover}
