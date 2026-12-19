@@ -106,11 +106,14 @@ after at most twelve seconds of handoff time. Older browsers retain the
 DOM-canvas probe. Motion/data-saving/viewport exclusions are checked first, and
 late results cannot override a newer capability decision.
 
-Pocket builds the skyline in short batches while the poster is visible. Each
-sign separates its lettering and surface texture across frames. The renderer
+While the poster is visible, Pocket builds each instrument and paints the
+facade and CRT artwork in small batches. It checks a three-millisecond budget
+between steps and starts the skyline on a separate frame. Each sign separates
+its lettering and surface texture across frames. The renderer
 links the skyline shaders against the same offscreen target used for drawing,
-then uploads the signs before drawing the city once into a texture. An interrupted build
-releases the temporary geometry and materials. Resizing and changing projects
+then uploads the signs before drawing the city once into a texture. A WebGL2
+fence lets that draw finish before scene uploads begin. An interrupted build
+releases the fence, temporary geometry and materials. Resizing and changing projects
 keep the same layout and artwork.
 
 Pocket starts linking the atlas and rig shaders before its first full draw.

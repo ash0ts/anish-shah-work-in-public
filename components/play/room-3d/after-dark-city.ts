@@ -1,4 +1,4 @@
-import { linkPocketRoomPrograms } from "./room-program-handoff.ts";
+import { linkPocketRoomPrograms, pocketDrawFence } from "./room-program-handoff.ts";
 import { paintSecondMarquee } from "./second-marquees.ts";
 import { CITY_PITCH, rooftopLayout } from "./rooftop-layout.ts";
 import {
@@ -168,6 +168,7 @@ export function* paintMarquee(texture: Texture, index: number, title = "", artwo
     yield;
     neon();
     for (let j = 0; j < 9700; j++) {
+      if (j === 4850) yield;
       const x = random() * width, y = random() * height;
       rect(random() > .5 ? "#09052a1f" : "#fff9cf1a", x, y, 2, 3);
     }
@@ -515,6 +516,18 @@ function* bakeCity(renderer: WebGLRenderer, mobile: boolean, layout: ReturnType<
         do { yield; } while (!ready());
       }
       drawTown(renderer, town, camera, pass, target);
+      if (staged) {
+        // Let the offscreen draw and resolve finish before disposing the
+        // multisample pass or starting the main scene's texture uploads.
+        const fence = pocketDrawFence(renderer.getContext());
+        if (fence) {
+          try {
+            do { yield; } while (!fence.ready());
+          } finally {
+            fence.dispose();
+          }
+        }
+      }
     } finally {
       pass.dispose();
     }

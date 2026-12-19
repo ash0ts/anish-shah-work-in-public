@@ -5,6 +5,7 @@ import {
   Component,
   type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -19,6 +20,7 @@ import type { SkylineStartup } from "./after-dark-city";
 import { RoomScene } from "./RoomScene";
 import type { RoomRotation } from "./room-math";
 import { linkPocketRoomPrograms, pocketDrawFence } from "./room-program-handoff";
+import { PocketPreparation, prepareRoomFrame, type RoomPreparation } from "./room-preparation";
 import styles from "./RoomStage.module.css";
 
 export type PocketRoomStageProps = {
@@ -75,6 +77,7 @@ function ContextAndFrameMonitor({
   skylineStartupRef: SkylineStartup;
 }) {
   const { gl, invalidate } = useThree();
+  const preparation = useContext(PocketPreparation);
   const frames = useRef(0);
   const consecutiveMisses = useRef(0);
   const observedInteractionEpoch = useRef(0);
@@ -123,8 +126,12 @@ function ContextAndFrameMonitor({
       }
     }
 
-    if (!drewScene.current) {
+    if (!drewScene.current || preparation?.size) {
       try {
+        if (preparation && prepareRoomFrame(preparation)) {
+          invalidate();
+          return;
+        }
         if (skylineStartupRef.current) {
           if (skylineStartupRef.current.next().done) skylineStartupRef.current = null;
           invalidate();
@@ -202,6 +209,7 @@ export function PocketRoomStage({
   selectedId,
 }: PocketRoomStageProps) {
   const [failed, setFailed] = useState(false);
+  const [preparation] = useState<RoomPreparation>(() => new Set());
   const { ref: surfaceRef, surface } = useRoomSurface(true);
   const [hoveredId, setHoveredId] = useState<RoomObjectId | null>(null);
   const frameStable = useRef(false);
@@ -328,33 +336,35 @@ export function PocketRoomStage({
           role="presentation"
           tabIndex={-1}
         >
-          <ContextAndFrameMonitor
-            interactionActive={interactionActive}
-            interactionEpoch={interactionEpoch}
-            onContextLoss={fail}
-            onPerformanceMiss={onPerformanceMiss}
-            onStable={handleStable}
-            performanceArmedAt={performanceArmedAt}
-            skylineStartupRef={skylineStartupRef}
-          />
-          <RoomScene
-            interactionBlocked={controlsBlocked}
-            projection="pocket-perspective"
-            skylineStartupRef={skylineStartupRef}
-            approachPoseId={approachPoseId}
-            focusedId={focusedId}
-            onHoverChange={handleHover}
-            onInteractionActiveChange={handleInteractionActiveChange}
-            onRotationChange={onRotationChange}
-            onZoomChange={onZoomChange}
-            objectIds={objectIds}
-            onSelect={onSelect}
-            onSettled={handleSettled}
-            presentation="pocket"
-            rotation={rotation}
-            zoom={zoom}
-            selectedId={selectedId}
-          />
+          <PocketPreparation.Provider value={preparation}>
+            <ContextAndFrameMonitor
+              interactionActive={interactionActive}
+              interactionEpoch={interactionEpoch}
+              onContextLoss={fail}
+              onPerformanceMiss={onPerformanceMiss}
+              onStable={handleStable}
+              performanceArmedAt={performanceArmedAt}
+              skylineStartupRef={skylineStartupRef}
+            />
+            <RoomScene
+              interactionBlocked={controlsBlocked}
+              projection="pocket-perspective"
+              skylineStartupRef={skylineStartupRef}
+              approachPoseId={approachPoseId}
+              focusedId={focusedId}
+              onHoverChange={handleHover}
+              onInteractionActiveChange={handleInteractionActiveChange}
+              onRotationChange={onRotationChange}
+              onZoomChange={onZoomChange}
+              objectIds={objectIds}
+              onSelect={onSelect}
+              onSettled={handleSettled}
+              presentation="pocket"
+              rotation={rotation}
+              zoom={zoom}
+              selectedId={selectedId}
+            />
+          </PocketPreparation.Provider>
         </Canvas> : null}
       </div>
     </PocketStageBoundary>

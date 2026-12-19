@@ -10,6 +10,8 @@ import { gzipSync } from "node:zlib";
 import { stripTypeScriptTypes } from "node:module";
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Ray, Scene, SphereGeometry, Texture, Vector3 } from "three";
 import { linkPocketRoomPrograms, pocketDrawFence } from "../components/play/room-3d/room-program-handoff.ts";
+import { prepareRoomFrame } from "../components/play/room-3d/room-preparation.ts";
+import { buildRigRoomMesh, buildRigRoomSteps } from "../components/play/room-3d/rig-room-model.ts";
 
 import {
   collectViteStaticDependencyClosure,
@@ -250,6 +252,29 @@ test("a failed graphics worker does not poison the cache for later attempts", as
   assert.equal(workers, 2);
 });
 
+test("Pocket builds the complete rig before spending a new frame on the facade", (t) => {
+  let time = 0;
+  t.mock.method(performance, "now", () => time += 4);
+  let rig;
+  const rigWork = (function* () { rig = yield* buildRigRoomSteps(); })();
+  let painted = false;
+  const interior = (function* () { painted = true; yield; })();
+  const pending = new Set([rigWork, interior]);
+  const reference = buildRigRoomMesh();
+  for (const device of reference.objects) {
+    assert.equal(prepareRoomFrame(pending), true, device.id);
+    assert.equal(rig, undefined);
+    assert.equal(painted, false);
+  }
+  assert.equal(prepareRoomFrame(pending), true);
+  assert.deepEqual(rig, reference);
+  assert.equal(painted, false);
+  assert.equal(prepareRoomFrame(pending), true);
+  assert.equal(painted, true);
+  assert.equal(prepareRoomFrame(pending), true);
+  assert.equal(prepareRoomFrame(pending), false);
+});
+
 test("Pocket prepares the same skyline across frames and releases an interrupted bake", () => {
   const draws = [];
   let disposals = 0;
@@ -308,7 +333,23 @@ test("Pocket prepares the same skyline across frames and releases an interrupted
   assert.equal(passDisposals, 2);
   assert.equal(active, previous);
   assert.equal(draws.length, 2);
-  for (const city of [direct, staged, interrupted]) city.target.dispose();
+
+  // Unmounting after GPU submission must release the fence and render pass
+  // without waiting for the GPU or issuing another draw.
+  let deleted = 0;
+  renderer.getContext = () => ({
+    getExtension: () => null, fenceSync: () => ({}), flush() {},
+    deleteSync() { deleted++; },
+  });
+  const submitted = rooftopCity(renderer, true, 390, 686, [], startup);
+  for (let frame = 0; frame <= frames; frame++) assert.equal(startup.current.next().done, false);
+  assert.equal(draws.length, 3);
+  assert.equal(passDisposals, 2);
+  startup.current.return();
+  assert.equal(deleted, 1);
+  assert.equal(passDisposals, 3);
+  assert.equal(disposals, 3);
+  for (const city of [direct, staged, interrupted, submitted]) city.target.dispose();
 });
 
 test("Pocket checks submitted startup frames without blocking the browser", () => {

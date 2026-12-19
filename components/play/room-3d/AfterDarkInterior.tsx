@@ -5,6 +5,7 @@ import { FREQUENCIES } from "@/lib/play-side-projects";
 import { useAfterDark } from "./AfterDarkContext";
 import { paintMarquee } from "./after-dark-city";
 import { interiorGeometry } from "./after-dark-interior-geometry";
+import { usePocketPreparation } from "./room-preparation";
 
 function masonry() {
   const canvas = document.createElement("canvas");
@@ -146,13 +147,14 @@ export function AfterDarkInterior() {
   const camera = signs.findIndex(sign => sign.study === "hero-hold");
   const orbit = signs.findIndex(sign => sign.study === "orbit");
   const interior = useMemo(() => prepareInterior(), []);
+  const staged = usePocketPreparation(interior.panels);
   useEffect(() => () => interior.dispose(), [interior]);
   const tubes = useRef<Mesh>(null);
   const spill = useRef<Mesh>(null);
   useFrame(({ invalidate }) => {
     // Both tubes are dark on entry. Paint the artwork and grain in short
     // batches before the first gesture, outside the scene's React commit.
-    if (!interior.panels.next().done) invalidate();
+    if (!staged && !interior.panels.next().done) invalidate();
     mountedLevels.set(levels[tv] ?? 0, levels[rig] ?? 0, Math.max(levels[camera] ?? 0, levels[orbit] ?? 0));
     const screensOn = mountedLevels.x > .005 || mountedLevels.z > .005;
     if (tubes.current) tubes.current.visible = screensOn;
