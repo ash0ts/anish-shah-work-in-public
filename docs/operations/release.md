@@ -512,9 +512,10 @@ Record each of these 14 base checks as pass only after observing it in
 production. The six connector-route checks and conditional Travel check follow
 the base set:
 
-1. `public_routes`: logged-out `/`, `/work`, `/play`, `/sources`, `/privacy`,
+1. `public_routes`: logged-out `/`, `/card`, `/work`, `/play`, `/sources`, `/privacy`,
    `robots.txt`, and `sitemap.xml` are available; connector reads are sanitized
-   ready/unavailable envelopes.
+   ready/unavailable envelopes. Scan the card to verify the public homepage
+   and check that the contact download contains only public profile fields.
 2. `studio_access`: the owner reaches `/studio/**` and `/api/studio/**` through
    Cloudflare Access.
 3. `non_owner_denial`: a logged-out visitor and an authenticated non-owner are

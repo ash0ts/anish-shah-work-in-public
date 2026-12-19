@@ -381,6 +381,8 @@ export async function copyRiskManifest(root) {
           ? "/"
           : pageId !== "site"
             ? `/${pageId}`
+            : key.startsWith("card-")
+              ? "/card"
             : key.startsWith("not-found-")
               ? "/404"
               : key.startsWith("header-") ||

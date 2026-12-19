@@ -430,6 +430,8 @@ test("editable 404 copy is typed, rendered, and reported against the 404 surface
   assert.match(notFound, /SITE_COPY\.site\["not-found-title"\]/u);
   const { copyRiskManifest } = await import("../scripts/lib/copy-deck.mjs");
   const manifest = await copyRiskManifest(root);
+  assert.equal(manifest.find(entry => entry.key === "site.header-card")?.route, "all-public-routes");
+  assert.equal(manifest.find(entry => entry.key === "site.card-scan")?.route, "/card");
   assert.equal(
     manifest.find((entry) => entry.key === "site.not-found-title")?.route,
     "/404",

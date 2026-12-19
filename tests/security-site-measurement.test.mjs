@@ -95,7 +95,7 @@ test("site measurement refuses private payloads, third-party requests, unknown f
 });
 
 test("source-only allowlist never measures Work filters, private paths, or other tags", () => {
-  for (const pathname of ["/studio", "/api/site-measurement", "/callback", "/signin-with-chatgpt", "/simulation"]) {
+  for (const pathname of ["/card", "/card/anish-shah.vcf", "/studio", "/api/site-measurement", "/callback", "/signin-with-chatgpt", "/simulation"]) {
     assert.equal(measurementPage(pathname, ""), null, pathname);
   }
   for (const search of ["?q=fixture", "?bucket=talks-programs", "?utm_source=github&utm_medium=link", "?utm_source=github&utm_source=bing", "?utm_source=unknown", "?utm_source=%67ithub"]) {

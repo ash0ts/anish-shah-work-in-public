@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { ROOM_OBJECT_CONTRACT } from "../../components/play/room-platform/room-object-contract.ts";
 
 test("release smoke: public routes and protected owner routes", async ({ request }) => {
-  for (const route of ["/", "/about", "/work", "/play?view=directory", "/sources", "/privacy"]) {
+  for (const route of ["/", "/about", "/card", "/work", "/play?view=directory", "/sources", "/privacy"]) {
     const response = await request.get(route);
     expect(response.status(), route).toBe(200);
     expect(response.headers()["content-security-policy"], route).toBeTruthy();

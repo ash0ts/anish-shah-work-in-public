@@ -24,6 +24,42 @@ Work
 ## header-play
 Play
 
+## header-card
+Business card
+
+## card-title
+Digital business card
+
+## card-description
+Open Anish Shah’s digital business card, scan the QR code to see his work and side projects, or save his public contact details.
+
+## card-identity
+Applied AI · New York
+
+## card-scan
+Scan for my portfolio
+
+## card-alt
+QR code for Anish Shah’s portfolio
+
+## card-save
+Save contact
+
+## card-share
+Share
+
+## card-copy
+Copy link
+
+## card-copied
+Copied
+
+## card-manual
+Select the web address below the code to copy it.
+
+## card-share-error
+Sharing didn’t open. Use the web address below the code.
+
 ## footer-copyright
 © 2026 Anish Shah
 

@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { PUBLIC_SITE_ORIGIN } from "../lib/site-constants.ts";
+
+test("the business card QR points to the canonical homepage with its trailing slash", async () => {
+  const svg = await readFile(new URL("../public/assets/card/portfolio.svg", import.meta.url));
+  // Apple Vision independently decoded this SVG's rendered pixels. Recheck before repinning.
+  assert.equal(`${PUBLIC_SITE_ORIGIN}/`, "https://anish-shah-is.online/");
+  assert.match(svg.toString("utf8"), /viewBox="0 0 37 37"/u);
+  assert.equal(
+    createHash("sha256").update(svg).digest("hex"),
+    "994dbedae85eb3138b1a40f4cdf54ace8c321d8ca8a89d8a76f91719349a0702",
+  );
+});
 
 test("the About career manifest declares one official mark and two reviewed fallbacks", async () => {
   const manifest = JSON.parse(

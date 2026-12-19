@@ -100,6 +100,12 @@ flowchart TD
   reject --> response
 ```
 
+The header links to the server-rendered business card at `/card`. Its local
+QR image, web address and contact download work with JavaScript disabled.
+Native sharing and clipboard actions use the public homepage even in a preview.
+The download at `/card/anish-shah.vcf` includes the public profile name, site,
+LinkedIn and GitHub. Both routes stay outside site measurement and the sitemap.
+
 The [portfolio context reader](./portfolio-context.md) terminates in the Worker
 after origin, Access and preview checks. It has its own rate and JSON limits.
 It projects one request from the current publication without contacting any

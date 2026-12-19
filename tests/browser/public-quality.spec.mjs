@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { expectRoomReady } from "./helpers/room-readiness.mjs";
 
-const routes = ["/", "/about", "/work", "/play", "/play/rig", "/sources", "/privacy"];
+const routes = ["/", "/about", "/card", "/work", "/play", "/play/rig", "/sources", "/privacy"];
 const widths = [320, 390, 640, 768, 1024, 1440, 1920];
 
 test("public metadata stays in the head after hydration and navigation", async ({ page }) => {
@@ -1257,4 +1257,63 @@ test("guitar rig keeps both banks, three routes, downloads and gear deep links w
     expect(data.manifest.items.find(item => item.id === "canvas-power-6").status).toBe("owned");
     expect((await pageOverflow(page)).documentWidth).toBeLessThanOrEqual(391);
   } finally { await context.close(); }
+});
+
+test("the business card shares only the public homepage after an explicit action", async ({ page }) => {
+  const canonical = "https://anish-shah-is.online/";
+  await page.addInitScript(() => {
+    window.cardCalls = [];
+    Object.defineProperty(navigator, "clipboard", { value: {
+      writeText: async url => {
+        if (window.blockCopy) throw new DOMException("Denied", "NotAllowedError");
+        window.cardCalls.push({ copy: url });
+      },
+    } });
+    Object.defineProperty(navigator, "share", { value: async data => {
+      if (window.cancelShare) throw new DOMException("Cancelled", "AbortError");
+      window.cardCalls.push({ share: data });
+    } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const opener = page.getByRole("link", { name: "Business card", exact: true });
+  await opener.press("Enter");
+  await expect(page).toHaveURL("/card");
+  await expect(opener).toHaveAttribute("aria-current", "page");
+  await page.goto("/card?from=fixture#example");
+  const main = page.locator("main");
+  await expect(main.getByRole("img")).toBeInViewport({ ratio: 1 });
+  await expect(main.locator('a[href="https://anish-shah-is.online/"]')).toBeVisible();
+  const share = main.getByRole("button", { name: "Share", exact: true });
+  const copy = main.getByRole("button", { name: "Copy link" });
+  await expect(share).toBeVisible();
+  expect(await page.evaluate(() => window.cardCalls)).toEqual([]);
+  await share.click();
+  await copy.click();
+  await expect(main.getByRole("status")).toHaveText("Copied");
+  expect(await page.evaluate(() => window.cardCalls)).toEqual([
+    { share: { title: "Anish Shah", url: canonical } },
+    { copy: canonical },
+  ]);
+  await page.evaluate(() => { window.blockCopy = true; window.cancelShare = true; });
+  await share.click();
+  await expect(main.getByRole("status")).toBeEmpty();
+  await copy.click();
+  await expect(main.getByRole("status")).toContainText("web address");
+});
+
+test("the business card and download work without scripts on a small phone", async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 568 } });
+  try {
+    await page.goto("/about");
+    await page.getByRole("link", { name: "Business card", exact: true }).click();
+    await expect(page).toHaveURL("/card");
+    const code = page.locator('main img[src="/assets/card/portfolio.svg"]');
+    await expect(code).toBeInViewport({ ratio: 1 });
+    expect(await code.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+    await expect(page.locator("main button")).toHaveCount(0);
+    const download = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Save contact" }).click();
+    expect((await download).suggestedFilename()).toBe("anish-shah.vcf");
+  } finally { await page.close(); }
 });
