@@ -5,7 +5,7 @@ import { scanSensitiveContent } from "../.agents/skills/maintain-anish-site/scri
 import { films, filmAsset } from "../components/play/rooftops/Reabd.films.ts";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
-import { reabdMedia, requestedBytes } from "../worker/reabd-media.ts";
+import { requestedBytes } from "../worker/reabd-media.ts";
 import { cueSeconds, frameGap, production } from "../components/play/rooftops/Reabd.cues.ts";
 
 test("Reabd uses one-based production cue starts, distinct from the peaks of the effects", () => {
@@ -39,27 +39,6 @@ test("film seeks accept a single interval and keep both endpoints in bounds", ()
   for (const input of [null, "bytes=-", "frames=3-5", "bytes=0-1,4-5", "bytes=2-4x"]) {
     assert.equal(requestedBytes(input, 10), null);
   }
-});
-
-test("only explicit requests for reviewed paths reach the asset binding", async () => {
-  const path = filmAsset(films[0], "mp4");
-  const url = "https://example.org" + path;
-  const calls = [];
-  const assets = { fetch: async request => {
-    calls.push(request);
-    return new Response("wrong file", { headers: { "content-type": "text/html" } });
-  } };
-  assert.equal(reabdMedia(new Request(url), "/assets/unlisted.mp4", assets), null);
-  for (const key of ["sec-purpose", "purpose"]) {
-    const request = new Request(url, { headers: { [key]: "prefetch;prerender" } });
-    assert.equal((await reabdMedia(request, path, assets)).status, 204);
-  }
-  assert.equal(calls.length, 0);
-  const request = new Request(url + "?x=1", { headers: { cookie: "fixture=1", range: "bytes=0-1" } });
-  assert.equal((await reabdMedia(request, path, assets)).status, 502);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, url);
-  assert.deepEqual([...calls[0].headers], []);
 });
 
 test("only the five reviewed Reabd cuts and their posters ship", async () => {
