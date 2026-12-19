@@ -13,6 +13,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { AfterDarkContext } from "../room-3d/AfterDarkContext";
+import { ProjectDetails, ProjectTabs, RooftopKeys, useRoomProjects } from "./RoomProjects";
 import { SITE_COPY } from "@/lib/copy";
 import type { RoomCapabilityResult } from "../room-3d/room-capability";
 import { adjacentPocketRoomRotation } from "../room-3d/room-math";
@@ -82,6 +84,7 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
   const presenting = room.objectRouteActive && !returning;
   const blocked = presenting || returning;
   const activePanel = ready && !blocked ? panel : null;
+  const projects = useRoomProjects(blocked, activePanel !== null);
   if (panel !== activePanel) setPanel(activePanel);
   const markReady = useCallback(() => {
     if (capability.eligible) setReadyCapability(capability);
@@ -216,6 +219,10 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
       data-room-turn={room.rotation.y}
       data-room-tilt={room.rotation.x}
       data-room-runtime
+      data-skyline={projects.id}
+      data-sky-response={projects.lighting.cue?.study}
+      data-tuning={projects.tuning || undefined}
+      data-project-hover={projects.hovered !== null && !room.focusedId || undefined}
       data-room-transition-phase={room.phase}
       data-presenting={presenting}
       data-returning={returning || undefined}
@@ -241,6 +248,7 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
         <h1>
           {SITE_COPY.play[pocket ? "room-pocket-title" : "intro-title"]}
         </h1>
+        <ProjectTabs controls={projects} />
         <small className={styles.announcer} data-room-boot-status>{bootStatus}</small>
         {/* The optional reveal owns its own modal and return focus. Nesting it
             in View would keep its portal outside the interactive top layer. */}
@@ -253,44 +261,47 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
 
       <div aria-label={SITE_COPY.play["room-camera-label"]} className={styles.stageSlot}
         data-room-stage-shell onKeyDown={handleCameraKey} role="group" tabIndex={0}>
-        {capability.eligible ? (
-          <RoomRuntimeBoundary onFailure={reportRuntimeFailure}>
-            <Suspense fallback={null}>
-              {pocket ? (
-                <LazyPocketRoomStage
-                  controlsBlocked={activePanel !== null}
-                  focusedId={room.focusedId}
-                  objectIds={room.enabledObjectIds}
-                  onContextLoss={reportContextLoss}
-                  onHoverChange={room.focusObject}
-                  onPerformanceMiss={reportPocketPerformanceMiss}
-                  onReady={markReady}
-                  onRotationChange={room.rotate}
-                  onSelect={room.selectObject}
-                  onZoomChange={room.setZoom}
-                  rotation={room.rotation}
-                  selectedId={room.selectedId}
-                  zoom={room.zoom}
-                />
-              ) : (
-                <LazyRoomStage
-                  controlsBlocked={activePanel !== null}
-                  focusedId={room.focusedId}
-                  objectIds={room.enabledObjectIds}
-                  onContextLoss={reportContextLoss}
-                  onHoverChange={room.focusObject}
-                  onReady={markReady}
-                  onRotationChange={room.rotate}
-                  onSelect={room.selectObject}
-                  onZoomChange={room.setZoom}
-                  rotation={room.rotation}
-                  selectedId={room.selectedId}
-                  zoom={room.zoom}
-                />
-              )}
-            </Suspense>
-          </RoomRuntimeBoundary>
-        ) : null}
+        <AfterDarkContext.Provider value={projects.lighting}>
+          {capability.eligible ? (
+            <RoomRuntimeBoundary onFailure={reportRuntimeFailure}>
+              <Suspense fallback={null}>
+                {pocket ? (
+                  <LazyPocketRoomStage
+                    controlsBlocked={activePanel !== null || projects.opened || projects.tuning}
+                    focusedId={room.focusedId}
+                    objectIds={room.enabledObjectIds}
+                    onContextLoss={reportContextLoss}
+                    onHoverChange={room.focusObject}
+                    onPerformanceMiss={reportPocketPerformanceMiss}
+                    onReady={markReady}
+                    onRotationChange={room.rotate}
+                    onSelect={room.selectObject}
+                    onZoomChange={room.setZoom}
+                    rotation={room.rotation}
+                    selectedId={room.selectedId}
+                    zoom={room.zoom}
+                  />
+                ) : (
+                  <LazyRoomStage
+                    controlsBlocked={activePanel !== null || projects.opened || projects.tuning}
+                    focusedId={room.focusedId}
+                    objectIds={room.enabledObjectIds}
+                    onContextLoss={reportContextLoss}
+                    onHoverChange={room.focusObject}
+                    onReady={markReady}
+                    onRotationChange={room.rotate}
+                    onSelect={room.selectObject}
+                    onZoomChange={room.setZoom}
+                    rotation={room.rotation}
+                    selectedId={room.selectedId}
+                    zoom={room.zoom}
+                  />
+                )}
+              </Suspense>
+            </RoomRuntimeBoundary>
+          ) : null}
+        </AfterDarkContext.Provider>
+        <RooftopKeys controls={projects} />
         {room.focusedId ? (
           <p aria-hidden="true" className={styles.objectCue} data-room-object-cue>
             <span>{ROOM_OBJECTS.find(({ id }) => id === room.focusedId)?.object}</span>
@@ -299,6 +310,7 @@ export function RoomRuntime({ runtimeId }: { runtimeId: number }) {
         ) : null}
       </div>
 
+      <ProjectDetails controls={projects} />
       <RoomControls panel={activePanel} onPanelChange={setPanel} onTurn={nudgeView} />
     </section>
   );

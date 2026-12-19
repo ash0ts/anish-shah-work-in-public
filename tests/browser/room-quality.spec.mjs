@@ -4,7 +4,6 @@ import { expectRoomReady, openRoomIfNeeded } from "./helpers/room-readiness.mjs"
 import { Box3, Float32BufferAttribute, Object3D, PerspectiveCamera, Vector3 } from "three";
 import { ROOM_SCENE_OBJECTS } from "../../components/play/room-3d/room-scene-layout.ts";
 import { fitRoomCamera, roomCameraPosition, ROOM_FISHEYE_LENS } from "../../components/play/room-3d/room-camera-framing.ts";
-import { ROOM_OVERVIEW_TRANSFORM } from "../../components/play/room-3d/room-approach.ts";
 import { buildRigRoomMesh } from "../../components/play/room-3d/rig-room-model.ts";
 import { ROOM_STARTUP_BUDGET_MS } from "../../components/play/room-platform/room-entry-policy.ts";
 import { securityPolicy } from "../../worker/security-headers.ts";
@@ -424,7 +423,7 @@ async function projectedRoomPoints(page) {
   const tilt = Number(await roomView.getAttribute("data-room-tilt"));
   const fit = fitRoomCamera(projection, bounds.width, bounds.height);
   const camera = new PerspectiveCamera(fit.fov, bounds.width / bounds.height, 0.1, 110);
-  camera.position.copy(roomCameraPosition(fit, zoom));
+  camera.position.copy(roomCameraPosition(fit, zoom, { x: tilt, y: turn }));
   camera.lookAt(fit.target);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
@@ -435,14 +434,9 @@ async function projectedRoomPoints(page) {
   );
   for (const object of objects) {
     const geometry = ROOM_HIT_TARGET_GEOMETRY[object.id];
-    const overview = new Object3D();
-    overview.position.fromArray(ROOM_OVERVIEW_TRANSFORM.position);
-    overview.scale.setScalar(ROOM_OVERVIEW_TRANSFORM.scale);
-    overview.rotation.set(tilt * Math.PI / 180, (turn + ROOM_OVERVIEW_TRANSFORM.yawDeg) * Math.PI / 180, 0);
     const room = new Object3D();
     room.position.set(0, pocket ? -0.8 : -0.55, 0);
     room.scale.setScalar(pocket ? 0.92 : 1);
-    overview.add(room);
     const objectRoot = new Object3D();
     objectRoot.position.fromArray(geometry.position);
     objectRoot.rotation.y = geometry.rotation;
@@ -456,7 +450,7 @@ async function projectedRoomPoints(page) {
     // Aim at a physical piece of rig hardware, not at its empty layout center.
     if (object.id === "rig") hit.position.copy(rigAmpCenter());
     objectRoot.add(hit);
-    overview.updateMatrixWorld(true);
+    room.updateMatrixWorld(true);
 
     const projected = new Vector3();
     hit.getWorldPosition(projected);
@@ -654,7 +648,7 @@ test("a Pocket pinch zooms the scene and cannot activate either prop", async ({ 
     await room.getByRole("button", { name: "Fit", exact: true }).click();
     await expect(room).toHaveAttribute("data-room-zoom", "1.00");
     await touchSwipe(client, point, 40);
-    await expect(room).toHaveAttribute("data-room-turn", "12");
+    await expect(room).toHaveAttribute("data-room-turn", "8");
     await expectPlayOverview(page);
     await room.getByRole("button", { name: "Fit", exact: true }).click();
     await room.getByRole("button", { name: "Zoom in" }).click();
@@ -727,7 +721,6 @@ test.describe("Play startup and illustrated chooser", () => {
     await expect(rigLink).toBeFocused();
     await page.emulateMedia({ forcedColors: "active" });
     await expect.poll(() => page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(true);
-    // Let Chromium repaint the system palette before sampling foreground and background.
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const axe = await new AxeBuilder({ page }).include("[data-room-overview]").analyze();
     expect(axe.violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)])).toEqual([]);
@@ -739,6 +732,8 @@ test.describe("Play startup and illustrated chooser", () => {
       await phone.goto("/play?fixture=ready");
       await expect(phone.locator("[data-room-entry-status]")).toHaveText("Every object opens without 3D.");
       await expect(phone.locator("[data-room-overview] svg[aria-hidden=true]")).toHaveCount(8);
+      await expect(phone.locator("[data-room-project-links] a")).toHaveCount(12);
+      await expect(phone.locator("[data-room-project-links] a").last()).toHaveAttribute("href", "/play/projects/psp-listings");
       await phone.locator('[data-room-overview] [data-room-object-link="rig"]').tap();
       await expect(phone).toHaveURL(/\/play\/rig\?fixture=ready$/u);
       await expect(phone.getByRole("heading", { name: "Guitar rig", level: 1 })).toBeVisible();
@@ -933,15 +928,16 @@ test.describe("My Room 2001 browser quality", () => {
     });
   }
 
-  test("the explicit directory is provider-free and does not load the renderer", async ({
+  test("the explicit directory and project pages stay provider-free without the renderer", async ({
     page,
   }) => {
     const connectors = [];
+    const media = [];
     const runtimeScripts = runtimeChunkRequests(page);
     page.on("request", (request) => {
-      if (new URL(request.url()).pathname.startsWith("/api/connectors/")) {
-        connectors.push(request.url());
-      }
+      const path = new URL(request.url()).pathname;
+      if (/^\/api\/(connectors|travel|simulation)\b/.test(path)) connectors.push(request.url());
+      if (path.startsWith("/assets/play/projects/")) media.push(path);
     });
 
     const response = await page.goto("/play?view=directory", { waitUntil: "networkidle" });
@@ -949,9 +945,15 @@ test.describe("My Room 2001 browser quality", () => {
     await expect(
       page.getByRole("heading", { name: "My Room, 2001" }),
     ).toBeVisible();
-    await expect(page.locator('[data-room-overview] a[data-room-object-link][href^="/play/"]')).toHaveCount(8);
-    await expect(page.locator('[data-room-overview] a[href="/play/projects"]:not([data-room-object-link])')).toHaveCount(1);
+    await expect(page.locator("[data-room-overview] a[data-room-object-link]")).toHaveCount(8);
+    await expect(page.locator("[data-room-project-links] a")).toHaveCount(12);
     await expect(page.locator("canvas")).toHaveCount(0);
+    expect(media).toEqual([]);
+    await page.goto("/play/projects/drop-d", { waitUntil: "networkidle" });
+    await expect(page.locator('#rooftop[data-study="drop-d"] h1')).toBeInViewport();
+    await expect(page.locator('audio[preload="none"]')).toHaveCount(5);
+    await expect(page.locator("canvas")).toHaveCount(0);
+    expect(media.filter(path => path !== "/assets/play/projects/plates/drop-d.jpg")).toEqual([]);
     expect(connectors).toEqual([]);
     expect(runtimeScripts).toEqual([]);
   });
@@ -1020,6 +1022,16 @@ test.describe("My Room 2001 browser quality", () => {
       await requested;
       const overview = page.locator("[data-room-overview]");
       await expect(overview.locator("img")).toBeVisible();
+      const posterBounds = await overview.locator("img").boundingBox();
+      expect(posterBounds.width).toBeGreaterThanOrEqual(375);
+      expect(posterBounds.height / posterBounds.width).toBeGreaterThanOrEqual(.89);
+      expect(posterBounds.height / posterBounds.width).toBeLessThan(1.34);
+      const previewNotice = page.locator(".preview-environment-notice");
+      if (await previewNotice.isVisible()) {
+        const notice = await previewNotice.boundingBox();
+        const heading = await overview.locator("h1").boundingBox();
+        expect(heading.y).toBeGreaterThanOrEqual(notice.y + notice.height);
+      }
       await expect(overview).not.toHaveAttribute("inert", "");
       const watch = overview.locator('[data-room-object-link="watch"]');
       await watch.focus();
@@ -1205,6 +1217,112 @@ test.describe("My Room 2001 browser quality", () => {
     await page.locator("header").getByRole("link", { name: "Play", exact: true }).click();
     await expectRoomReady(page);
   });
+
+
+  for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
+    test(`After Dark keeps every frequency separate from the eight collections at ${width}px`, async ({ browser }) => {
+      test.setTimeout(110_000);
+      const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch });
+      try {
+        const requests = [];
+        page.on("request", request => requests.push(request.url()));
+        await page.goto("/play");
+        const room = await expectRoomReady(page);
+        const details = room.locator("#room-project-details");
+        const projects = room.getByRole("button", { name: "Side projects", exact: true });
+        const tab = room.getByRole("button", { name: "Room", exact: true });
+        const activate = async (slot, offset = .13) => {
+          const light = room.locator(`[data-roof-slot="${slot}"]`);
+          const bounds = await light.boundingBox();
+          const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height * offset;
+          if (touch) await page.touchscreen.tap(x, y);
+          else await page.mouse.click(x, y);
+          return light;
+        };
+        await projects.click();
+        await expect(details.locator("[data-open-sign]")).toHaveCount(3);
+        await expect(room.locator("[data-frequency]")).toHaveCount(0);
+        await expect(room.locator('a[href="/play/projects"]')).toBeVisible();
+        const namedSign = details.locator('[data-open-sign="reabd"]');
+        await namedSign.click();
+        await expect(details.locator('dialog[open] [data-study="three-keys"]')).toBeVisible();
+        await details.locator('dialog[open] button').first().click();
+        await expect(namedSign).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(tab).toBeFocused();
+        const actions = [
+          ["featured", 0, "three-keys", 'input[data-sky-value="drop"] + label'],
+          ["featured", 1, "sunrise", 'label[for="dense"]'],
+          ["featured", 2, "orbit", "input[data-orbit-scrub]"],
+          ["sound", 0, "drop-d", "audio"],
+          ["sound", 1, "chord-positions", 'label[for$="-high"]'],
+          ["sound", 2, "at-the-station", 'label[for="particle-1"]'],
+          ["games", 0, "lantern-crew", 'label[for="lantern-support"]'],
+          ["games", 1, "psp-listings", '[name="psp-example"][data-sky-value="2"] + label'],
+          ["games", 2, "namecode", '[for="namecode-circle"]'],
+          ["fieldwork", 0, "cedar-trace", 'label[for="cedar-1"]'],
+          ["fieldwork", 1, "ridgeway", 'label[for="road-3"]'],
+          ["fieldwork", 2, "hero-hold", 'label[for="plan-1"]'],
+        ];
+        let current = "featured";
+        for (const [frequency, slot, id, action] of actions) {
+          if (current !== frequency) {
+            await activate(3, .35);
+            await expect(room).toHaveAttribute("data-skyline", frequency);
+            await expect(room).not.toHaveAttribute("data-tuning", "true");
+            current = frequency;
+          }
+          const light = await activate(slot);
+          const sign = room.locator("dialog[open] [data-study]");
+          await expect(sign).toHaveAttribute("data-study", id);
+          const destination = await sign.locator("[data-project-page]").getAttribute("href");
+          expect(destination.split("#")[0]).toBe(`/play/projects/${id}`);
+          await expectPlayOverview(page);
+          if (action === "audio") {
+            expect(requests.filter(url => url.endsWith(".wav"))).toEqual([]);
+            await expect(sign.locator("audio")).toHaveCount(5);
+            await sign.locator("audio").nth(1).evaluate(player => player.play());
+          } else if (id === "orbit") {
+            await sign.locator(action).press("End");
+            await expect(sign.locator(action)).toHaveAttribute("data-sky-value", "40");
+          } else {
+            await sign.locator(action).click();
+          }
+          await expect(room).toHaveAttribute("data-sky-response", id);
+          if (id === "lantern-crew") {
+            await sign.getByRole("link", { name: "Boxjack" }).click();
+            await expect(sign).toHaveAttribute("data-study", "namecode");
+            await sign.locator('[for="namecode-circle"]').click();
+            await sign.locator('[data-action="miss"]').click();
+            await expect(sign.locator('[data-step="miss"]')).toBeVisible();
+          }
+          await page.keyboard.press("Escape");
+          await expect(light).toBeFocused();
+          await expect(light).toHaveAttribute("data-visited", "true");
+        }
+        await room.locator("[data-tune-tower]").click();
+        await expect(room).toHaveAttribute("data-skyline", "featured");
+        await expect(room).not.toHaveAttribute("data-tuning", "true");
+        for (const id of ["sound", "games", "fieldwork", "featured"]) {
+          await room.locator("[data-tune-tower]").click();
+          await expect(room).toHaveAttribute("data-skyline", id);
+          await expect(room).not.toHaveAttribute("data-tuning", "true");
+          await expect(room.locator("[data-open-sign][data-visited]")).toHaveCount(3);
+          await expect(room.locator("[data-roof-slot]")).toHaveCount(4);
+        }
+        const keyboardRoof = room.locator('[data-roof-slot="2"]');
+        await keyboardRoof.focus();
+        await page.keyboard.press("Enter");
+        await expect(room.locator("dialog[open] [data-study]")).toHaveAttribute("data-study", "orbit");
+        await page.keyboard.press("Escape");
+        await expect(keyboardRoof).toBeFocused();
+        await expectPlayOverview(page);
+        const panel = await openObjects(room);
+        await expect(panel.locator("[data-room-object-control]")).toHaveCount(8);
+        expect(requests.filter(url => /github\.com|\/api\/connectors|\/simulation\//.test(url))).toEqual([]);
+      } finally { await page.close(); }
+    });
+  }
 
   test("the shipped fisheye room stays inside its measured composite-render gate", async ({
     page,
@@ -1692,6 +1810,11 @@ test.describe("My Room 2001 browser quality", () => {
     try {
       await objectControl(await openObjects(room), "watch").click();
       await watchRequestStarted;
+      // A delayed route keeps the lit, fully framed stage available.
+      await expect(room).toBeVisible();
+      await expect(room).toHaveCSS("opacity", "1");
+      await expect(room.locator("[data-room-stage-shell]")).toHaveCSS("opacity", "1");
+      await expect(room.locator("[data-room-stage-shell]")).toHaveCSS("transform", "none");
       await objectControl(await openObjects(room), "play").click();
     } finally {
       releaseWatchRequest();
@@ -1766,8 +1889,7 @@ test.describe("My Room 2001 browser quality", () => {
       if (capability === "webgl2-unavailable") {
         await expect.poll(() => capabilityProbeIntercepted).toBe(true);
       }
-      await expect(page.locator('[data-room-overview] a[data-room-object-link][href^="/play/"]')).toHaveCount(8);
-      await expect(page.locator('[data-room-overview] a[href="/play/projects"]:not([data-room-object-link])')).toHaveCount(1);
+      await expect(page.locator("[data-room-overview] a[data-room-object-link]")).toHaveCount(8);
       await expect(page.getByRole("link", { name: "Open 3D room" })).toHaveCount(0);
       await expect(page.locator("canvas")).toHaveCount(0);
       expect(runtimeScripts).toEqual([]);
@@ -1965,7 +2087,7 @@ test.describe("My Room 2001 browser quality", () => {
       y: stageBounds.y + stageBounds.height / 2,
     };
     await touchSwipe(client, stagePoint, 48);
-    await expect(room).toHaveAttribute("data-room-turn", /^-?12$/);
+    await expect.poll(async () => Number(await room.getAttribute("data-room-turn"))).toBeCloseTo(9.6);
     await room.getByRole("button", { name: "Fit", exact: true }).click();
 
     const directPoint = await findInteractiveRoomPoint(page);
@@ -2169,38 +2291,102 @@ test("Pocket Room rig opens by touch and restores the Objects control on Back", 
   } finally { await context.close(); }
 });
 
-test("side projects work from both Play directories without another room object", async ({ page, browser }) => {
-  const guest = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
+async function followSign(page, name, study) {
+  await page.locator("[data-room-project-links]").getByRole("link", { name, exact: true }).click();
+  await expect(page).toHaveURL(`/play/projects/${study}`);
+  const article = page.locator(`#rooftop[data-study="${study}"]`);
+  await expect(article.locator("h1")).toBeInViewport();
+  await expect(page.locator("[data-study]")).toHaveCount(1);
+  await expect(page.locator("[data-room-static-stage]")).toHaveCount(0);
+}
+
+test("the directory opens one rooftop at a time without JavaScript or the 3D room", async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
   try {
-    await guest.goto("/play?view=directory");
-    await expect(guest.locator("[data-room-overview] a[data-room-object-link]")).toHaveCount(8);
-    await guest.locator('a[href="/play/projects"]').click();
-    await expect(guest.locator("main section")).toHaveCount(3);
-    await guest.locator("summary").click();
-    await expect(guest.locator("details table")).toBeVisible();
-    const frames = guest.locator("#hero-hold figure");
-    await expect(frames.locator("svg")).toHaveCount(3);
-    await expect(frames).toContainText("Frame 75");
-    const originalFrames = await frames.innerHTML();
-    await guest.locator('label[for="plan-1"]').click();
-    expect(await frames.innerHTML()).toBe(originalFrames);
-    await expect(guest.getByText("Timing matches", {exact: false})).toBeVisible();
-    expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-    await guest.goBack();
-    await expect(guest.locator("[data-room-overview]")).toBeVisible();
-  } finally {
-    await guest.close();
-  }
-  await page.goto("/play");
-  const room = await openRoomIfNeeded(page);
-  const panel = await openObjects(room);
-  await expect(panel.locator("[data-room-object-control]")).toHaveCount(8);
-  const link = panel.locator('a[href="/play/projects"]');
-  await link.focus();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/play\/projects$/u);
-  await expect(page.locator("main section")).toHaveCount(3);
-  await expect(page.locator("canvas")).toHaveCount(0);
-  await page.goBack();
-  await expectPlayOverview(page);
+    await page.goto("/play?view=directory");
+    await expect(page.locator("a[data-room-object-link]")).toHaveCount(8);
+    await expect(page.locator("[data-study]")).toHaveCount(0);
+    await expect(page.locator("[data-room-project-links] a")).toHaveCount(12);
+    await page.getByRole("link", { name: "Side projects", exact: true }).click();
+    await expect(page).toHaveURL("/play/projects");
+    await expect(page.locator("main ol > li")).toHaveCount(12);
+    await expect(page.locator('main a[href^="/play/projects/"]')).toHaveCount(12);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.locator('#cedar-trace').click();
+    await expect(page).toHaveURL("/play/projects/cedar-trace");
+    await expect(page.locator("#cedar-budget-185000-result dd")).toHaveText(["1 / 220", "0 / 4", "5 / 699"]);
+    await page.locator('label[for="cedar-budget-200000"]').click();
+    await expect(page.locator("#cedar-budget-200000-result dd")).toHaveText(["2 / 220", "1 / 4", "12 / 699"]);
+    await page.locator('label[for="cedar-3"]').click();
+    await expect(page.locator("#cedar-3-result")).toBeVisible();
+    await page.locator("#rooftop summary").click();
+    await expect(page.locator("#rooftop details table").first()).toBeVisible();
+    await followSign(page, "EcoCorridor", "ridgeway");
+    await page.locator('label[for="road-2"]').click();
+    await expect(page.locator("#road-2-result")).toBeVisible();
+  } finally { await page.close(); }
+});
+
+test("the directory opens one rooftop memorial and paginates without JavaScript", async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
+  try {
+    await page.goto("/play?view=directory");
+    await followSign(page, "Myrient", "psp-listings");
+    await page.locator('[name="psp-example"][data-sky-value="2"] + label').click();
+    await expect(page.locator("#psp-directory li")).toHaveCount(24);
+    await page.locator('#psp-directory input[name="page"]').fill("144");
+    await page.locator('#psp-directory input[name="page"]').press("Enter");
+    await expect(page.locator("#psp-directory li")).toHaveCount(17);
+    await page.locator("#listing-search").fill("Clannad Disc 2");
+    await page.locator("#listing-search").press("Enter");
+    await expect(page.locator("#psp-directory li")).toHaveCount(1);
+    await expect(page.locator("#psp-directory li").first()).toContainText("Clannad");
+    const listing = page.locator("#psp-directory li");
+    await listing.locator("summary").press("Enter");
+    await expect(listing.locator("details")).toHaveAttribute("open", "");
+    await listing.getByRole("link", { name: "Link to this edition" }).press("Enter");
+    await page.waitForURL(/edition=\d+#edition-\d+$/u);
+    await page.reload();
+    await expect(page.locator("#psp-directory li:target details[open]")).toContainText("Disc 2");
+    expect(new URL(page.url()).searchParams.has("q")).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  } finally { await page.close(); }
+});
+
+test("the directory opens one rooftop camera study at a time without JavaScript", async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
+  try {
+    await page.goto("/play?view=directory");
+    await followSign(page, "Orbit", "orbit");
+    await expect(page.locator("#rooftop table")).toHaveCount(1);
+    await followSign(page, "FlowBlock", "hero-hold");
+    await page.locator('label[for="plan-1"]').click();
+    await expect(page.getByText("Timing matches", { exact: false })).toBeVisible();
+    await expect(page.locator("[data-study]")).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await expect(page.locator("canvas")).toHaveCount(0);
+  } finally { await page.close(); }
+});
+
+test("the directory opens one rooftop print or music video study and returns without JavaScript", async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
+  try {
+    await page.goto("/play?view=directory");
+    await followSign(page, "Etch", "sunrise");
+    await page.locator('label[for="etch-contour"]').click();
+    await page.locator('label[for="dense"]').click();
+    await expect(page.locator('#rooftop img[src$="dense.webp"]').first()).toBeVisible();
+    await followSign(page, "Reabd", "three-keys");
+    await page.locator('input[data-sky-value="drop"] + label').click();
+    await expect(page.locator('input[data-sky-value="drop"]')).toBeChecked();
+    await page.locator("#rooftop summary").click();
+    await expect(page.locator('#rooftop img[src$="01-F4.png"]')).toBeVisible();
+    await page.getByRole("link", { name: "Objects list", exact: true }).click();
+    await expect(page).toHaveURL("/play?view=directory");
+    await expect(page.locator("a[data-room-object-link]")).toHaveCount(8);
+    await expect(page.locator("[data-study]")).toHaveCount(0);
+    await page.goto("/play?view=directory&rooftop=cedar-trace#rooftop");
+    await expect(page.locator('#rooftop[data-study="cedar-trace"] h2')).toBeInViewport();
+    await expect(page.locator("[data-room-static-stage]")).toHaveCount(1);
+  } finally { await page.close(); }
 });

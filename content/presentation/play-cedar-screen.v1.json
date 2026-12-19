@@ -1,0 +1,327 @@
+{
+  "version": 1,
+  "source": "28d8631986e07fc53872706dd12b7dcdb55359aa",
+  "sha256": "65eff394a0a59cc3b47053c7134beb3816200c107400fc2c42a8dbc962073984",
+  "benchmark": {
+    "path": "benchmarks/exhaustive_exact/dataset.json",
+    "sha256": "421a7f3aad4364b874bca58b3557e6ff1588fc8f770c6b6e2c7293ec2c00a43b",
+    "designCount": 699
+  },
+  "designCount": 220,
+  "screens": [
+    {
+      "budgetUSD": 100000,
+      "qualifying": [],
+      "benchmarkPassing": 0
+    },
+    {
+      "budgetUSD": 185000,
+      "qualifying": [
+        "ALT-006"
+      ],
+      "benchmarkPassing": 5
+    },
+    {
+      "budgetUSD": 200000,
+      "qualifying": [
+        "ALT-006",
+        "ALT-207"
+      ],
+      "benchmarkPassing": 12
+    },
+    {
+      "budgetUSD": 225000,
+      "qualifying": [
+        "ALT-006",
+        "ALT-045",
+        "ALT-064",
+        "ALT-109",
+        "ALT-151",
+        "ALT-199",
+        "ALT-207",
+        "ALT-210"
+      ],
+      "benchmarkPassing": 30
+    },
+    {
+      "budgetUSD": 365000,
+      "qualifying": [
+        "ALT-004",
+        "ALT-005",
+        "ALT-006",
+        "ALT-007",
+        "ALT-008",
+        "ALT-013",
+        "ALT-014",
+        "ALT-030",
+        "ALT-031",
+        "ALT-037",
+        "ALT-040",
+        "ALT-042",
+        "ALT-045",
+        "ALT-053",
+        "ALT-055",
+        "ALT-063",
+        "ALT-064",
+        "ALT-081",
+        "ALT-089",
+        "ALT-109",
+        "ALT-115",
+        "ALT-120",
+        "ALT-124",
+        "ALT-137",
+        "ALT-139",
+        "ALT-144",
+        "ALT-151",
+        "ALT-152",
+        "ALT-157",
+        "ALT-159",
+        "ALT-161",
+        "ALT-173",
+        "ALT-186",
+        "ALT-199",
+        "ALT-203",
+        "ALT-206",
+        "ALT-207",
+        "ALT-210"
+      ],
+      "benchmarkPassing": 121
+    }
+  ],
+  "designs": [
+    {
+      "id": "ALT-004",
+      "costUSD": 332026,
+      "reduction": 8.422,
+      "retained": false
+    },
+    {
+      "id": "ALT-005",
+      "costUSD": 287456,
+      "reduction": 8.021,
+      "retained": false
+    },
+    {
+      "id": "ALT-006",
+      "costUSD": 182114,
+      "reduction": 6.016,
+      "retained": false
+    },
+    {
+      "id": "ALT-007",
+      "costUSD": 325066,
+      "reduction": 8.289,
+      "retained": false
+    },
+    {
+      "id": "ALT-008",
+      "costUSD": 311902,
+      "reduction": 7.487,
+      "retained": false
+    },
+    {
+      "id": "ALT-013",
+      "costUSD": 231714,
+      "reduction": 6.684,
+      "retained": false
+    },
+    {
+      "id": "ALT-014",
+      "costUSD": 361857,
+      "reduction": 8.824,
+      "retained": true
+    },
+    {
+      "id": "ALT-017",
+      "costUSD": 54985,
+      "reduction": 4.144,
+      "retained": true
+    },
+    {
+      "id": "ALT-030",
+      "costUSD": 310327,
+      "reduction": 8.289,
+      "retained": false
+    },
+    {
+      "id": "ALT-031",
+      "costUSD": 263474,
+      "reduction": 7.353,
+      "retained": false
+    },
+    {
+      "id": "ALT-037",
+      "costUSD": 321964,
+      "reduction": 8.021,
+      "retained": false
+    },
+    {
+      "id": "ALT-040",
+      "costUSD": 290204,
+      "reduction": 7.487,
+      "retained": false
+    },
+    {
+      "id": "ALT-042",
+      "costUSD": 228966,
+      "reduction": 7.086,
+      "retained": false
+    },
+    {
+      "id": "ALT-045",
+      "costUSD": 224754,
+      "reduction": 6.551,
+      "retained": false
+    },
+    {
+      "id": "ALT-053",
+      "costUSD": 298336,
+      "reduction": 7.888,
+      "retained": false
+    },
+    {
+      "id": "ALT-055",
+      "costUSD": 251483,
+      "reduction": 6.684,
+      "retained": false
+    },
+    {
+      "id": "ALT-063",
+      "costUSD": 260373,
+      "reduction": 6.952,
+      "retained": false
+    },
+    {
+      "id": "ALT-064",
+      "costUSD": 204985,
+      "reduction": 6.417,
+      "retained": false
+    },
+    {
+      "id": "ALT-081",
+      "costUSD": 229785,
+      "reduction": 6.684,
+      "retained": false
+    },
+    {
+      "id": "ALT-089",
+      "costUSD": 245634,
+      "reduction": 7.219,
+      "retained": false
+    },
+    {
+      "id": "ALT-109",
+      "costUSD": 222006,
+      "reduction": 6.952,
+      "retained": true
+    },
+    {
+      "id": "ALT-115",
+      "costUSD": 241422,
+      "reduction": 6.15,
+      "retained": false
+    },
+    {
+      "id": "ALT-120",
+      "costUSD": 265403,
+      "reduction": 7.219,
+      "retained": false
+    },
+    {
+      "id": "ALT-124",
+      "costUSD": 246453,
+      "reduction": 6.551,
+      "retained": false
+    },
+    {
+      "id": "ALT-137",
+      "costUSD": 330096,
+      "reduction": 8.422,
+      "retained": false
+    },
+    {
+      "id": "ALT-139",
+      "costUSD": 248736,
+      "reduction": 7.353,
+      "retained": false
+    },
+    {
+      "id": "ALT-144",
+      "costUSD": 278213,
+      "reduction": 7.086,
+      "retained": false
+    },
+    {
+      "id": "ALT-151",
+      "costUSD": 214692,
+      "reduction": 6.15,
+      "retained": false
+    },
+    {
+      "id": "ALT-152",
+      "costUSD": 285173,
+      "reduction": 7.353,
+      "retained": false
+    },
+    {
+      "id": "ALT-157",
+      "costUSD": 309973,
+      "reduction": 7.62,
+      "retained": false
+    },
+    {
+      "id": "ALT-159",
+      "costUSD": 253767,
+      "reduction": 7.487,
+      "retained": false
+    },
+    {
+      "id": "ALT-161",
+      "costUSD": 303367,
+      "reduction": 8.155,
+      "retained": false
+    },
+    {
+      "id": "ALT-173",
+      "costUSD": 226683,
+      "reduction": 6.417,
+      "retained": false
+    },
+    {
+      "id": "ALT-186",
+      "costUSD": 273182,
+      "reduction": 6.818,
+      "retained": false
+    },
+    {
+      "id": "ALT-199",
+      "costUSD": 223582,
+      "reduction": 6.15,
+      "retained": false
+    },
+    {
+      "id": "ALT-203",
+      "costUSD": 280142,
+      "reduction": 6.952,
+      "retained": false
+    },
+    {
+      "id": "ALT-206",
+      "costUSD": 246806,
+      "reduction": 7.353,
+      "retained": false
+    },
+    {
+      "id": "ALT-207",
+      "costUSD": 190246,
+      "reduction": 6.417,
+      "retained": true
+    },
+    {
+      "id": "ALT-210",
+      "costUSD": 206914,
+      "reduction": 6.551,
+      "retained": false
+    }
+  ]
+}

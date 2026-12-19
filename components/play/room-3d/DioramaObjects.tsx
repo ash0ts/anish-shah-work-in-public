@@ -1,6 +1,6 @@
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { MathUtils, type Mesh, type Object3D } from "three";
+import type { BufferGeometry, Mesh, MeshBasicMaterial, Object3D } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import type { RoomObjectId } from "../room-platform/room-types";
@@ -9,6 +9,7 @@ import { roomAtlasPlugin } from "./room-atlas";
 import { roomFamiliarPose, roomPropResponse, settleRoomPose } from "./room-prop-response";
 import { ROOM_SCENE_OBJECTS, type BakedRoomObjectId } from "./room-scene-layout";
 import { RigRoomObject } from "./RigRoomObject";
+import { useRoomPropResponse } from "./useRoomPropResponse";
 
 type RegisterHit = (id: RoomObjectId, root: Object3D | null) => void;
 type RegisterOccluder = (mesh: Mesh, active: boolean) => void;
@@ -35,47 +36,62 @@ function Proxy({ id, position, size, registerHit, registerOccluder }: {
   </mesh>;
 }
 
+// The GLB shares a single unlit atlas. Tint only a prop's own material and
+// keep the cached geometry, vertex lighting and texture untouched.
+function prepareProp(source: Object3D, id: BakedRoomObjectId) {
+  type AtlasMesh = Mesh<BufferGeometry, MeshBasicMaterial>;
+  const object = source.clone(true);
+  const body = object.getObjectByName(`body__${id}`) as AtlasMesh;
+  const moving = object.getObjectByName(`motion__${id}`)!;
+  const surface = moving.getObjectByName(`surface__${id}`) as AtlasMesh;
+  const base = moving.position.clone();
+  const ink = body.material.clone();
+  body.material = ink;
+  const screen = id === "watch" || id === "play" || id === "move";
+  const strokes = screen ? ink.clone() : ink;
+  surface.material = strokes;
+  if (screen) {
+    strokes.transparent = true;
+    strokes.depthWrite = false;
+    strokes.forceSinglePass = true;
+  }
+  function apply(progress: number, light: number) {
+    ink.color.setRGB(1 + light * .48, 1 + light * .27, 1 + light * .08);
+    const pose = roomPropResponse(id, progress);
+    moving.position.y = base.y + pose.offsetY;
+    moving.position.z = base.z + pose.offsetZ;
+    moving.rotation.y = pose.yaw;
+    moving.visible = pose.visible;
+    if (screen) {
+      strokes.color.copy(ink.color);
+      strokes.opacity = Math.min(1, progress * 2.25);
+    }
+  }
+  return {
+    object, apply,
+    dispose() {
+      ink.dispose();
+      if (screen) strokes.dispose();
+    },
+  };
+}
+
 function DioramaProp({ source, id, active, selected, registerHit }: {
   source: Object3D; id: BakedRoomObjectId; active: boolean; selected: boolean; registerHit: RegisterHit;
 }) {
-  const { invalidate } = useThree();
-  const object = useMemo(() => source.clone(true), [source]);
-  const moving = useMemo(() => object.getObjectByName(`motion__${id}`)!, [object, id]);
-  const rootRef = useRef<Object3D>(null);
-  const movingRef = useRef<Object3D | null>(null);
-  const base = useMemo(() => ({ position: moving.position.clone(), scale: moving.scale.clone() }), [moving]);
-  const response = useRef(0);
+  const prop = useMemo(() => prepareProp(source, id), [source, id]);
+  useEffect(() => () => prop.dispose(), [prop]);
+  useRoomPropResponse(id, active, selected, prop.apply);
   const layout = manifest.props[id];
   const attachProp = useCallback((root: Object3D | null) => {
-    rootRef.current = root;
     if (id !== "travel") return;
     // The globe's box covered the visible Music player through the empty
     // space around its stand. Pick against its rendered silhouette instead.
     if (root) root.userData.roomObjectId = id;
     registerHit(id, root);
   }, [id, registerHit]);
-  useEffect(() => { movingRef.current = moving; invalidate(); }, [moving, active, selected, invalidate]);
-  useFrame((_, delta) => {
-    const moving = movingRef.current;
-    const root = rootRef.current;
-    if (!moving || !root) return;
-    const target = active || selected ? 1 : 0;
-    const next = MathUtils.damp(response.current, target, 18, Math.min(delta, .05));
-    response.current = Math.abs(next - target) < .001 ? target : next;
-    const t = response.current;
-    moving.position.copy(base.position);
-    moving.rotation.set(0, 0, 0);
-    moving.scale.copy(base.scale);
-    const pose = roomPropResponse(id, t);
-    moving.position.y += pose.offsetY;
-    moving.position.z += pose.offsetZ;
-    moving.rotation.y = pose.yaw;
-    moving.visible = pose.visible;
-    root.scale.setScalar(layout.scale * pose.scale);
-    if (response.current !== target) invalidate();
-  });
   return <>
-    <primitive ref={attachProp} object={object} dispose={null} />
+    <primitive ref={attachProp} object={prop.object} dispose={null} />
     {id !== "travel" && <group position={layout.position as [number, number, number]} rotation={[0, layout.rotation, 0]} scale={layout.scale}>
       <Proxy id={id} position={layout.hit as [number, number, number]} size={layout.size as [number, number, number]} registerHit={registerHit} />
     </group>}
@@ -95,7 +111,7 @@ function DioramaFamiliar({ source, attentionId }: { source: Object3D; attentionI
     root.rotation.y = settleRoomPose(root.rotation.y, target.yaw, delta);
     root.rotation.z = settleRoomPose(root.rotation.z, target.roll, delta);
     if (root.rotation.y !== target.yaw || root.rotation.z !== target.roll) invalidate();
-  });
+  }, -2);
   return <primitive ref={rootRef} object={object} dispose={null} />;
 }
 

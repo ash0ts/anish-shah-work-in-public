@@ -12,17 +12,566 @@ My Room, 2001
 ## directory-title
 Choose an object.
 
+## room-opening-status
+Opening the room
+
+## room-open-control
+Open 3D room
+
+## room-directory-control
+Objects list
+
+## room-tab
+Room
+
+## projects-keys-notes
+Read six directing notes
+
+## projects-notes-heading
+Six songs, six directions
+
+## projects-keys-context
+I start with the parts in a Guitar Pro score. A cue table gives me a clock for the camera, lights and instruments. Each song gets its own TouchDesigner scene.
+
+## projects-etch-print
+Open the 90-word print
+
+## projects-etch-proof
+See the original PNG
+
+## projects-hero-guide
+Read the timing check
+
+## projects-orbit-guide
+Explore FlowBlock on GitHub
+
+## projects-cedar-guide
+Walk through Cedar Trace
+
+## projects-tab-guide
+Try the guitar lesson
+
+## projects-toraneko-story
+Read the Toraneko analysis
+
+## projects-memorial-link
+Open the earlier 157-listing demo
+
+## projects-quiz-guide
+See how Quizumi pairs subtitles
+
+## projects-companion
+Also in the room
+
+## projects-psp-story
+I wanted to keep the feeling of browsing for games on a PSP. With Clannad, you can see how two discs of the same game ended up as separate listings.
+
+## projects-lantern-story
+I kept wanting to add the same card for two different reasons. My Commander deck builder has to remember both reasons and charge me once.
+
+## projects-namecode-story
+I built Boxjack for party games. In Namecode I wanted to leave room for a teammate to talk you out of a guess.
+
+## projects-keys-story
+I wanted to direct music videos with a guitar score. I made six films in TouchDesigner, each with its own way of following the music.
+
+## projects-sunrise-story
+I wanted to see how few words it takes to draw a sunrise. In Etch, the sun, the peaks and the water are each made of their own name.
+
+## projects-orbit-story
+I built FlowBlock to rehearse camera moves. A graceful arc on a floor plan can still leave the label facing the wrong way.
+
+## projects-hold-story
+I want to know when a shot misses the brief and when I wrote the wrong brief. FlowBlock lets me change one while keeping the other still.
+
+## projects-road-story
+I built EcoCorridor to look for the places a wildlife model glosses over. On this map I’d send someone to the highway first.
+
+## projects-cedar-story
+I made GI Scenario Studio to weigh drainage designs against a budget. It caught a design I would have missed if I’d only opened the saved storm files.
+
+## projects-station-story
+I can follow a subtitled scene and still get stuck on a single syllable. I made two tools for that gap between reading a line and saying it.
+
+## projects-chords-story
+A chord name leaves a lot up to the guitarist. I use TabToPitch to turn that little bit of freedom into something I can practice.
+
+## projects-listening-story
+A guitar tab can look convincing until you try to play along. I built Toraneko to trace the notes on the page back to what I can hear.
+
+## projects-song-1
+We’ll Be Right Back
+
+## projects-direction-1
+The keys follow the piano part. When the guitar comes in, I leave the keyboard and take the camera up the fretboard.
+
+## projects-song-2
+Chimera
+
+## projects-direction-2
+I split the skyline in two and let the light streak across a train window. The fireworks come later.
+
+## projects-song-3
+irony
+
+## projects-direction-3
+The cut moves down the street. The same buildings change color on either side of it.
+
+## projects-song-4
+あなたの笑う頃に
+
+## projects-direction-4
+I used refraction and feedback to let the violet in one frame spill into gold in the next.
+
+## projects-song-5
+Pink Pony Club
+
+## projects-direction-5
+The boulevard opens into a striped carousel.
+
+## projects-song-6
+Red Eyes Alternative Black Dragon
+
+## projects-direction-6
+The camera starts its push 34 frames early. On the drop it jumps back and the picture splits into two dragons.
+
+## projects-lantern-watch
+Night watch
+
+## projects-lantern-lamp
+Watch Lamp
+
+## projects-lantern-price
+Wickkeeper price
+
+## projects-lantern-free
+Free
+
+## projects-lantern-unknown
+Unknown
+
+## projects-lantern-known
+Known cost
+
+## projects-lantern-over
+Over budget
+
+## projects-lantern-balance
+Balance
+
+## projects-lantern-missing
+Wickkeeper has no listed price. The known cost leaves it out.
+
+## projects-lantern-watch-filled
+Signal Bell fills the four-mana slot. Watch Lamp adds a five-mana spell.
+
+## projects-lantern-both
+The deck has one Signal Bell. Remove either package and the bell stays.
+
+## projects-psp-order
+Sort by
+
+## projects-psp-capture
+Directory order
+
+## projects-psp-recent
+Newest listings
+
+## projects-psp-largest
+Largest files
+
+## projects-chords-top
+Top note
+
+## projects-chords-listen
+Each clip plays one synthesized guitar strum. The bass line is written below each shape.
+
+## projects-station-note
+Why the station takes で
+
+## projects-station-detail
+The English line hides the choice. In Japanese, で marks where the meeting happens. Change the verb to “arrive” and the station becomes a destination.
+
+## projects-station-reason
+Quizumi lines up subtitle pairs by time. In Nihongo Partner I can take away the English line, leave one gap and ask for the particle that fits the verb.
+
+## projects-chords-note
+The melody inside the chords
+
+## projects-chords-detail
+The high string in the open shapes goes F, F, E, E. Move up the neck and it goes A, B, B, C. The last two chords now lift the line instead of repeating a note.
+
+## projects-chords-reason
+For practice I can sing the top line, play the chords underneath it, then change position and follow the new line. The chord symbols on the page stay the same.
+
+## projects-listening-note
+What I listen for in bar five
+
+## projects-listening-detail
+Bar five opens with three strings at once, then a single low D. Listen for the next chord just before beat two.
+
+## projects-listening-reason
+I can check the rhythm part against the written sixteenths because the score and the separate tracks share a clock. A recording without a score is a harder problem.
+
+## projects-hold-note
+What those 75 frames settle
+
+## projects-hold-detail
+I keep the synthetic take fixed and edit the length in the brief. That isolates the reason the warning disappears. The bottle never moves a pixel between runs.
+
+## projects-hold-reason
+On a real shoot I’d still have to look at the label, the edges of the frame and the light. The timing check can’t tell me if I’d keep the take.
+
+## projects-orbit-note
+Planning the label reveal
+
+## projects-orbit-detail
+The dot on the plan is the bottle. Follow the camera around it and the label turns into view. At the midpoint I can read it straight on.
+
+## projects-orbit-reason
+The two views share a list of camera positions. That gives me a way to check the move before I pick up a camera. I still need a filmed take to check the result.
+
+## projects-sunrise-note
+Following the waterline
+
+## projects-sunrise-detail
+Look at the bottom of the original print. Etch fits each word inside the shape. In the contour version I let the baseline of the type follow the water.
+
+## projects-sunrise-reason
+The small print gives the wave five words. The dense one gives it twenty-two. Keeping the counts equal across treatments lets me see what the lettering alone changes.
+
+## projects-cedar-note
+What the shortlist missed
+
+## projects-cedar-detail
+At the opening budget, five designs qualify in the full benchmark. Only ALT-006 appears in the guided set. Looking only at designs with full storm files misses all five.
+
+## projects-cedar-reason
+Raise the opening budget by one step. Of the two guided designs that now qualify, only ALT-207 has all four storm files. I’d recover the rest before choosing a design.
+
+## projects-road-note
+Why I’d walk the road
+
+## projects-road-detail
+All 127 alternatives passed the connectivity checks across twelve scenarios in this synthetic study. That left me with a poor way to choose between them.
+
+## projects-road-reason
+The bright cells mark where the model concentrates possible routes. That gives a field team somewhere to look. It takes observations on the ground to count crossings.
+
+## projects-namecode-note
+The pause before the reveal
+
+## projects-namecode-detail
+The clue is “Orbit.” The circle and the double ring both fit. If the first tap revealed the answer, your partner would have nothing left to do.
+
+## projects-namecode-reason
+Boxjack gives the guess and the confirmation to different players. Try changing the guess while it’s still pending. The board stays covered until the second player commits.
+
+## projects-lantern-note
+One bell in two packages
+
+## projects-lantern-detail
+Take both packages and then remove Lantern support. Signal Bell stays in the deck because Night watch still calls for it. That changes the refund.
+
+## projects-lantern-reason
+Wickkeeper poses a different problem. A free card keeps the total knowable. With a missing quote I can only show what the other cards cost.
+
+## projects-station-sign
+Nihongo
+
 ## projects-title
 Side projects
 
 ## projects-back
 Back to My Room
 
-## projects-intro
-I build small tools to test decisions before a site visit or a shoot. Try these three with synthetic data.
+## projects-index
+All projects
 
 ## projects-description
-Compare four stormwater designs, test a wildlife crossing model and revise a camera plan with three synthetic examples.
+Direct a camera from a guitar score, play a chord up the neck or browse the PSP directory. Twelve small ways into my side projects.
+
+## projects-intro
+Things I make after hours. Pick one up and try it.
+
+## side-projects-fieldwork
+Fieldwork
+
+## side-projects-sound
+Sound
+
+## side-projects-motion
+Motion
+
+## side-projects-experiments
+Experiments
+
+## side-projects-preservation
+Preservation
+
+## projects-orbit-hint
+Scrub through a 45° camera move around a bottle.
+
+## projects-hold-hint
+Match an eight-second plan to a five-second take.
+
+## projects-psp-edition-link
+Link to this edition
+
+## projects-cedar-benchmark
+Full benchmark
+
+## projects-cedar-budget
+30-year budget at present value
+
+## projects-cedar-all
+Guided set
+
+## projects-cedar-retained
+Full files
+
+## projects-cedar-files
+Full storm files
+
+## projects-cedar-metrics
+Results only
+
+## projects-cedar-table
+Designs that meet the storm limits within at least one budget
+
+## projects-orbit
+Orbit the bottle
+
+## projects-orbit-tool
+Orbit
+
+## projects-orbit-intro
+Move the camera along a 45° arc. The label faces you halfway through the shot, while the bottle stays near the center.
+
+## projects-orbit-result
+FlowBlock planned 41 camera positions over eight seconds. The dashed box shows the projected bounds of the bottle. The studio view is an illustration.
+
+## projects-orbit-plan
+Floor plan
+
+## projects-orbit-plan-alt
+The camera follows the dotted arc around the table. The open circle behind it marks the operator.
+
+## projects-orbit-view
+Viewfinder
+
+## projects-orbit-view-alt
+A ceramic bottle stands on a table. Its label turns into view as the camera moves right.
+
+## projects-orbit-time
+Rehearsal time
+
+## projects-orbit-height
+Frame height
+
+## projects-orbit-positions
+All 41 camera positions
+
+## projects-orbit-x
+X (m)
+
+## projects-orbit-z
+Z (m)
+
+## projects-orbit-elapsed
+Time (s)
+
+## projects-orbit-lens
+50 mm equiv.
+
+## projects-orbit-span
+Camera arc
+
+## projects-etch-treatment
+Print treatment
+
+## projects-etch-original
+Etch original
+
+## projects-etch-contour
+Contour study
+
+## projects-etch-zoom
+Magnify the lake
+
+## projects-etch-words
+words
+
+## projects-etch-sun
+Sun
+
+## projects-etch-peak
+Peak
+
+## projects-etch-wave
+Wave
+
+## projects-etch-contour-alt
+Curved rows of capital letters form an orange sun, two green ridges and a turquoise lake.
+
+## projects-etch-contour-note
+The contour version keeps the original word counts. Switch to the Etch original to see how the engine placed the type.
+
+## projects-psp-go
+Go
+
+## projects-psp-one
+listing
+
+## projects-psp-browse
+Browse all 3,449 listings
+
+## projects-psp-region
+Region
+
+## projects-psp-anywhere
+All regions
+
+## projects-psp-find
+Search
+
+## projects-psp-clear
+Reset
+
+## projects-psp-page
+Page
+
+## projects-psp-prev
+Previous
+
+## projects-psp-next
+Next
+
+## projects-psp-disc
+Disc
+
+## projects-psp-index
+All PSP listings
+
+## side-projects-title
+Side projects
+
+## side-projects-hint
+Open a light or tune the tower.
+
+## side-projects-tune
+Next
+
+## side-projects-visited
+Visited
+
+## side-projects-tower
+Tune the tower to the next three lights
+
+## side-projects-broadcast
+Tune the tower for three new lights.
+
+## side-projects-loading
+Lighting up the sign…
+
+## side-projects-fallback
+Open the example
+
+## side-project-quizumi-name
+Quizumi
+
+## side-project-quizumi-summary
+Try a station dialogue from Nihongo Partner, then see how Quizumi pairs subtitles.
+
+## side-project-tab-to-pitch-name
+TabToPitch
+
+## side-project-tab-to-pitch-summary
+Hear four chords in two places on the neck.
+
+## side-project-flowblock-name
+FlowBlock
+
+## side-project-flowblock-summary
+Try Orbit’s camera move or adjust the shot plan to match a take.
+
+## side-project-etch-name
+Etch
+
+## side-project-etch-summary
+Compare a sunrise made of words with a print that follows the contours.
+
+## side-project-reabd-name
+Reabd
+
+## side-project-reabd-summary
+See how I time the camera to a musical drop in TouchDesigner.
+
+## side-project-toraneko-name
+Toraneko
+
+## side-project-toraneko-summary
+Hear the full mix, then isolate the guitars, bass or drums.
+
+## side-project-myrient-name
+Myrient
+
+## side-project-myrient-summary
+Browse all 3,449 listings in the March 2026 capture of Myrient’s PSP directory.
+
+## side-project-cedar-name
+Cedar Trace
+
+## side-project-cedar-summary
+Change the budget and see which drainage designs pass across four storms.
+
+## side-project-commander-name
+Commander
+
+## side-project-commander-summary
+Fit a four-mana spell into a deck on a budget.
+
+## side-project-eco-name
+EcoCorridor
+
+## side-project-eco-summary
+Look for a possible wildlife crossing in four road scenarios.
+
+## projects-cedar-select
+Inspect the four designs with full files
+
+## projects-cedar-over
+Over budget
+
+## projects-cedar-short
+Too little runoff reduction
+
+## projects-cedar-rise
+Peak flow rises
+
+## projects-road-select
+Choose a road scenario
+
+## projects-road-all
+Compare all four scenarios
+
+## projects-road-check
+Check this crossing in the field.
+
+## projects-psp-compare
+Compare editions
+
+## projects-psp-regions
+One listing covers Europe and Australia. The UK and USA each have their own.
+
+## projects-psp-dates
+Lumines has a Japan listing, a Korea listing and one that covers both. A region tag alone can’t establish exclusivity.
+
+## projects-psp-same
+Both discs share a title, region and timestamp. The disc numbers and sizes tell them apart.
+
+## projects-psp-single
+distinct title
 
 ## projects-cedar
 Cedar Trace
@@ -43,13 +592,13 @@ EcoCorridor
 FlowBlock
 
 ## projects-cedar-intro
-Less water leaves the outlet overall with the cheapest design. But peak flow rises in two of the four storms.
+Change the budget and compare how many designs pass in each set. The table lists guided designs.
 
 ## projects-cedar-result
-Only ALT-207 meets all three limits in this synthetic example. All sixteen runs passed the model’s quality checks.
+The storm and cost estimates are synthetic. Each set uses the same limits. The four designs with full files are part of the guided set.
 
 ## projects-cedar-rules
-Stay within budget, cut runoff and keep peak flow from rising in any storm.
+Cut total runoff without raising peak flow in any storm. All four runs must pass their quality checks.
 
 ## projects-design
 Design
@@ -88,13 +637,13 @@ Each value shows the change from baseline in cubic feet per second. Positive val
 Inspect the storm results
 
 ## projects-road-intro
-The proposed changes passed the connectivity checks in all twelve scenarios. Then I looked at modeled current in the forty-eight cells around the highway.
+Pick an assumption and compare the 48 highway cells before and after one proposed change.
 
 ## projects-road-result
-All four cases for the third wildlife group triggered a closer look. Electrical current models possible routes. Only fieldwork can tell us which animals cross.
+For this plan, all four cases for the third wildlife group crossed the road review threshold. Current models possible routes. Only fieldwork can tell us which animals cross.
 
 ## projects-map-key
-Each strip shows the same area around the road. Brighter cells carry more modeled current. The numbers below each strip give the sum on a shared scale.
+Both strips show the same road on one scale. Brighter cells carry more modeled current. The number above each strip adds up all 48 cells.
 
 ## projects-threshold
 Field check trigger in this model
@@ -127,7 +676,7 @@ Future pressure
 Read the field check story
 
 ## projects-hold-intro
-The plan called for eight seconds on a bottle. The synthetic take lasted five. Switch plans to see what the same frames tell us.
+The plan called for eight seconds on a bottle. The synthetic take lasted five. Switch plans to compare the same 75 frames.
 
 ## projects-hold-result
 I shortened the plan to match the take. That cleared the timing flag. It tells me nothing about whether the framing improved.
@@ -162,14 +711,320 @@ frames checked
 ## projects-flow-source
 Inspect the replay results
 
-## room-opening-status
-Opening the room
+## projects-station
+At the station
 
-## room-open-control
-Open 3D room
+## projects-station-tools
+Nihongo Partner × Quizumi
 
-## room-directory-control
-Objects list
+## projects-station-intro
+Read the exchange in Japanese, check the translation and try the missing particle.
+
+## projects-station-result
+The dialogue and answer check belong to Nihongo Partner. Quizumi pairs Japanese and English subtitles in a separate step.
+
+## projects-station-language
+Subtitles
+
+## projects-station-ja
+Japanese
+
+## projects-station-en
+English
+
+## projects-station-question
+どこで まちあわせしますか。
+
+## projects-station-translation
+Where shall we meet?
+
+## projects-station-reply
+えき＿ あいましょう。
+
+## projects-station-meaning
+Let’s meet at the station.
+
+## projects-station-particle
+Choose a particle
+
+## projects-station-correct
+Correct. で marks the place where an action happens. Here, the two people meet at the station.
+
+## projects-station-retry
+Try another particle. Look for the one that marks where an action happens.
+
+## projects-chords
+One progression, two positions
+
+## projects-chords-intro
+Play the same chord in both positions. Follow the highest note.
+
+## projects-chords-result
+This four-bar study is separate from the Toraneko recording. The TabToPitch progression is available under CC0 1.0.
+
+## projects-listening
+Evidence in Drop D
+
+## projects-toraneko
+Toraneko
+
+## projects-listening-intro
+Listen for the low D in the mix, then play the rhythm guitar on its own.
+
+## projects-listening-result
+Toraneko house band, bars 5–6 at 150 BPM. These parts come from a written score. The clip doesn’t measure transcription accuracy.
+
+## projects-etch
+Etch
+
+## projects-sunrise
+Sunrise in type
+
+## projects-sunrise-intro
+Try a denser print, then zoom in on the lake. The mountains stay put.
+
+## projects-sunrise-result
+At the highest density, the sun alone holds more words than the entire first print.
+
+## projects-sunrise-alt
+The word sun fills an orange circle. Peak sits on two dark ridges and wave repeats across the blue lake.
+
+## projects-density
+Word density
+
+## projects-minimal
+Minimal
+
+## projects-balanced
+Balanced
+
+## projects-dense
+Dense
+
+## projects-reabd-cue
+Camera cue
+
+## projects-reabd-lead
+Lead-in
+
+## projects-reabd-drop
+Drop
+
+## projects-reabd-lead-note
+The camera pushes in over the last two beats before the drop.
+
+## projects-reabd-drop-note
+The camera snaps back on the downbeat. A crimson flash and rings follow.
+
+## projects-reabd-frame
+Frame
+
+## projects-reabd-gap
+frames apart
+
+## projects-reabd-rate
+fps
+
+## projects-reabd-keyboard
+Instrument study · Three keys
+
+## projects-reabd-stills
+These silent stills use a separate projection of Reabd’s 73-key model. The geometry is CC0 1.0. Each curve shows 20 milliseconds of a sine wave at the selected pitch.
+
+## projects-keys
+Before the drop
+
+## projects-keys-intro
+Switch from the lead-in to the drop. The camera gets a two-beat head start.
+
+## projects-keys-result
+These are illustrations of two Red Eyes cues. I kept the crosshair fixed so you can see the change in framing.
+
+## projects-keys-alt
+A single key is pressed on a piano beneath the waveform for its pitch.
+
+## projects-pitch
+Pitch
+
+## projects-myrient
+Myrient Memorial
+
+## projects-psp
+The PSP directory
+
+## projects-psp-intro
+Pick a title and compare its editions. These listings come from the March 30, 2026 capture of the PSP directory.
+
+## projects-psp-result
+This memorial preserves metadata only. Each filename counts as one listing, and the title stops at the first region tag. Dates and rounded sizes come from the directory.
+
+## projects-psp-search
+Search by title, filename or date
+
+## projects-psp-count
+listings
+
+## projects-psp-unique
+distinct titles
+
+## projects-psp-empty
+No matching listings. Try a shorter title or a different region.
+
+## projects-chords-position
+Guitar position
+
+## projects-chords-open
+Open chords
+
+## projects-chords-higher
+Frets 5–9
+
+## projects-chords-key
+Read from low E to high E. The numbers are frets. Play 0 open and skip ×.
+
+## projects-chords-bass
+Bass
+
+## projects-listening-source
+Full mix
+
+## projects-listening-rhythm
+Rhythm guitar
+
+## projects-listening-lead
+Lead guitar
+
+## projects-listening-bass
+Bass
+
+## projects-listening-drums
+Drums
+
+## projects-listening-tab
+Rhythm guitar tab
+
+## projects-listening-count
+Count four beats per bar with four slots per beat. Play stacked notes together and cut them short. The bottom string is tuned down to D.
+
+## projects-listening-bar
+Bar
+
+## projects-namecode
+Namecode
+
+## projects-boxjack
+Boxjack
+
+## projects-namecode-intro
+Two players share one clue. Follow a guess from the first pick to a teammate’s confirmation.
+
+## projects-namecode-result
+You play both roles on one screen. This single turn shows the handoff between teammates. It doesn’t test network play.
+
+## projects-namecode-clue
+Orbit · 1
+
+## projects-namecode-start
+Clue
+
+## projects-namecode-pick
+Pick the double ring
+
+## projects-namecode-circle
+Pick the circle
+
+## projects-namecode-circle-pending
+Player 1 picked the circle. Only a teammate can confirm it.
+
+## projects-namecode-miss
+Blue team · 8 blue cards left
+
+## projects-namecode-neutral
+The circle was neutral. The turn passes to the other team.
+
+## projects-namecode-confirm
+Confirm
+
+## projects-namecode-first
+Player 1 · 8 blue cards left
+
+## projects-namecode-hint
+Two cards in the second row could fit the clue. Pick one.
+
+## projects-namecode-wait
+Player 2 · 8 blue cards left
+
+## projects-namecode-pending
+Player 1 picked the ring. Only a teammate can confirm it.
+
+## projects-namecode-done
+Blue team · 7 blue cards left
+
+## projects-namecode-reveal
+The ring was blue. Player 2 confirmed it and gets the next guess.
+
+## projects-lantern
+The lantern crew
+
+## projects-commander
+Commander
+
+## projects-lantern-intro
+Find a four-mana spell without going over budget. Both packages include Signal Bell. You only pay for it once.
+
+## projects-lantern-result
+This partial deck uses fictional cards and prices. The commander and land count toward spending and deck size. The curve counts only spells.
+
+## projects-lantern-start
+In your deck
+
+## projects-lantern-support
+Lantern support
+
+## projects-lantern-wickkeeper
+Wickkeeper
+
+## projects-lantern-oilbank
+Oilbank
+
+## projects-lantern-land
+Land
+
+## projects-lantern-scout
+Taper Scout
+
+## projects-lantern-shed
+Beacon Shed
+
+## projects-lantern-keeper
+Flame Keeper
+
+## projects-lantern-tender
+Wick Tender
+
+## projects-lantern-bell
+Signal Bell
+
+## projects-lantern-mana
+mana
+
+## projects-lantern-spent
+Spent
+
+## projects-lantern-left
+Left
+
+## projects-lantern-count
+Cards
+
+## projects-lantern-curve
+Spells by mana value
+
+## projects-lantern-gap
+The deck has no four-mana spell.
+
+## projects-lantern-filled
+Signal Bell fills the four-mana slot. Wick Tender adds a second two-mana play.
 
 ## room-pocket-title
 Pocket Room, 2001

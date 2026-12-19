@@ -72,6 +72,11 @@ test("the code-authored rig contains every device inside its layout bounds and s
   assert.deepEqual(mesh,buildRigRoomMesh(),"deterministic geometry");
   assert.deepEqual(mesh.objects.map(o=>o.id),RIG_OBJECT_CONTRACT.map(o=>o.id));
   assert.equal(mesh.positions.length,mesh.colors.length);
+  assert.ok(mesh.indicators.length > 0);
+  for (const vertex of mesh.indicators) {
+    const device = mesh.objects.find(o => vertex >= o.firstVertex && vertex < o.firstVertex + o.vertexCount);
+    assert.ok(["ep35", "orange", "board"].includes(device?.id), "only amp and board LEDs respond");
+  }
   assert.equal(mesh.positions.length%9,0);
   assert.ok(mesh.colors.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
   const {hit,size}=ROOM_SCENE_OBJECTS.rig.layout;
@@ -89,16 +94,46 @@ test("the code-authored rig contains every device inside its layout bounds and s
   assert.ok(ROOM_RENDER_METRICS.materialSlots<=ROOM_RENDER_BUDGET.materialSlots);
 });
 
+test("the two guitars rest on open stands, with the shorter Duo behind the FGN", () => {
+  const mesh = buildRigRoomMesh();
+  function extent(id) {
+    const {firstVertex, vertexCount} = mesh.objects.find(o => o.id === id);
+    const points = [];
+    for (let i = firstVertex; i < firstVertex + vertexCount; i++) {
+      points.push(mesh.positions.slice(3*i, 3*i+3));
+    }
+    const feet = points.filter(([,y]) => y === 0);
+    assert.ok(feet.length > 0, "stand touches the floor");
+    const front = (bottom, top) => Math.max(...points.filter(([,y]) => y > bottom && y < top).map(([,,z]) => z));
+    const bridge = front(.35,.5);
+    assert.ok(front(1.42,1.6) < bridge - .05, "neck leans back into the cradle");
+    return { height: Math.max(...points.map(([,y]) => y)), bridge };
+  }
+  const fgn = extent("fgn"), duo = extent("duo");
+  assert.ok(fgn.height > duo.height);
+  assert.ok(fgn.bridge > duo.bridge);
+});
+
 test("pointer rays select real rig hardware and pass through the gaps", () => {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(buildRigRoomMesh().positions, 3));
   const material = new MeshBasicMaterial();
   const rig = new Mesh(geometry, material);
   rig.userData.roomObjectId = "rig";
-  const front = (x, y) => new Ray(new Vector3(x, y, 5), new Vector3(0, 0, -1));
+  const front = (x, y, z = 5) => new Ray(new Vector3(x, y, z), new Vector3(0, 0, -1));
   try {
     assert.equal(resolveRoomRayHit(front(1, .29), [rig], []), "rig");
     assert.equal(resolveRoomRayHit(front(0, .96), [rig], []), null);
+    for (const [neck, keyX, keyY] of [[-1.005,-.929,1.635], [-.445,-.358,1.581]]) {
+      assert.equal(resolveRoomRayHit(front(neck, 1.4), [rig], []), "rig", "fretboard");
+      assert.equal(resolveRoomRayHit(front(keyX, keyY), [rig], []), "rig", "tuning key");
+      assert.equal(resolveRoomRayHit(front(neck - .085, .85), [rig], []), null, "open cutaway");
+      // Start just behind the pedalboard, which sits in front of the Duo.
+      assert.equal(resolveRoomRayHit(front(neck - .135, .025, .1), [rig], []), "rig", "left foot");
+      assert.equal(resolveRoomRayHit(front(neck + .135, .025, .1), [rig], []), "rig", "right foot");
+      assert.equal(resolveRoomRayHit(front(neck - .02, .025, .1), [rig], []), null, "open stand");
+    }
+    assert.equal(resolveRoomRayHit(front(-.75, .36), [rig], []), null, "space between the lower bouts");
   } finally {
     geometry.dispose();
     material.dispose();

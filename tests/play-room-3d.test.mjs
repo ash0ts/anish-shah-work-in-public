@@ -1,4 +1,5 @@
-import { RIG_RENDER_METRICS } from "../components/play/room-3d/room-render-metrics.ts";
+import { rooftopAt, rooftopLayout } from "../components/play/room-3d/rooftop-layout.ts";
+import { RIG_RENDER_METRICS, AFTER_DARK_METRICS } from "../components/play/room-3d/room-render-metrics.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
@@ -30,15 +31,14 @@ import {
   rotationFromPocketPointerDelta,
   ROOM_DRAG_THRESHOLD_PX,
   rotationFromPointerDelta,
-  snapPocketRoomRotation,
 } from "../components/play/room-3d/room-math.ts";
 import {
   FISHEYE_FRAME_RENDER_BUDGET,
   ROOM_RENDER_BUDGET,
   ROOM_RENDER_METRICS,
 } from "../components/play/room-3d/room-render-metrics.ts";
-import { ROOM_APPROACH_POSES } from "../components/play/room-3d/room-approach.ts";
-import { fitRoomCamera, roomCameraPosition, roomSurfaceDpr } from "../components/play/room-3d/room-camera-framing.ts";
+import { roomApproachEase, roomApproachPoint, ROOM_APPROACH_POSES } from "../components/play/room-3d/room-approach.ts";
+import { fitRoomCamera, roomCameraPosition, roomFisheyeResolution, roomSurfaceDpr } from "../components/play/room-3d/room-camera-framing.ts";
 import { ROOM_ZOOM_STEPS, stepRoomZoom, zoomFromPinch } from "../components/play/room-platform/room-view.ts";
 import {
   createFisheyeHealthState,
@@ -382,7 +382,7 @@ test("room pointer math preserves the eight-pixel click dead zone", () => {
   );
 });
 
-test("pocket room gestures use a larger dead zone and three authored stops", () => {
+test("Pocket releases keep intermediate angles and buttons advance to the next authored view", () => {
   assert.equal(
     crossedRoomDragThreshold(
       [0, 0],
@@ -395,10 +395,10 @@ test("pocket room gestures use a larger dead zone and three authored stops", () 
     x: 7,
     y: 12,
   });
-  assert.deepEqual(snapPocketRoomRotation({ x: 3, y: -7 }), {
-    x: 3,
-    y: -12,
-  });
+  const partial = rotationFromPocketPointerDelta({ x: 3, y: 0 }, -35, 0);
+  assert.deepEqual(partial, { x: 3, y: -7 });
+  assert.deepEqual(adjacentPocketRoomRotation(partial, 1), { x: 3, y: 0 });
+  assert.deepEqual(adjacentPocketRoomRotation(partial, -1), { x: 3, y: -12 });
   assert.deepEqual(adjacentPocketRoomRotation({ x: 0, y: 0 }, -1), {
     x: 0,
     y: -12,
@@ -407,6 +407,15 @@ test("pocket room gestures use a larger dead zone and three authored stops", () 
     x: 0,
     y: 12,
   });
+});
+
+test("desktop detail stays sharp within the physical cube face budget", () => {
+  for (const [w, h] of [[1100, 650], [1440, 900], [1920, 1080], [3840, 2160]]) {
+    const dpr = roomSurfaceDpr(w, h, 2, false);
+    const physical = roomFisheyeResolution(w, h, dpr) * dpr;
+    assert.ok(physical > 640 * dpr && physical <= 1024.0001);
+  }
+  assert.ok(roomFisheyeResolution(1100, 650, .6) * .6 < 1024);
 });
 
 test("room zoom steps and pinch stay bounded; fitting doesn't enlarge the GPU budget", () => {
@@ -751,7 +760,11 @@ test("room renderer remains demand-driven and first-party", async () => {
   assert.match(stage, /frameloop="demand"/);
   assert.match(stage, /dpr=\{surface\.dpr\}/);
   assert.match(stage, /useRoomSurface\(false\)/);
-  assert.match(stage, /<RoomViewCamera[\s\S]*zoom=\{zoom\}/);
+  const scene = await readFile(new URL("../components/play/room-3d/RoomScene.tsx", import.meta.url), "utf8");
+  assert.match(scene, /<RoomViewCamera[\s\S]*zoom=\{zoom\}/);
+  assert.match(scene, /<AfterDarkSky projection=\{projection\}/);
+  assert.match(scene, /<AfterDarkInterior \/>/);
+  assert.match(stage, /<RoomScene[\s\S]*projection=\{projection\}/);
   assert.match(stage, /data-projection=\{projection\}/);
   assert.match(stage, /fov: ROOM_CAMERA_FRAMING\.desktop\.fov/);
   assert.match(stage, /position: \[\.\.\.ROOM_CAMERA_FRAMING\.desktop\.position\]/);
@@ -768,7 +781,7 @@ test("room renderer remains demand-driven and first-party", async () => {
   assert.match(stage, /function ResponsiveFisheye/);
   assert.match(stage, /key=\{sizeKey\}/);
   assert.match(stage, /<ResponsiveFisheye>\{roomScene\}<\/ResponsiveFisheye>/);
-  assert.match(stage, /resolution=\{640\}/);
+  assert.match(stage, /resolution=\{roomFisheyeResolution\(width, height, dpr\)\}/);
   assert.match(stage, /segments=\{32\}/);
   assert.match(stage, /zoom=\{ROOM_FISHEYE_LENS\}/);
   assert.match(stage, /<FisheyeFrameMonitor/);
@@ -788,8 +801,7 @@ test("room renderer remains demand-driven and first-party", async () => {
   assert.match(controller, /onLostPointerCapture/);
   assert.match(controller, /target instanceof Element/);
   assert.match(controller, /onRotationPreview\(nextView\)/);
-  assert.match(controller, /snapPocketRoomRotation\(current\.latestView\)/);
-  assert.match(controller, /: current\.latestView/);
+  assert.match(controller, /onRotationCommit\(current\.latestView\)/);
   assert.match(controller, /resumeHoverFromRelease/);
   assert.match(controller, /usePathname/);
   assert.match(controller, /resolveRoomRayHit/);
@@ -856,7 +868,7 @@ test("pocket renderer is a separate intent-loaded perspective stage", async () =
   assert.match(pocket, /data-projection="pocket-perspective"/);
   assert.match(pocket, /dpr=\{surface\.dpr\}/);
   assert.match(pocket, /useRoomSurface\(true\)/);
-  assert.match(pocket, /<RoomViewCamera[\s\S]*zoom=\{zoom\}/);
+  assert.match(pocket, /<RoomScene[\s\S]*projection="pocket-perspective"[\s\S]*zoom=\{zoom\}/);
   assert.match(pocket, /frameloop="demand"/);
   assert.match(pocket, /presentation="pocket"/);
   assert.match(pocket, /failIfMajorPerformanceCaveat: true/);
@@ -1063,9 +1075,9 @@ test("procedural scene stays inside reviewed draw and material budgets", async (
   );
   assert.equal(ROOM_RENDER_METRICS.hitTargetCount, 8);
   const manifest = JSON.parse(await readFile(new URL("../components/play/room-3d/diorama.generated.json", import.meta.url), "utf8"));
-  assert.equal(ROOM_RENDER_METRICS.visibleTriangleUpperBound, manifest.triangles + RIG_RENDER_METRICS.triangles);
-  assert.equal(ROOM_RENDER_METRICS.visibleDrawCallUpperBound, manifest.drawCalls + RIG_RENDER_METRICS.drawCalls);
-  assert.equal(ROOM_RENDER_METRICS.materialSlots, manifest.materials + RIG_RENDER_METRICS.materials);
+  assert.equal(ROOM_RENDER_METRICS.visibleTriangleUpperBound, manifest.triangles + RIG_RENDER_METRICS.triangles + AFTER_DARK_METRICS.triangles);
+  assert.equal(ROOM_RENDER_METRICS.visibleDrawCallUpperBound, manifest.drawCalls + RIG_RENDER_METRICS.drawCalls + AFTER_DARK_METRICS.drawCalls);
+  assert.equal(ROOM_RENDER_METRICS.materialSlots, manifest.materials + RIG_RENDER_METRICS.materials + AFTER_DARK_METRICS.materials);
 
 });
 
@@ -1080,9 +1092,46 @@ test("every registered object has one authored approach pose", () => {
     "travel-approach",
     "watch-approach",
   ]);
-  for (const pose of Object.values(ROOM_APPROACH_POSES)) {
-    assert.equal(pose.position.length, 3);
-    assert.ok(pose.scale >= 1 && pose.scale <= 1.35);
-    assert.ok(Math.abs(pose.yawDeg) <= 5);
+  for (const [name, pose] of Object.entries(ROOM_APPROACH_POSES)) {
+    assert.equal(name, pose.id + "-approach");
+    const desktop = roomApproachPoint(name, false);
+    const pocket = roomApproachPoint(name, true);
+    assert.ok(desktop.toArray().every(Number.isFinite));
+    assert.ok(desktop.add(new Vector3(0,.55,0)).multiplyScalar(.92)
+      .distanceTo(pocket.add(new Vector3(0,.8,0))) < 1e-6);
+  }
+});
+
+test("the camera orbits at fixed radius and approaches with bounded reversible motion", () => {
+  const fit = fitRoomCamera("fisheye", 1440, 750);
+  const start = roomCameraPosition(fit, 1.2);
+  for (const y of [-12,-7,5,12]) {
+    const end = roomCameraPosition(fit, 1.2, {x: 4, y});
+    assert.ok(Math.abs(end.distanceTo(fit.target) - start.distanceTo(fit.target)) < 1e-6);
+    assert.ok(end.y > start.y);
+    assert.ok(start.distanceTo(end) > .01);
+  }
+  assert.equal(roomApproachEase(-.1), 0);
+  assert.equal(roomApproachEase(1.1), 1);
+  for (const t of [.05,.25,.5,.8,.95]) {
+    assert.ok(roomApproachEase(t) > roomApproachEase(t-.01));
+    assert.ok(Math.abs(roomApproachEase(t) + roomApproachEase(1-t) - 1) < 1e-6);
+  }
+});
+
+test("each rooftop light and its sign resolve to the same project in every layout", () => {
+  for (const [width, height] of [[320, 399], [390, 565], [539, 760], [768, 790], [1024, 608], [1440, 685], [1920, 872]]) {
+    const { W, H, points, mast } = rooftopLayout(width / height < 1.12, width, height);
+    assert.equal(points.length, 3);
+    assert.equal(rooftopAt(mast.x / W, mast.tip / H, width, height), 3);
+    assert.ok(mast.bottom * height / H >= 44 && mast.radius * 2 * width / W >= 44);
+    for (const [index, [x, y, w]] of points.entries()) {
+      assert.ok(x - w / 2 > 0 && x + w / 2 < W);
+      assert.ok(y - w / 4 - 10 > 0 && y + w / 4 < H);
+      for (const offset of [0, -w * .235 - 9.5, w / 4]) {
+        assert.equal(rooftopAt(x / W, (y + offset) / H, width, height), index);
+      }
+    }
+    assert.equal(rooftopAt(.5, .5, width, height), null);
   }
 });

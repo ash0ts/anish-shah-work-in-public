@@ -1,5 +1,6 @@
 export const ROOM_ZOOM_STEPS = [1, 1.2, 1.4, 1.6] as const;
 export const ROOM_FIT_ZOOM = ROOM_ZOOM_STEPS[0];
+export const ROOM_APPROACH_DURATION_MS = 280;
 
 export function clampRoomZoom(value: number): number {
   return Number.isFinite(value)

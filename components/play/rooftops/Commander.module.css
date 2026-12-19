@@ -1,0 +1,144 @@
+.deck {
+  container-type: inline-size;
+  --gold: #f0c176;
+  --vellum: #fff0ce;
+  --ink: #11382f;
+  color: var(--vellum);
+  background: radial-gradient(ellipse at 18% 8%, #24544a, transparent 65%), #0a2623;
+  border: 1px solid #526c5b;
+  border-radius: .72rem;
+  overflow-wrap: anywhere;
+  font: .94rem/1.32 var(--font-body);
+}
+.layout { display: grid; gap: 1rem; padding: clamp(.6rem, 4cqi, 1.25rem); padding-bottom: 0; }
+.display { display: flex; gap: 4cqi; align-items: center; }
+.foil {
+  width: 42%;
+  max-width: 11rem;
+  margin: 0;
+  padding: .58rem .35rem;
+  background: linear-gradient(150deg, #254844, #081d1c 70%);
+  border: 3px double var(--gold);
+  border-radius: .55rem;
+  color: var(--vellum);
+  text-align: center;
+  box-shadow: 0 .6rem 1rem #0003;
+}
+.foil img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid var(--gold);
+  border-radius: 50% 50% .45rem .45rem / 43% 43% .45rem .45rem;
+}
+.foil figcaption { margin-top: .4rem; font: clamp(.92rem, 5cqi, 1.34rem)/1.12 Georgia, serif; letter-spacing: -.04em; }
+.foil span { display: block; margin-top: .32rem; font: .65rem/1.15 var(--font-mono); letter-spacing: .085em; color: var(--gold); text-transform: uppercase; }
+.chart { flex: 1; min-width: 0; }
+.chart strong { font: clamp(1.1rem, 5.4cqi, 1.32rem)/1.12 Georgia, serif; letter-spacing: -.03em; text-wrap: balance; }
+.curve {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  font: clamp(.7rem, 3.1cqi, .8rem)/1.35 var(--font-mono);
+  margin: .72rem 0 0;
+  text-align: center;
+}
+.curve > div { display: flex; flex-direction: column-reverse; min-height: calc(2.93rem + 2.7em); }
+.curve dt { margin-top: .28rem; }
+.curve dd { margin: 0; color: var(--gold); }
+.curve i { display: block; background: currentColor; margin-top: .25rem; min-height: 2px; border-radius: .18rem .18rem 0 0; }
+.ledger {
+  align-self: center;
+  padding: clamp(.68rem, 3.5cqi, 1.15rem);
+  background: var(--vellum);
+  border-radius: .5rem;
+  color: var(--ink);
+}
+.totals { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .24rem; margin: 0; }
+.totals div:nth-child(2) { text-align: center; }
+.totals div:last-child { text-align: right; }
+.totals dt, .price legend { font-weight: 700; font-size: .84rem; }
+.totals dd { font: clamp(1.2rem, 6cqi, 1.56rem)/1.2 Georgia, serif; margin: .15rem 0 0; letter-spacing: -.03em; }
+.meter { margin: .5rem 0 .96rem; background: #d8cda9; border-radius: .4rem; }
+.meter, .meter i { display: block; height: .4rem; }
+.meter i { background: currentColor; border-radius: inherit; }
+.over .totals div:last-child, .over .meter { color: #a23116; }
+.pack {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  gap: .45rem;
+  padding: .61rem;
+  font-size: .82rem;
+  background: var(--ink);
+  color: #fff6df;
+  border-radius: .38rem;
+}
+.pack + .pack { margin-top: .4rem; }
+.pack > span { text-wrap: balance; }
+.pack strong { display: block; font-size: 1rem; }
+.pack input { margin: 0; width: 1rem; height: 1rem; accent-color: var(--gold); cursor: pointer; }
+.pack b { color: var(--gold); font: .89rem var(--font-mono); }
+.pack:hover, .pack:has(:checked) { background: #215344; }
+.pack:has(:checked) { box-shadow: inset 0 0 0 2px #9a762d; }
+.note { font-size: .89rem; margin-top: .72rem; min-height: 3.96em; }
+.note p + p[data-quote] { margin-top: .34rem; font-weight: 650; }
+.price { display: flex; min-width: 0; border: none; padding: 0; margin: .75rem 0 0; }
+.price legend { padding: 0; margin-bottom: .36rem; }
+.price label { flex: 1; position: relative; }
+.price input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.price span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  height: 100%;
+  font-weight: 650;
+  font-size: .85rem;
+  border: 1px solid #617462;
+  border-radius: .2rem;
+}
+.price label:hover span { background: #f2d29a; }
+.price input:checked + span { color: var(--vellum); background: var(--ink); }
+.pack:has(:focus-visible), .price input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  z-index: 1;
+  position: relative;
+}
+.inventory { margin-inline: clamp(.6rem, 4cqi, 1.25rem); }
+.deck .inventory summary { color: var(--gold); font-weight: 650; padding: .84rem 0; }
+.inventory ul { margin: 0 0 1rem; padding: 0; list-style: none; }
+.inventory li {
+  display: flex;
+  justify-content: space-between;
+  gap: .4rem;
+  align-items: baseline;
+  padding-block: .45rem;
+  border-top: 1px solid #526c5b;
+}
+.inventory li span span { color: #b7cfc2; }
+.inventory li > span ~ span { font: .85rem var(--font-mono); white-space: nowrap; }
+
+/* Keep the visible result in sync with both independent checkboxes. */
+.deck:not(:has([value="support"]:checked, [value="watch"]:checked)) [data-build]:not([data-build="0"]),
+.deck:has([value="support"]:checked):not(:has([value="watch"]:checked)) [data-build]:not([data-build="1"]),
+.deck:has([value="watch"]:checked):not(:has([value="support"]:checked)) [data-build]:not([data-build="2"]),
+.deck:has([value="watch"]:checked):has([value="support"]:checked) [data-build]:not([data-build="3"]),
+.deck:has([value="listed"]:checked) [data-quote]:not([data-quote="listed"]),
+.deck:has([value="free"]:checked) [data-quote]:not([data-quote="free"]),
+.deck:has([value="missing"]:checked) [data-quote]:not([data-quote="missing"]),
+.deck:not(:has([value="support"]:checked)) [data-card="tender"],
+.deck:not(:has([value="watch"]:checked)) [data-card="lamp"],
+.deck:not(:has([value="support"]:checked, [value="watch"]:checked)) [data-card="bell"] { display: none; }
+
+@container (min-width: 31rem) {
+  .layout { grid-template-columns: 2fr 3fr; }
+  .display { flex-direction: column; gap: 1rem; justify-content: center; }
+  .foil, .chart { width: 100%; }
+  .chart { flex: none; }
+}
+@media (forced-colors: active) {
+  .price input:checked + span { background: Highlight; color: HighlightText; border: 3px double HighlightText; }
+  .price input:focus-visible + span, .pack:has(:focus-visible) { outline-color: Highlight; }
+  .curve i, .meter i { forced-color-adjust: none; background: CanvasText; }
+}

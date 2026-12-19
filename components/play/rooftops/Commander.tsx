@@ -1,0 +1,145 @@
+import { SITE_COPY } from "@/lib/copy";
+import { builds, cards, change, limit, packs, quotes } from "./Commander.deck";
+import styles from "./Commander.module.css";
+
+const copy = SITE_COPY.play;
+const money = (cents: number) => `$${(Math.abs(cents) / 100).toFixed(2)}`;
+const prices = Object.keys(quotes) as (keyof typeof quotes)[];
+const notes = ["gap", "filled", "watch-filled", "both"] as const;
+const bins = ["0–1", "2", "3", "4", "5", "6+"];
+
+function Portrait() {
+  return (
+    <figure className={styles.foil}>
+      {/* Original cut-paper illustration from visual-2026/tabletop/art.py, art0 only. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img alt="" loading="lazy" width="280" height="324" src="/assets/play/projects/wickkeeper.svg" />
+      <figcaption>{copy["projects-lantern-wickkeeper"]}<span>{copy["projects-commander"]}</span></figcaption>
+    </figure>
+  );
+}
+
+function Curve() {
+  return (
+    <div className={styles.chart}>
+      <strong>{copy["projects-lantern-curve"]}</strong>
+      {builds.map(({ curve }, index) => (
+        <dl key={index} className={styles.curve} data-build={index}
+          data-lantern-state={index} data-curve={curve.join("")}>
+          {curve.map((count, i) => (
+            <div key={bins[i]}>
+              <dt>{bins[i]}</dt>
+              <dd>{count}<i aria-hidden="true" style={{ height: `${count * 1.2}rem` }} /></dd>
+            </div>
+          ))}
+        </dl>
+      ))}
+    </div>
+  );
+}
+
+function Budget() {
+  return (
+    <div role="status" aria-atomic="true">
+      {builds.map(({ price, held }, index) => (
+        <div key={index} data-build={index}>
+          {prices.map(quote => {
+            const { known, balance } = price(quote);
+            const over = balance !== null && balance < 0;
+            return (
+              <div key={quote} data-quote={quote} className={over ? styles.over : undefined}>
+                <dl className={styles.totals}>
+                  <div><dt>{balance === null ? copy["projects-lantern-known"] : copy["projects-lantern-spent"]}</dt>
+                    <dd>{money(known)}</dd></div>
+                  <div><dt>{copy["projects-lantern-count"]}</dt><dd>{held.size}</dd></div>
+                  <div>
+                    <dt>{balance === null ? copy["projects-lantern-balance"] :
+                      over ? copy["projects-lantern-over"] : copy["projects-lantern-left"]}</dt>
+                    <dd>{balance === null ? copy["projects-lantern-unknown"] : money(balance)}</dd>
+                  </div>
+                </dl>
+                <span className={styles.meter} aria-hidden="true">
+                  <i style={{ width: `${Math.min(100, known * 100 / limit)}%` }} />
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Package({ pack }: { pack: keyof typeof packs }) {
+  return (
+    <label className={styles.pack} htmlFor={`lantern-${pack}`}>
+      <input type="checkbox" id={`lantern-${pack}`} value={pack} data-sky-value={pack} />
+      <span>
+        <strong>{copy[`projects-lantern-${pack}`]}</strong>
+        {packs[pack].map(key => copy[`projects-lantern-${key}`]).join(" · ")}
+      </span>
+      {builds.map((_, index) => {
+        const delta = change(index, pack);
+        return <b key={index} data-build={index}>{delta < 0 ? "−" : "+"}{money(delta)}</b>;
+      })}
+    </label>
+  );
+}
+
+function PriceSelector() {
+  return (
+    <fieldset className={styles.price}>
+      <legend>{copy["projects-lantern-price"]}</legend>
+      {prices.map(quote => (
+        <label key={quote} htmlFor={`lantern-${quote}`}>
+          <input type="radio" name="lantern-price" id={`lantern-${quote}`} value={quote} defaultChecked={quote === "listed"} />
+          <span>{quote === "listed" ? money(quotes.listed) :
+            quote === "free" ? copy["projects-lantern-free"] : copy["projects-lantern-unknown"]}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function Inventory() {
+  return (
+    <details className={styles.inventory}>
+      <summary>{copy["projects-lantern-start"]}</summary>
+      <ul>
+        {(Object.keys(cards) as (keyof typeof cards)[]).map(key => {
+          const { mana, cents } = cards[key];
+          return (
+            <li key={key} data-card={key}>
+              <span>{copy[`projects-lantern-${key}`]} <span>· {key === "wickkeeper" ? copy["projects-commander"] :
+                key === "oilbank" ? copy["projects-lantern-land"] : `${mana} ${copy["projects-lantern-mana"]}`}</span></span>
+              {key === "wickkeeper" ? prices.map(quote => (
+                <span key={quote} data-quote={quote}>{quotes[quote] === null ? copy["projects-lantern-unknown"] : money(quotes[quote])}</span>
+              )) : <span>{money(cents)}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
+}
+
+export function Lantern() {
+  return (
+    <div className={styles.deck} data-lantern-deck="">
+      <div className={styles.layout}>
+        <div className={styles.display}><Portrait /><Curve /></div>
+        <div className={styles.ledger}>
+          <Budget />
+          <Package pack="support" />
+          <Package pack="watch" />
+          <div className={styles.note} aria-live="polite">
+            {notes.map((note, index) => <p key={note} data-build={index}>{copy[`projects-lantern-${note}`]}</p>)}
+            <p data-quote="missing">{copy["projects-lantern-missing"]}</p>
+          </div>
+          <PriceSelector />
+        </div>
+      </div>
+      <Inventory />
+    </div>
+  );
+}

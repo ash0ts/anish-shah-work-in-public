@@ -231,16 +231,6 @@ public gear feed exposes these references without duplicating ownership facts.
 
 ## Play as progressive enhancement
 
-The illustrated directory and the room’s Objects dialog link to `/play/projects`
-outside the eight-object list. The server renders three examples from
-`content/presentation/play-projects.v1.json` and the Play copy deck. Use the
-reviewed Cedar Trace storm summaries, Ridgeway road cells and FlowBlock
-timing results with frame sketches derived from the synthetic fixture boxes
-(`worker/tests/generate_synthetic.py`, indices 0, 37 and 74). Keep the upstream revisions and review date with the
-data. The page needs no connector, private receipt, live app or WebGL.
-Its fragment links and native controls work without JavaScript. The data file
-participates in copy versioning and public content attestation.
-
 My Room 2001 is a semantic route system first and a 3D room second. A
 dependency-free contract defines eight objects and derives their route, focus,
 mesh, and smoke-test identities. Executable imports remain literal closed maps,
@@ -262,6 +252,19 @@ flowchart TD
 ```
 
 The eight objects are Watch, Read, Listen, Collect, Play, Move, Travel, and Rig.
+
+The three rooftop positions sit outside the eight object routes.
+`lib/play-side-projects.ts` maps twelve studies to five directory groups and
+four sets of three lights. `lib/play-project-copy.ts`
+reads the Play deck. `RoomProjects.tsx` handles selection and focus.
+`components/play/rooftops` renders one example in the room, at
+`/play/projects/<study>`, or through an existing directory bookmark.
+`/play/projects` follows tower order. The static directory keeps its subject groups.
+The lazy `sky-signal.ts` maps choices to the room’s window lights.
+Only the standalone PSP page imports the full archive through
+`lib/server/play-archive.ts`. Room entry never fetches project media or calls
+a project service. See [My Room, 2001](my-room-2001.md) for sample provenance.
+
 Room's renderer-free capability gate uses a bounded first-party worker for its
 WebGL2 probe, with a legacy DOM-canvas fallback. This keeps graphics-driver
 initialization out of the main-thread eligibility check; errors retain the

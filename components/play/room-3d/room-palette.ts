@@ -1,5 +1,5 @@
 export const ROOM_PALETTE = Object.freeze({
-  backdrop: "#101723",
+  backdrop: "#050912",
   shell: "#dad7e5",
   shellLight: "#f4efe7",
   coral: "#ff6847",

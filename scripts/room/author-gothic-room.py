@@ -13,6 +13,7 @@ import math
 import random
 from pathlib import Path
 from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
 
 if bpy.app.version != (5, 2, 3):
     raise RuntimeError("Use pinned Blender 5.2.3 LTS for room authoring")
@@ -29,11 +30,32 @@ bpy.ops.object.delete(use_global=False)
 # coarse painted patches: plaster, timber, metal, paper, fabric, screen, etc.
 # Algorithmic material authoring is deterministic, not imported image editing.
 COLORS = [
-    (65, 73, 105), (61, 40, 60), (43, 51, 67), (211, 193, 155),
-    (74, 40, 100), (15, 29, 53), (43, 89, 184), (188, 133, 72),
-    (22, 25, 39), (183, 61, 106), (61, 110, 105), (172, 162, 147),
-    (235, 151, 77), (87, 224, 211), (76, 68, 126), (239, 218, 173),
+    (85, 93, 139), (87, 57, 62), (68, 79, 104), (241, 211, 171),
+    (85, 51, 107), (15, 29, 53), (59, 118, 226), (211, 151, 86),
+    (32, 37, 54), (197, 81, 110), (86, 154, 142), (209, 196, 181),
+    (252, 157, 78), (110, 244, 230), (100, 87, 159), (255, 228, 190),
 ]
+
+def globe_print(u, v):
+    """Illustrative land masses in a 120x60 atlas inset. No location data."""
+    lon = (u-4)/120*math.tau - math.pi + .12
+    lat = ((v-66)/60-.5)*math.pi
+    wave = .17*math.sin(9*lon+lat)+.22*math.cos(11*lat-5*lon)+.105*math.cos(29*lat+17*lon)
+    ink = min(((lat-a)/dy)**2 + (((lon-x+math.pi)%math.tau-math.pi)/dx)**2
+              for a,x,dy,dx in [(.90,.94,.34,.92),(.56,1.49,.42,.46),
+                  (.19,.23,.43,.29),(-.19,.39,.37,.176),(.34,.04,.204,.26),
+                  (.51,.788,.22,.273),(.21,1.069,.25,.105),(-.45,1.93,.235,.389),
+                  (.783,-1.563,.423,.68),(.304,-1.339,.286,.154),
+                  (-.236,-.935,.57,.246),(.89,-2.85,.22,.63),(-.206,.73,.096,.048)])
+    edge = ink - 1 - wave
+    if edge < 0:
+        return (196,178,128) if edge < -.34 else (161,149,99)
+    if edge < .37:
+        return (90,151,151)
+    if (u-4)%10 == 0 or (v-66)%10 == 0:
+        return (65,123,142)
+    return (40,96,122)
+
 atlas = bpy.data.images.new("Original worn-material atlas", width=512, height=512, alpha=False)
 pixels = []
 for y in range(512):
@@ -51,9 +73,25 @@ for y in range(512):
             shade -= .1 if v % 7 == 0 else 0
         elif tile == 4:  # threadbare cloth
             shade += (.04 if (u // 3 + v // 3) % 2 else -.04)
-        elif tile == 5:  # quiet phosphor; no fabricated UI or live data
-            shade -= .12 if v % 4 == 0 else 0
-            shade += .2 * max(0, 1 - ((u - 64)**2 + (v - 64)**2) / 7000)
+        elif tile == 5 and v >= 64:
+            # Upper half of the dark panel patch belongs to the curved tubes.
+            # A soft blue reflection of the lancet, interrupted by its mullion.
+            s, t = (u-64)/60, (v-96)/28
+            edge = min(1, (.58*s*s + .64*t*t))
+            window = s + .22*t + .11*t*t
+            gleam = .6 if -.82 < window < -.51 and abs(t-.22) < .55 else 0
+            if -.47 < window < -.26 and abs(t-.22) < .55:
+                gleam = .38
+            if abs(t-.18) < .046:
+                gleam *= .15
+            glass = .5 + .5*t
+            rgb = (19+17*glass, 44+43*glass, 66+49*glass)
+            shade *= (1 - .48*edge) * (.84 if v % 2 else 1)
+            pixels.extend([(c+gleam*g*glass)*shade/255 for c,g in zip(rgb,(113,134,137))]+[1])
+            continue
+        elif tile == 14 and v >= 64:
+            pixels.extend([c/255 for c in globe_print(u,v)]+[1])
+            continue
         elif tile in (2, 6, 7, 11):
             shade += .04 * math.sin(v * .8)
             if ((u * 7 + v * 13) % 401) < 2:
@@ -67,7 +105,21 @@ atlas.filepath_raw = str(OUT / "material-atlas.png")
 atlas.file_format = "PNG"
 atlas.save()
 atlas.pack()
+# Clear fixed-length buffers first. Blender can retain the previous path
+# after the terminating byte when assigning a shorter relative path.
+atlas.filepath_raw = "/" * 1023
 atlas.filepath = "//material-atlas.png"
+# Blender keeps a second path with the packed image and remembers the
+# author's home directory in the default Shading workspace.
+for entry in atlas.packed_files:
+    entry.filepath = "/" * 1023
+    entry.filepath = atlas.filepath
+for screen in bpy.data.screens:
+    for area in screen.areas:
+        for space in area.spaces:
+            if space.type == "FILE_BROWSER" and space.params:
+                space.params.directory = b"/" * 767
+                space.params.directory = b"//"
 
 material = bpy.data.materials.new("Baked ink / paper / hardware")
 material.use_nodes = True
@@ -87,17 +139,30 @@ def xyz(p):
 class Mesh:
     def __init__(self):
         self.vertices, self.faces, self.tiles, self.tints = [], [], [], []
+        self.uvs = {}
 
-    def face(self, points, tile=2, tint=(1, 1, 1)):
+    def face(self, points, tile=2, tint=(1, 1, 1), uvs=None):
+        if uvs is not None:
+            self.uvs[len(self.faces)] = uvs
         start = len(self.vertices)
         self.vertices.extend(points)
         self.faces.append(tuple(range(start, start + len(points))))
         self.tiles.append(tile)
         self.tints.append(tint)
 
-    def box(self, size, p, tile=2, rot=(0, 0, 0), tint=(1, 1, 1), bevel=0):
-        # Chamfered boxes use a short bevel modifier before the final merge.
-        # The hand-authored ring topology keeps triangulation predictable.
+    def receiver(self, quad, tile, tint, columns, rows):
+        # Subdivide only the light-receiving side. UVs continue across the
+        # grid so the wood grain stays at its original scale.
+        a, b, _, d = map(Vector, quad)
+        for i in range(columns):
+            for j in range(rows):
+                uv = [(x/columns,y/rows) for x,y in
+                      [(i,j),(i+1,j),(i+1,j+1),(i,j+1)]]
+                self.face([tuple(a+(b-a)*x+(d-a)*y) for x,y in uv], tile, tint, uv)
+
+    def box(self, size, p, tile=2, rot=(0, 0, 0), tint=(1, 1, 1), bevel=0,
+            top_grid=(1,1), front_grid=(1,1)):
+        # Short chamfer rings keep triangulation predictable.
         sx, sy, sz = (s / 2 for s in size)
         b = min(bevel, sx * .6, sy * .6, sz * .6)
         rings = []
@@ -108,10 +173,17 @@ class Mesh:
                     (sx-inset, y, sz-inset), (-sx+inset, y, sz-inset)]
             rings.append([tuple(matrix @ Vector(v) + Vector(p)) for v in ring])
         self.face(list(reversed(rings[0])), tile, tint)
-        self.face(rings[-1], tile, tint)
+        if top_grid == (1,1):
+            self.face(rings[-1], tile, tint)
+        else:
+            self.receiver(rings[-1], tile, tint, *top_grid)
         for a, z in zip(rings, rings[1:]):
             for i in range(4):
-                self.face([a[i], a[(i+1)%4], z[(i+1)%4], z[i]], tile, tint)
+                quad = [a[i], a[(i+1)%4], z[(i+1)%4], z[i]]
+                if i == 2 and front_grid != (1,1):
+                    self.receiver(quad, tile, tint, *front_grid)
+                else:
+                    self.face(quad, tile, tint)
 
     def rod(self, a, b, radius=.025, tile=2, sides=6, end_radius=None, tint=(1, 1, 1)):
         a, b = Vector(a), Vector(b)
@@ -124,10 +196,10 @@ class Mesh:
         top = radius if end_radius is None else end_radius
         rings = [[tuple(c + (tangent*math.cos(i*2*math.pi/sides) + bitangent*math.sin(i*2*math.pi/sides))*r)
                   for i in range(sides)] for c, r in [(a, radius), (b, top)]]
-        self.face(list(reversed(rings[0])), tile, tint)
-        self.face(rings[1], tile, tint)
+        self.face(rings[0], tile, tint)
+        self.face(list(reversed(rings[1])), tile, tint)
         for i in range(sides):
-            self.face([rings[0][i], rings[0][(i+1)%sides], rings[1][(i+1)%sides], rings[1][i]], tile, tint)
+            self.face([rings[0][i], rings[1][i], rings[1][(i+1)%sides], rings[0][(i+1)%sides]], tile, tint)
 
     def wire(self, points, tile=8, radius=.018):
         for a, b in zip(points, points[1:]):
@@ -146,38 +218,131 @@ class Mesh:
             self.face(points,tile)
             self.face(list(reversed(points)),tile)
 
-    def finish(self, name, parent=None, world=(0, 0, 0)):
+    def finish(self, name, parent=None):
         data = bpy.data.meshes.new(name)
-        # Runtime-coordinate winding is reversed by the authoring face builders.
+        # The authored contours run clockwise. Keep their explicit winding:
+        # recalculating normals on disconnected UV islands can flip individual
+        # floor tiles and cast black rectangles across the baked shadows.
         data.from_pydata([xyz(v) for v in self.vertices], [], [tuple(reversed(f)) for f in self.faces])
         data.update()
         uv = data.uv_layers.new(name="Atlas")
         colors = data.color_attributes.new(name="BakedLight", type="FLOAT_COLOR", domain="CORNER")
         data.color_attributes.active_color = colors
         for polygon, tile, tint in zip(data.polygons, self.tiles, self.tints):
-            n = Vector((polygon.normal.x, polygon.normal.z, -polygon.normal.y))
-            center = sum((Vector(self.vertices[i]) for i in polygon.vertices), Vector()) / len(polygon.vertices)
-            wp = center + Vector(world)
-            # Constant baked key plus spatial warm reading/cool hardware pools.
-            key = .68 + .28 * max(0, n.dot(Vector((.35, .8, .45)).normalized()))
-            warm = math.exp(-((wp.x+2.1)**2 + (wp.y-1.5)**2 + (wp.z+1.3)**2) / 5)
-            cool = math.exp(-((wp.x-2.0)**2 + (wp.y-1.8)**2 + (wp.z+1.3)**2) / 4)
-            light = (key + warm*.35, key + warm*.16 + cool*.09, key + cool*.3)
+            custom_uv = self.uvs.get(polygon.index)
+            # Tiny bevels and wires cannot use a whole 128px patch. Doing so
+            # samples mip levels where adjacent materials bleed into the trim.
+            small = not custom_uv and any(
+                (data.vertices[a].co-data.vertices[b].co).length < .10
+                for a,b in polygon.edge_keys)
             for j, li in enumerate(polygon.loop_indices):
                 # Insets keep nearest filtering out of adjacent material patches.
                 corners = [(0, 0), (1, 0), (1, 1), (0, 1)]
-                if len(polygon.vertices) == 4:
+                if custom_uv:
+                    u, v = custom_uv[-1-j]
+                elif len(polygon.vertices) == 4:
                     u, v = corners[j]
                 else:
                     u, v = (.5 + .47*math.cos(j*2*math.pi/len(polygon.vertices)),
                             .5 + .47*math.sin(j*2*math.pi/len(polygon.vertices)))
+                if small or (tile == 8 and name == "room-shell"):
+                    u, v = .5+(u-.5)/16, .5+(v-.5)/16
+                if tile == 14:
+                    v = ((62 if custom_uv else 0) + v*(60 if custom_uv else 56)) / 120
+                if tile == 5:
+                    v = ((64 if custom_uv else 0) + v*56) / 120
                 uv.data[li].uv = ((tile % 4 * 128 + 4 + u*120)/512, (tile // 4 * 128 + 4 + v*120)/512)
-                colors.data[li].color = tuple(min(1, light[k]*tint[k]) for k in range(3)) + (1,)
+                colors.data[li].color = (*tint, 1)
         obj = bpy.data.objects.new(name, data)
         bpy.context.collection.objects.link(obj)
         obj.data.materials.append(material)
         obj.parent = parent
         return obj
+
+def bake_lighting():
+    """Bake in the assembled room, after placement and normal correction.
+
+    Local occlusion uses a fixed hemisphere, with a longer shadow from the
+    high key. Only vertex colours ship. No lights or shadow maps at runtime.
+    """
+    bpy.context.view_layer.update()
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    points, faces = [], []
+    for obj in meshes:
+        start = len(points)
+        points.extend(obj.matrix_world @ v.co for v in obj.data.vertices)
+        faces.extend([start+i for i in face.vertices] for face in obj.data.polygons)
+    scene = BVHTree.FromPolygons(points, faces)
+    # Fibonacci sphere, shared by nearby vertices to avoid speckle.
+    rays = []
+    for i in range(32):
+        z = (i+.5)/16-1
+        r, a = math.sqrt(1-z*z), i*2.39996323
+        rays.append(Vector((r*math.cos(a),r*math.sin(a),z)))
+    keys = [Vector(xyz((x,1,.38))).normalized() for x in (-.65,-.48,-.31)]
+    lamp = Vector(xyz((-1.78,1.33,-1.73)))
+    monitor = Vector(xyz((1.92,2.05,-1.12)))
+    window = Vector(xyz((.15,3.5,-3.19)))
+    # The lancet is at the back of the cutaway. Project its light forward
+    # across the boards, with a break in the middle for the mullion.
+    moon_dir = Vector(xyz((.51,1,-1))).normalized()
+    for obj in meshes:
+        mesh = obj.data
+        colors = mesh.color_attributes["BakedLight"].data
+        for face in mesh.polygons:
+            normal = (obj.matrix_world.to_3x3() @ face.normal).normalized()
+            center = obj.matrix_world @ face.center
+            probes = [ray for ray in rays if normal.dot(ray) > .08]
+            facing = max(0, normal.dot(keys[1]))
+            for li in face.loop_indices:
+                c = colors[li]
+                # Keep rays just off the surface and inside the edge.
+                p = obj.matrix_world @ mesh.vertices[mesh.loops[li].vertex_index].co
+                p = p.lerp(center, .035) + normal*.008
+                blocked = 0
+                for ray in probes:
+                    distance = scene.ray_cast(p, ray, .63)[3]
+                    if distance is not None:
+                        blocked += (1-distance/.63)**2
+                ao = max(.17, 1-1.36*blocked/max(1,len(probes)))
+                direct = sum(scene.ray_cast(p, key, 4)[3] is None for key in keys)/3 if facing else 0
+                # The runtime rig isn't in Blender's BVH. Ground the two
+                # stands, pedalboard, amp and bench independently.
+                if p.z < .05 and p.y < -1.9:
+                    for x,depth,w,d in [(-.44,2.88,.33,.34),(.15,2.72,.33,.34),
+                                        (.38,3.28,.72,.41),(1.60,2.9,.51,.37),(.9,2.68,.61,.27)]:
+                        ao *= 1-.94*math.exp(-((p.x-x)/w)**2-((p.y+depth)/d)**2)
+
+                key = (.29+.12*max(0,normal.z)+facing*(.07+.44*direct))*ao
+                # Local light pools. Fade the lamp above its shade, letting
+                # furniture interrupt the amber light on the wall and table.
+                to_lamp = lamp-p
+                warm = math.exp(-.48*to_lamp.length_squared) * ao
+                if warm > .01:
+                    blocked_lamp = scene.ray_cast(p,to_lamp.normalized(),max(.01,to_lamp.length-.25))[0]
+                    warm *= (.39 if blocked_lamp else 1) * (1-.62*min(1,max(0,p.z-1.45)))
+                cool = math.exp(-.87*(p-monitor).length_squared)*(.24+.76*ao)
+                rim = math.exp(-.22*(p-window).length_squared)*ao
+                moon = 0
+                if p.z < 2.85 and p.y > -3.65:
+                    # Local Blender y points toward the window, opposite the
+                    # depth axis of the exported mesh.
+                    w = abs(p.x - .51*p.y - .6)
+                    beam = math.exp(-((w-.64)/.52)**2)
+                    if beam > .012 and normal.dot(moon_dir) > 0:
+                        clear = scene.ray_cast(p,moon_dir,min(4.3,(3.05-p.y)/moon_dir.y))[0] is None
+                        moon = beam * ao * normal.dot(moon_dir) * (1 if clear else .14)
+                light = (key*.94 + warm*1.76 + rim*.12 + moon*.23,
+                         key*.98 + warm*.74 + cool*.41 + rim*.28 + moon*.46,
+                         key*1.16 + warm*.15 + cool*.94 + rim*.78 + moon*.96)
+                # Retain the phosphor, lamps and copper edge catches.
+                uv = mesh.uv_layers.active.data[li].uv
+                tile = int(uv.x*4) + 4*int(uv.y*4)
+                if tile in (12,13) or (tile == 5 and uv.y*4 > 1.5):
+                    light = (.95,1,1)
+                elif tile == 7:
+                    light = tuple(value+.065 for value in light)
+                c.color = tuple(round(63*min(1, light[k]*c.color[k]))/63 for k in range(3)) + (1,)
 
 def shell():
     b = Mesh()
@@ -187,8 +352,8 @@ def shell():
         x = -4.5+i*.5
         for j in range(3):
             b.box((.485, .035, 2.39), (x, -.02, -2.45+j*2.45), 1,
-                  tint=(.83+(i%4)*.035, .89+(j%3)*.025, 1))
-    b.box((9.5, 5.35, .23), (0, 2.62, -3.55), 0, tint=(.63, .69, .79))
+                  tint=(.83+(i%4)*.035, .89+(j%3)*.025, 1), top_grid=(2,8) if j==2 else (1,7))
+    b.box((9.5, 5.35, .23), (0, 2.62, -3.55), 0, tint=(.63, .69, .79), front_grid=(18,10))
     # Asymmetric stepped left wall, no tall right wall masking the desk.
     b.box((.23, 4.2, 3.6), (-4.65, 2.04, -1.82), 0, tint=(.63, .65, .73))
     b.box((.23, 1.05, 3.6), (-4.65, .47, 1.78), 0, tint=(.7, .7, .74))
@@ -203,8 +368,8 @@ def shell():
     b.face([(x, y, -3.405) for x, y in arch], 6, (.49, .58, .85))
     # A large eclipse above the city gives the room a focal point. Geometry,
     # not a skybox, shader, licensed illustration, or animated background.
-    b.rod((.19,3.83,-3.39),(.19,3.83,-3.375),.62,12,24)
-    b.rod((.36,3.96,-3.37),(.36,3.96,-3.355),.51,5,24)
+    b.rod((.19,3.83,-3.39),(.19,3.83,-3.375),.62,12,40)
+    b.rod((.36,3.96,-3.37),(.36,3.96,-3.355),.51,5,40)
     for a, c in zip(arch, arch[1:]+arch[:1]):
         b.rod((a[0],a[1],-3.27),(c[0],c[1],-3.27), .075, 7, 5)
     b.box((2.7,.13,.46),(.16,1.44,-3.2),11)
@@ -226,11 +391,11 @@ def shell():
     # Uneven cathedral ribs with inset cyan conductors; silhouette, not UI.
     for x,top in [(-4.25,4.65),(-1.35,4.5),(1.65,4.7),(4.22,4.8)]:
         b.box((.14,top-.5,.22),(x,(top+.5)/2,-3.17),2)
-        b.box((.035,top-1.0,.025),(x,(top+.8)/2,-3.04),13,tint=(.55,.75,.85))
+        b.box((.035,top-1.0,.025),(x,(top+.8)/2,-3.04),13,tint=(.28,.43,.54))
         b.wire([(x,.56,-3.14),(x,.56,-2.94),(x*.95,1.01,-2.94)],7,.04)
         b.rod((x,top,-3.17),(x-.13,top+.29,-3.17),.07,7,4,end_radius=0)
     # Threadbare, stepped rug rather than a glowing circular platform.
-    b.box((3.6,.025,2.9),(-.35,.02,.9),4)
+    b.box((3.6,.025,2.9),(-.35,.02,.9),4,top_grid=(16,13))
     for x in [-2.07,1.37]:
         b.box((.07,.008,2.8),(x,.039,.9),9)
     for z in [-.46,2.26]:
@@ -243,9 +408,6 @@ def shell():
     for side in [-1,1]:
         b.wire([(-.35+side*1.05,.055,.9),(-.35,.055,.05),
                 (-.35-side*1.05,.055,.9),(-.35,.055,1.75)],7,.009)
-    # Fallen window-light shapes remain painted into the floor, not lights.
-    b.face([(.6,.025,-2.7),(1.1,.025,-2.7),(3.8,.025,.4),(3.0,.025,.4)],7,(.35,.34,.48))
-    b.face([(.6,.027,-2.7),(.75,.027,-2.7),(3.18,.027,.4),(3.0,.027,.4)],12,(.45,.42,.55))
     # Low reading seat and loose folded cloth.
     b.box((1.65,.27,1.52),(-2.75,.18,.3),1,bevel=.035)
     b.box((1.55,.23,1.4),(-2.75,.44,.3),4,bevel=.09,tint=(.84,.83,.92))
@@ -298,18 +460,51 @@ def familiar():
     parent=bpy.data.objects.new("room-familiar",None)
     bpy.context.collection.objects.link(parent)
     parent.location=xyz(LAYOUT["familiar"]["position"])
-    b.finish("familiar-body",parent,LAYOUT["familiar"]["position"])
+    b.finish("familiar-body",parent)
 
-def book(b, x, y, z, width, height, tile, lean=0):
-    b.box((width,height,.43),(x,y+height/2,z),tile,rot=(0,0,lean))
-    b.box((max(.035,width-.035),height-.065,.04),(x,y+height/2,z-.22),3,rot=(0,0,lean))
-    for h in [.07,height-.09]:
-        b.box((width*.75,.018,.015),(x,y+h,z+.222),7)
-    b.box((width*.48,.055,.013),(x,y+height*.62,z+.223),11)
+def plate(b, center, width, height, tile, tint=(1,1,1)):
+    # Flat ink, foil and inset slots use just the visible face of a rectangle.
+    x,y,z=center
+    w,h=width/2,height/2
+    b.face([(x-w,y-h,z),(x-w,y+h,z),(x+w,y+h,z),(x+w,y-h,z)],tile,tint)
+
+def book(b, x, y, z, width, height, tile, lean):
+    # x is the left edge of the footprint, including the lean. Pivot the
+    # entire binding on a lower corner so the gilt also follows the spine.
+    first=len(b.vertices)
+    cloth=(.58,.34,.35) if tile==9 else (.66,.69,.67)
+    b.box((width,height,.41),(0,height/2,0),tile,tint=cloth)
+    w=width/2-.013
+    b.face([(-w,height+.003,-.19),(w,height+.003,-.19),
+            (w,height+.003,.18),(-w,height+.003,.18)],3,(.82,.78,.65))
+    if tile in (1,8,9,14):
+        for level in [.057,height-.065]:
+            plate(b,(0,level,.21),width*.83,.016,7,(.84,.7,.5))
+    if width > .13:
+        plate(b,(0,height*.68,.21),width*.78,.091,3 if tile!=3 else 1)
+        plate(b,(0,height*.69,.215),width*.46,.015,1 if tile!=3 else 3)
+    else:
+        plate(b,(0,height*.69,.21),width*.53,.026,11)
+    s,c=math.sin(lean),math.cos(lean)
+    dx=x+width*c/2+max(0,height*s)
+    dy=y+width*abs(s)/2
+    for i in range(first,len(b.vertices)):
+        u,v,d=b.vertices[i]
+        b.vertices[i]=(dx+u*c-v*s,dy+u*s+v*c,z+d)
+    return x + width*c + height*abs(s)
+
+def book_stack(b,x,y,width,tiles):
+    for i,tile in enumerate(tiles):
+        w=width-.036*i
+        h=.125 if i%2 else .097
+        cx=x+.012*(i%3)
+        b.box((w,h,.4),(cx,y+h/2,.04),tile,tint=(.65,.59,.57))
+        plate(b,(cx,y+h/2,.244),w-.036,h-.036,3,(.79,.71,.6))
+        y+=h
 
 def shelf(b, m):
     # Uneven stepped silhouette; two interlocked shelves instead of one box.
-    for x, h in [(-1.13,3.8),(.39,3.8),(1.05,3.24)]:
+    for x, h in [(-1.13,3.8),(.39,3.8),(1.05,3.42)]:
         b.box((.12,h,.69),(x,h/2,0),1)
         b.box((.035,h,.03),(x-.035,h/2,.365),7,tint=(.75,.7,.63))
     b.box((2.2,3.4,.07),(-.03,1.74,-.34),1,tint=(.59,.64,.69))
@@ -319,25 +514,35 @@ def shelf(b, m):
     # Three upward metal tips; angular fantasy details, no recognizable relic.
     for x, h in [(-1.13,4.05),(.39,4.05),(1.05,3.55)]:
         b.rod((x,h-.3,0),(x,h,0),.08,2,4,end_radius=0)
-    tiles=[9,14,10,3,6,11,8,7]
-    for row,y in enumerate([.23,1.01,1.82,2.64]):
-        x=-.98
-        for i in range(11):
-            width=.12+(i%3)*.035
-            h=.47+((i*5+row*3)%5)*.045
-            dest=m if row==2 and i==5 else b
-            book(dest,x+width/2,y,.02,width,h,tiles[(i+row*3)%len(tiles)],.025 if i==9 else 0)
-            x+=width+.02
-    # Piles, pages and one ribbon visible above the low shelf.
-    for i in range(4):
-        b.box((.62,.075,.48),(.79,3.55+i*.085,.015),[3,14,9,11][i],rot=(0,(i-2)*.06,0))
+    # Leave real gaps at the uprights. Each cluster has its own rhythm of
+    # spine widths, cloth colours and heights. The rust folio pulls out.
+    for y,x,stop,volumes in [
+        (.22,-1.04,.33,[(.17,.58,1,0),(.12,.56,1,0),(.16,.6,10,0),(.14,.48,3,0),(.13,.51,8,.18)]),
+        (.22,.47,.99,[(.13,.54,8,0),(.17,.59,14,0),(.16,.55,14,0)]),
+        (1,-.5,.33,[(.13,.54,10,-.21),(.16,.62,10,0),(.16,.62,8,0),(.14,.59,9,0)]),
+        (1,.47,.99,[(.15,.47,3,0),(.14,.51,9,0),(.12,.55,1,.09)]),
+        (1.81,-1.04,.33,[(.13,.51,8,-.19),(.13,.56,3,0),(.14,.62,1,0),(.11,.6,1,0),
+                        (.12,.49,14,0),(.19,.66,9,0),(.13,.51,10,0),(.14,.54,10,0)]),
+        (2.63,-1.04,.33,[(.17,.64,10,0),(.17,.64,10,0),(.17,.64,8,0),(.12,.54,3,0),
+                        (.12,.49,14,.29),(.17,.62,1,-.19),(.13,.55,9,0)]),
+        (2.63,.47,.99,[(.19,.48,8,-.28),(.15,.59,3,0)]),
+    ]:
+        for i,(w,h,tile,lean) in enumerate(volumes):
+            pull=y==1.81 and i==5
+            z=.108 if pull else [.047,.035,.022,.056][i%4]
+            x=book(m if pull else b,x,y,z,w,h,tile,lean)+.009
+        assert x-.009 <= stop
+    book_stack(b,.075,.22,.47,[8,11,9])
+    book_stack(b,-.785,1,.495,[1,10,8,9])
+    book_stack(b,.716,1.81,.48,[8,9,8,10])
+    book_stack(b,.768,3.48,.605,[14,9,1])
     # Original two-horn bookend: a small angular relic, not a franchise mask.
     b.box((.33,.28,.22),(-.64,3.66,0),11,rot=(0,-.12,0),bevel=.06)
     for side in [-1,1]:
         b.rod((-.64+side*.12,3.76,0),(-.64+side*.24,4.05,-.02),.06,7,4,end_radius=.012)
         b.box((.055,.018,.012),(-.64+side*.08,3.69,.12),8,rot=(0,0,side*.15))
     # Reading table and an open book: narrative anchor beside the shelf.
-    b.box((1.16,.09,.9),(.48,.69,1.07),1)
+    b.box((1.16,.09,.9),(.48,.69,1.07),1,top_grid=(5,4))
     for x in [.03,.93]:
         b.box((.09,.65,.7),(x,.34,1.07),2)
     for side in [-1,1]:
@@ -351,60 +556,128 @@ def shelf(b, m):
     b.rod((.65,1.5,.75),(.65,1.29,.75),.08,12,8,end_radius=.24)
     b.rod((.65,1.285,.75),(.65,1.275,.75),.21,15,8)
 
+def picture_tube(b, center, width, height, depth):
+    """Moulded lip, recessed gasket and convex glass with one continuous UV."""
+    x, y, z = center
+    rim = []
+    for corner in range(4):
+        a = corner*math.pi/2
+        sx = 1 if corner in (0,3) else -1
+        sy = 1 if corner < 2 else -1
+        for step in range(5):
+            angle = a + step*math.pi/8
+            rim.append((.86*sx+.14*math.cos(angle),.8*sy+.2*math.sin(angle)))
+        rim.append([(0,1),(-1,0),(0,-1),(1,0)][corner])
+
+    def point(u,v,scale,d):
+        return (x+width*u*scale/2, y+height*v*scale/2, z+depth*d)
+
+    # Scale and height of successive contours. The crown stays just behind
+    # the existing switch-on strokes throughout the screen response.
+    outer = [point(u,v,1.12,0) for u,v in rim]
+    for scale, relief, tile, tint in [
+        (1.10,.7,2,(.78,.81,.93)), (1.045,.7,8,(1,1,1)),
+        (1,.31,2,(.64,.78,.88)), (.84,.52,5,(1,1,1)),
+        (.6,.77,5,(1,1,1)), (.3,.95,5,(1,1,1)), (0,1,5,(1,1,1))
+    ]:
+        inner = [point(u,v,scale,relief) for u,v in rim]
+        for i in range(len(rim)):
+            j = (i+1)%len(rim)
+            quad = [outer[i],inner[i],inner[j],outer[j]]
+            if not scale:
+                quad.pop(2)
+            uv = [(.5+(px-x)/width,.5+(py-y)/height) for px,py,_ in quad]
+            b.face(quad,tile,tint,uv if tile == 5 else None)
+        outer = inner
+
 def computer(b,m):
-    b.box((2.92,.16,1.45),(0,1.14,0),1,bevel=.035)
+    b.box((2.92,.16,1.45),(0,1.14,0),1,bevel=.035,top_grid=(10,5))
     b.box((2.9,.03,.07),(0,1.21,.7),11)
     for x in [-1.3,1.3]:
         b.box((.13,1.12,1.26),(x,.55,0),2)
     b.rod((-1.3,.18,-.57),(1.3,.94,-.57),.035,2)
     b.rod((-1.3,.94,-.57),(1.3,.18,-.57),.035,2)
     # Heavy CRT: stepped depth and an angled neck; no black flat rectangle TV.
-    b.box((1.38,1.08,.83),(-.3,1.98,-.22),11,bevel=.11)
-    b.box((1.52,1.16,.16),(-.3,1.98,.23),11,bevel=.045)
-    b.box((1.23,.86,.025),(-.3,2.035,.322),8,bevel=.03)
-    b.box((1.1,.72,.025),(-.3,2.035,.343),5,bevel=.035)
-    b.box((.75,.15,.63),(-.3,1.36,-.13),2,bevel=.03)
-    b.box((.32,.24,.3),(-.3,1.5,-.2),11)
+    ivory=(.98,.86,.69)
+    b.box((1.38,1.08,.83),(-.3,1.98,-.22),11,tint=ivory,bevel=.11)
+    b.box((1.52,1.16,.16),(-.3,1.98,.23),11,tint=ivory,bevel=.045)
+    picture_tube(b,(-.3,2.035,.309),1.1,.74,.046)
+    # Air slots run down the exposed right cheek and across the vented lid.
+    for i in range(8):
+        b.box((.012,.26,.029),(.391,2.11,-.46+i*.059),2)
+        b.box((.62,.01,.026),(-.29,2.521,-.49+i*.063),2)
+    b.box((.81,.075,.63),(-.3,1.258,-.13),11,tint=ivory,bevel=.02)
+    b.rod((-.3,1.294,-.13),(-.3,1.34,-.13),.28,2,12,end_radius=.24)
+    b.box((.5,.17,.39),(-.3,1.415,-.13),11,tint=ivory,bevel=.035)
+    b.box((.65,.075,.015),(-.45,1.51,.313),2)
     for i in range(4):
-        b.box((.1,.025,.015),(-.7+i*.19,1.51,.335),2)
-    b.box((.03,.03,.02),(.28,1.52,.337),13)
+        b.box((.111,.04,.027),(-.68+i*.155,1.51,.328),11,bevel=.007)
+    b.rod((.29,1.51,.309),(.29,1.51,.336),.054,2,12)
+    b.rod((.29,1.51,.334),(.29,1.51,.35),.038,11,12)
+    b.box((.034,.027,.012),(.17,1.515,.314),13)
     # Quiet pixel cursor is an interaction, never fake live analytics.
     m.box((.09,.025,.01),(-.72,2.27,.363),13)
     for i,w in enumerate([.59,.35,.67,.45]):
         m.box((w,.014,.01),(-.73+w/2,2.17-i*.075,.365),13,tint=(.75,.9,.85))
-    # Smoked cobalt tower with inset internals and ribbed case rails. Opaque
-    # atlas + inset geometry avoids sorting and alpha overdraw on phones.
-    b.box((.62,1.5,1.03),(1.02,1.97,-.09),6,bevel=.04)
-    b.box((.49,1.34,.025),(1.02,1.97,.443),5)
-    for x in [.76,1.28]:
-        b.box((.04,1.38,.04),(x,1.97,.47),6,tint=(1,1,1))
-    for y in [1.5,2.18]:
-        b.rod((1.02,y,.466),(1.02,y,.486),.16,2,12)
-        b.rod((1.02,y,.489),(1.02,y,.5),.045,13,8)
-        for i in range(4):
-            angle=i*math.pi/2
-            b.box((.16,.036,.01),(1.02+.07*math.cos(angle),y+.07*math.sin(angle),.492),6,rot=(0,0,angle+.45))
-    for y in [2.47,2.55]:
-        b.box((.38,.045,.035),(1.02,y,.48),2)
-    b.box((.025,.06,.02),(1.21,2.36,.49),13)
-    # Bulky cream keyboard with separate keycaps and coiled wire.
-    b.box((1.43,.12,.43),(-.37,1.28,.46),11,rot=(.07,0,0),bevel=.025)
+    # Folded steel case behind a yellowed ABS fascia. The dark recesses
+    # separate the optical tray, empty bay and narrower floppy drive.
+    b.box((.55,.054,.87),(1.02,1.247,-.105),8)
+    b.box((.64,1.32,1.01),(1.02,1.93,-.12),11,bevel=.026,tint=(.72,.72,.78))
+    b.box((.65,1.31,.115),(1.02,1.93,.43),11,bevel=.032,tint=ivory)
+    for j in range(6):
+        y=1.47+j*.047
+        for z in [-.29,-.04]:
+            b.face([(1.344,y,z-.104),(1.344,y,z+.104),
+                    (1.344,y+.018,z+.104),(1.344,y+.018,z-.104)],2)
+    for y in [1.35,2.5]:
+        for z in [-.545,.315]:
+            b.rod((1.34,y,z),(1.35,y,z),.017,2,6)
+    plate(b,(1.02,2.336,.492),.541,.335,2)
+    for y in [2.26,2.415]:
+        b.box((.508,.14,.019),(1.02,y,.502),11,tint=ivory)
+    plate(b,(1.02,2.428,.515),.442,.058,2)
+    plate(b,(1.02,2.428,.518),.417,.036,11)
+    b.box((.065,.023,.016),(1.2,2.371,.517),2)
+    plate(b,(.837,2.371,.515),.033,.013,10)
+    b.box((.404,.11,.023),(1.02,2.083,.496),11,tint=(.69,.63,.61))
+    plate(b,(1.02,2.093,.512),.34,.026,8)
+    b.box((.048,.024,.026),(1.169,2.055,.515),11)
+    # Recessed ink-blue switch surround, a single power lamp and a bank of vents.
+    b.box((.576,.174,.025),(1.02,1.882,.491),2,bevel=.015)
+    b.rod((1.188,1.884,.503),(1.188,1.884,.517),.068,8,12)
+    b.rod((1.188,1.884,.517),(1.188,1.884,.535),.051,11,12)
+    plate(b,(.827,1.88,.509),.058,.024,13)
+    for j in range(6):
+        plate(b,(1.02,1.422+j*.05,.493),.414,.017,2)
+    # Two-tone keyboard, a separate navigation cluster and one long space bar.
+    b.box((1.43,.12,.43),(-.37,1.28,.46),11,tint=ivory,bevel=.025)
+    b.box((1.32,.01,.33),(-.37,1.34,.46),2)
     for row in range(4):
-        for i in range(12):
-            b.box((.089,.025,.064),(-.97+i*.108,1.355,.31+row*.085),3 if i%5 else 2)
-    b.box((.44,.03,.06),(-.3,1.36,.625),3)
-    b.box((.16,.09,.25),(.59,1.31,.5),11,bevel=.035)
-    for dx in [0,.055]:
-        b.wire([(.62+dx,1.24,.45),(.74+dx,1.23,.05),(.5+dx,1.23,-.55),(.3+dx,.78,-.7),(.5+dx,.2,-.82),(1.7,.1,-.83),(1.9,.15,-1.3)],8)
-    # Squat stool, power brick, loose notes and a three-spine manual stack.
-    b.rod((-.35,.59,1.0),(-.35,.67,1.0),.42,4,8)
-    b.rod((-.35,.08,1.0),(-.35,.58,1.0),.065,2)
+        for i in range(13):
+            if row==3 and 2<=i<=7:
+                continue
+            x=-.976+i*.099+(.035 if i>=10 else 0)
+            b.box((.086,.027,.063),(x,1.358,.342+row*.079),11 if i in (0,9) or row==3 else 3)
+    b.box((.58,.027,.063),(-.53,1.358,.579),3)
+    b.box((.16,.09,.25),(.55,1.266,.5),11,tint=ivory,bevel=.035)
+    b.box((.012,.008,.089),(.55,1.31,.45),2)
+    # Both peripheral cords come out of the devices and disappear around
+    # the right side of the monitor. Power hangs behind the desk to the brick.
+    b.wire([(.55,1.263,.383),(.573,1.235,.28),(.635,1.236,.136),
+            (.638,1.236,-.36),(.68,1.25,-.66),(.94,1.484,-.631)],11,.012)
+    b.wire([(.101,1.29,.25),(.117,1.239,.19),(.31,1.238,.13),
+            (.515,1.236,-.185),(.496,1.239,-.61),(.72,1.284,-.717),(.88,1.53,-.62)],8,.013)
+    b.wire([(1.12,2.33,-.61),(1.12,2.24,-.756),(1.08,1.2,-.8),
+            (.92,.4,-.75),(.7,.18,-.35),(.7,.12,-.14)],8,.02)
+    # Squat stool, power brick and a three-spine manual stack.
+    b.rod((-.35,.59,1.0),(-.35,.67,1.0),.42,4,12,tint=(.6,.61,.56))
+    b.rod((-.35,.08,1.0),(-.35,.59,1.0),.065,2)
     for i in range(3):
         a=i*math.pi*2/3
-        b.rod((-.35,.16,1),(-.35+math.cos(a)*.4,.06,1+math.sin(a)*.4),.035,2)
+        b.rod((-.35,.16,1),(-.35+math.cos(a)*.4,.034,1+math.sin(a)*.4),.035,2)
     for i in range(3):
-        b.box((.48,.07,.63),(-1.05,1.31+i*.075,-.2),[3,9,14][i],rot=(0,i*.08,0))
-    b.box((.33,.16,.45),(.7,.13,-.1),8)
+        b.box((.335,.07,.53),(-1.237,1.255+i*.07,-.2),[3,9,14][i],rot=(0,i*.055,0))
+    b.box((.33,.16,.45),(.7,.08,-.1),8)
 
 def television(b,m):
     # A squat broadcast shrine: ribbed charcoal cabinet, amber speaker and
@@ -414,14 +687,15 @@ def television(b,m):
     b.box((1.28,.1,.88),(0,.51,0),1,bevel=.025)
     b.box((1.13,.99,.75),(0,1.05,-.02),2,bevel=.075)
     b.box((1.23,.99,.14),(0,1.05,.39),14,bevel=.04)
-    b.box((.91,.73,.04),(-.105,1.14,.475),8,bevel=.025)
-    b.box((.81,.63,.02),(-.105,1.14,.503),5,bevel=.025)
+    picture_tube(b,(-.105,1.14,.459),.81,.625,.053)
     for x in [-.6,.6]:
         b.box((.035,.82,.03),(x,1.09,.48),7)
         b.rod((x,1.48,.35),(x*.88,1.71,.3),.045,7,4,end_radius=.005)
     for y in [.85,1.12,1.35]:
-        b.rod((.48,y,.48),(.48,y,.53),.068,11,8)
-        b.box((.012,.07,.012),(.48,y,.54),8,rot=(0,0,.3))
+        b.rod((.48,y,.455),(.48,y,.48),.089,8,12)
+        b.rod((.48,y,.48),(.48,y,.524),.07,7,12)
+        b.rod((.48,y,.524),(.48,y,.538),.066,11,12,end_radius=.056)
+        b.box((.014,.072,.012),(.48,y,.54),8,rot=(0,0,.3))
     for i in range(9):
         b.box((.048,.11,.015),(-.44+i*.085,.69,.48),7)
     b.rod((0,1.61,-.2),(0,1.66,-.2),.13,2,8)
@@ -494,61 +768,109 @@ def record_crate(b,m):
     b.rod((.52,.88,.356),(.52,.88,.36),.09,4,10)
 
 def treadmill(b,m):
-    # Industrial training rig: flared rails, ribbed belt and a small phosphor
-    # console. It stays recognizably a treadmill; no game combat or activity data.
-    b.box((1.32,.18,1.95),(0,.16,0),2,bevel=.04)
-    b.box((.91,.03,1.67),(0,.27,.06),8)
-    for i in range(14):
-        b.box((.85,.012,.022),(0,.29,-.65+i*.11),14)
+    # Rubber belt wrapping around the rear roller. The seams are pressed into
+    # the belt rather than raised bars across the running surface.
+    b.box((1.32,.18,1.81),(0,.16,-.07),2,bevel=.04)
+    b.rod((-.49,.173,.873),(.49,.173,.873),.094,8,12)
+    b.box((.935,.033,1.499),(0,.258,.133),8)
+    for i in range(11):
+        z=-.488+i*.125
+        b.face([(-.449,.277,z),(.449,.277,z),(.449,.277,z+.013),(-.449,.277,z+.013)],
+               2,(.49,.49,.49))
+    b.box((1.025,.198,.41),(0,.336,-.76),2,bevel=.052)
+    for i in range(7):
+        plate(b,(-.162+i*.054,.35,-.55),.025,.064,8)
     for side in [-1,1]:
-        b.box((.14,.075,1.9),(side*.58,.28,0),11,bevel=.015)
-        b.rod((side*.57,.26,-.7),(side*.5,1.45,-.59),.055,2,6)
-        b.rod((side*.5,1.29,-.59),(side*.55,1.05,.34),.037,7,6)
-        b.rod((side*.55,1.05,.08),(side*.55,1.05,.34),.052,8,6)
-        b.box((.045,.1,.12),(side*.58,.33,.84),12)
-    b.box((1.08,.3,.43),(0,1.4,-.57),6,rot=(.2,0,0),bevel=.045)
-    b.box((.55,.18,.025),(-.1,1.43,-.325),5,rot=(.2,0,0))
-    for x in [.28,.4]:
-        b.box((.065,.05,.025),(x,1.36,-.31),9 if x==.28 else 11)
-    # Simple boot bars, intentionally not a speed, distance, or health metric.
+        for z in [-.76,.77]:
+            b.box((.16,.085,.24),(side*.52,.0425,z),8,bevel=.018)
+        x=side*.567
+        b.box((.178,.08,1.91),(x,.282,0),11,tint=(.47,.49,.56),bevel=.017)
+        b.box((.105,.014,1.218),(x,.322,.12),2)
+        b.box((.196,.172,.21),(x,.243,.868),8,bevel=.02)
+        b.rod((side*.66,.202,.873),(side*.674,.202,.873),.036,11,8)
+        b.box((.101,.01,.042),(x,.33,.839),7)
+        # Braced uprights, a coaxial fastener at each shoulder, then the
+        # handrail and foam grip on one continuous axis.
+        b.box((.193,.181,.274),(x,.381,-.701),2,bevel=.023)
+        b.rod((x,.419,-.71),(side*.5,1.441,-.55),.068,11,8,.054,(.46,.52,.56))
+        b.box((.144,.151,.17),(side*.513,1.221,-.583),2,bevel=.021)
+        b.rod((side*.58,1.222,-.58),(side*.598,1.222,-.58),.042,11,8)
+        shoulder=Vector((side*.513,1.221,-.547))
+        end=Vector((x,1.105,.332))
+        b.rod(shoulder,end,.039,2,8)
+        b.rod(shoulder.lerp(end,.446),end,.054,8,8)
+        b.rod(shoulder.lerp(end,.41),shoulder.lerp(end,.447),.055,11,8)
+        b.rod(end,shoulder.lerp(end,1.032),.055,2,8,.043)
+    # The angled screen, bezel, keys and switch-on strokes all share the
+    # same local coordinates. This keeps the phosphor above the glass.
+    rot=(-.41,0,0)
+    def console(x,y,z):
+        s,c=math.sin(rot[0]),math.cos(rot[0])
+        return (x,1.447+c*y-s*z,-.586+s*y+c*z)
+    b.box((1.134,.316,.386),console(0,0,0),2,rot=rot,bevel=.047)
+    b.box((.613,.211,.023),console(-.133,.009,.201),8,rot=rot,bevel=.007)
+    b.box((.543,.162,.012),console(-.133,.009,.216),5,rot=rot)
+    for x in [.27,.392]:
+        b.box((.081,.045,.029),console(x,.056,.2),11,rot=rot)
+    b.box((.17,.079,.041),console(.328,-.052,.208),9,rot=rot,tint=(1,.42,.42),bevel=.012)
     for i in range(4):
-        m.box((.06,.025+i*.019,.016),(-.27+i*.1,1.425,-.3),13,rot=(.2,0,0))
-    b.wire([(.35,1.28,-.4),(.39,1.08,-.36),(.23,1.04,-.32)],9,.012)
-    b.box((.04,.08,.04),(.23,1.04,-.32),9)
+        h=.03+i*.023
+        m.box((.063,h,.008),console(-.288+i*.104,h/2-.043,.228),13,rot=rot)
+    b.wire([console(.328,-.081,.226),(.317,1.376,-.291),(.275,1.117,-.244),(.22,1.085,-.22)],9,.01)
+    b.box((.052,.077,.03),(.22,1.072,-.22),9)
 
 def globe(b,m):
     # A faceted library globe held in a brass armillary stand. Land patches are
     # original decorative cartography, never Travel pins or live geographic data.
-    b.rod((0,.05,0),(0,.17,0),.39,1,10,end_radius=.32)
-    b.rod((0,.17,0),(0,.72,0),.11,7,8,end_radius=.065)
-    b.rod((0,.69,0),(0,.77,0),.22,2,8)
-    b.ring((0,1.32,0),.61,.055,7,"xy",32)
-    b.ring((0,1.32,0),.57,.035,7,"xz",32)
-    for y in [.72,1.91]:
-        b.rod((0,y-.05,0),(0,y+.05,0),.035,7,6)
-    radius=.49
+    # Turned walnut foot, inset fillet, tapered stem and bearings.
+    bronze=(.62,.52,.37)
+    b.rod((0,.044,0),(0,.128,0),.34,1,12,end_radius=.34)
+    b.rod((0,.128,0),(0,.156,0),.338,7,12,end_radius=.325,tint=bronze)
+    b.rod((0,.156,0),(0,.246,0),.325,1,12,end_radius=.156)
+    b.rod((0,.246,0),(0,.703,0),.105,7,10,end_radius=.053,tint=bronze)
+    b.rod((0,.7,0),(0,.79,0),.056,7,10,end_radius=.13)
+    h=1.32
+    b.rod((0,.79,0),(0,.92,0),.035,7,8)
+    b.rod((0,1.72,0),(0,1.89,0),.028,7,8)
+    b.rod((0,1.877,0),(0,1.916,0),.04,7,8,end_radius=.021)
+    # A cast meridian and an equator with narrow polished edges. Turn the
+    # meridian slightly towards the viewer to keep its curve in silhouette.
+    def band(r,width,depth,vertical):
+        def cross_section(angle):
+            result=[]
+            for dr,d in [(-width,-depth),(-width,depth),(width,depth),(width,-depth)]:
+                u,v=(r+dr)*math.cos(angle),(r+dr)*math.sin(angle)
+                if vertical:
+                    result.append((u*.96+d*.28,h+v,d*.96-u*.28))
+                else:
+                    result.append((u,h+d,-v))
+            return result
+        for i in range(28):
+            start=cross_section(i*math.tau/28)
+            end=cross_section((i+1)*math.tau/28)
+            for j,tint in enumerate([bronze,(1,.93,.77),(.78,.65,.48),bronze]):
+                b.face([start[j-1],end[j-1],end[j],start[j]],7,tint)
+    band(.529,.021,.011,True)
+    band(.49,.029,.011,False)
+    radius=.421
     def point(lat,lon,r=radius):
-        return (math.cos(lat)*math.sin(lon)*r,1.32+math.sin(lat)*r,math.cos(lat)*math.cos(lon)*r)
-    for row in range(10):
-        lo=-math.pi/2+row*math.pi/10
-        hi=lo+math.pi/10
-        for col in range(20):
-            left=col*math.tau/20
-            right=left+math.tau/20
-            lat,lon=(lo+hi)/2,(left+right)/2
-            land=(math.sin(lon*2+.5)+math.cos(lat*4-lon*1.3) > .65 and abs(lat)<1.25)
-            points=[point(lo,left),point(hi,left),point(hi,right),point(lo,right)]
-            m.face(points,10 if land else 6,(.85,.94,1) if land else (.73,.83,.94))
-    for lat in [-.6,0,.6]:
-        for col in range(24):
-            left,right=col*math.tau/24,(col+1)*math.tau/24
-            m.face([point(lat-.008,left,.495),point(lat+.008,left,.495),
-                    point(lat+.008,right,.495),point(lat-.008,right,.495)],7)
-    for lon in [0,math.pi/2,math.pi,math.pi*1.5]:
-        for row in range(12):
-            lo,hi=-math.pi/2+row*math.pi/12,-math.pi/2+(row+1)*math.pi/12
-            m.face([point(lo,lon-.008,.495),point(hi,lon-.008,.495),
-                    point(hi,lon+.008,.495),point(lo,lon+.008,.495)],7)
+        return (math.cos(lat)*math.sin(lon)*r,h+math.sin(lat)*r,math.cos(lat)*math.cos(lon)*r)
+    rows, columns = 16, 32
+    for row in range(rows):
+        lo=-math.pi/2+row*math.pi/rows
+        hi=lo+math.pi/rows
+        for col in range(columns):
+            left=col*math.tau/columns-math.pi
+            right=left+math.tau/columns
+            a,b1,c,d=point(lo,left),point(hi,left),point(hi,right),point(lo,right)
+            # Share the printed gores across face boundaries. Keep the seam
+            # at the back of the globe and never interpolate across it.
+            u0,u1=col/columns,(col+1)/columns
+            v0,v1=row/rows,(row+1)/rows
+            if row!=rows-1:
+                m.face([a,b1,c],14,uvs=[(u0,v0),(u0,v1),(u1,v1)])
+            if row!=0:
+                m.face([c,d,a],14,uvs=[(u1,v1),(u1,v0),(u0,v0)])
 
 BUILDERS={"watch":television,"read":shelf,"listen":music_player,"collect":record_crate,
           "play":computer,"move":treadmill,"travel":globe}
@@ -563,7 +885,7 @@ for ident, layout in LAYOUT["props"].items():
     parent.scale=(layout["scale"],)*3
     b,m=Mesh(),Mesh()
     BUILDERS[ident](b,m)
-    b.finish("body__"+ident,parent,layout["position"])
+    b.finish("body__"+ident,parent)
     # Motion is authored about the physical part, not the room floor. Moving
     # the globe or platter must not orbit the whole prop around an arbitrary origin.
     pivot=Vector(layout.get("motionPivot",[0,0,0]))
@@ -574,21 +896,11 @@ for ident, layout in LAYOUT["props"].items():
     bpy.context.collection.objects.link(motion)
     motion.parent=parent
     motion.location=xyz(pivot)
-    m.finish("surface__"+ident,motion,tuple(Vector(layout["position"])+pivot))
+    m.finish("surface__"+ident,motion)
 
-# Recalculate outward normals for authored disconnected solids before export.
-for obj in bpy.context.scene.objects:
-    if obj.type != "MESH":
-        continue
-    bpy.context.view_layer.objects.active=obj
-    obj.select_set(True)
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.mesh.normals_make_consistent(inside=False)
-    bpy.ops.object.mode_set(mode="OBJECT")
-    obj.select_set(False)
-
+bake_lighting()
 bpy.context.scene.world.color=(.03,.035,.05)
+bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/"room.blend"),compress=True)
 bpy.ops.export_scene.gltf(filepath=str(OUT/"room-source.glb"),export_format="GLB",
     export_yup=True,export_animations=False,export_cameras=False,export_lights=False,

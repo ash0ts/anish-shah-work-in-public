@@ -14,7 +14,7 @@ import { ROOM_OBJECT_BY_ID } from "../room-platform/room-registry";
 import type { RoomObjectId } from "../room-platform/room-types";
 import { ROOM_PALETTE } from "./room-palette";
 import { ROOM_CAMERA_FRAMING } from "./room-camera-framing";
-import { RoomViewCamera, useRoomSurface } from "./RoomViewCamera";
+import { useRoomSurface } from "./RoomViewCamera";
 import { RoomScene } from "./RoomScene";
 import type { RoomRotation } from "./room-math";
 import { linkPocketRoomPrograms } from "./room-program-handoff";
@@ -211,7 +211,7 @@ export function PocketRoomStage({
   }, [reportReady]);
 
   useEffect(() => {
-    // RoomApproachRig normally reports its own settled transform. Demand-mode
+    // The camera normally reports its own settled view. Demand-mode
     // rendering must not leave the poster up forever if a platform drops one
     // of those final invalidations, though. The entry has a minimum authored
     // beat and a bounded fallback that both sit inside the 650ms shell handoff.
@@ -273,7 +273,7 @@ export function PocketRoomStage({
           resize={{ offsetSize: true }}
           gl={{
             alpha: false,
-            antialias: false,
+            antialias: true,
             depth: true,
             failIfMajorPerformanceCaveat: true,
             powerPreference: "low-power",
@@ -290,7 +290,6 @@ export function PocketRoomStage({
           role="presentation"
           tabIndex={-1}
         >
-          <RoomViewCamera width={surface.width} height={surface.height} projection="pocket-perspective" zoom={zoom} />
           <ContextAndFrameMonitor
             interactionActive={interactionActive}
             interactionEpoch={interactionEpoch}
@@ -301,10 +300,7 @@ export function PocketRoomStage({
           />
           <RoomScene
             interactionBlocked={controlsBlocked}
-            // The poster remains visible until the scene settles. Start at
-            // the final pose instead of rendering an invisible entrance tween.
-            // User-driven turns and object approaches still animate normally.
-            animateEntry={false}
+            projection="pocket-perspective"
             approachPoseId={approachPoseId}
             focusedId={focusedId}
             onHoverChange={handleHover}

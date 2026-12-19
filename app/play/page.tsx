@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { permanentRedirect } from "next/navigation";
 
+import { resolveStudy } from "@/lib/play-side-projects";
 import { RoomOverview } from "@/components/play/room-platform/RoomOverview";
 import { roomObjectContract } from "@/components/play/room-platform/room-object-contract";
 import { travelAtlasEnabled } from "@/lib/server/travel";
@@ -56,8 +57,15 @@ export default async function PlayPage({
       )
     : undefined;
 
+  // Keep existing directory bookmarks working without loading any examples
+  // or media on ordinary room entry.
+  const selected = query.view === "directory" && typeof query.rooftop === "string"
+    ? resolveStudy(query.rooftop) : undefined;
+  const RooftopStudy = selected ? (await import("@/components/play/rooftops/RooftopStudy")).RooftopStudy : null;
+
   return (
     <RoomOverview
+      rooftop={RooftopStudy && selected ? <RooftopStudy {...selected} /> : null}
       fixture={fixture}
       simulationEnabled={simulationExperienceVisible()}
       travelEnabled={travelAtlasEnabled()}

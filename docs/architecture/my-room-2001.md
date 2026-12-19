@@ -106,7 +106,7 @@ after at most twelve seconds of handoff time. Older browsers retain the
 DOM-canvas probe. Motion/data-saving/viewport exclusions are checked first, and
 late results cannot override a newer capability decision.
 
-Pocket starts linking the atlas and rig shaders before its first full draw.
+Pocket starts linking the atlas, rig and skyline shaders before its first full draw.
 It uploads the shared texture once on a separate demand frame so the first
 scene draw doesn't also generate mipmaps. With parallel shader compilation
 it checks completion without blocking, then lets Three reflect one program
@@ -121,8 +121,8 @@ to wide perspective when the fisheye path misses its budget.
 The seven baked destinations have original authored geometry: a gothic CRT cabinet,
 book-filled reading corner, portable music deck and headphones, turntable and
 record crate, computer desk, industrial treadmill, and armillary-style globe.
-The globe's decorative land patches are not Travel geography or publication
-data. An eclipse city window, asymmetric cathedral ribs, and a circuit-pattern
+The globe uses an original printed map from the material atlas. It contains
+no Travel geography or publication data. An eclipse city window, asymmetric cathedral ribs, and a circuit-pattern
 rug frame the midnight-indigo workshop. A suspended mechanical bat is purely
 decorative: it glances toward the hovered, focused, or selected destination and
 settles, with no additional destination, hit target, AI, or idle loop. The draft remains
@@ -132,9 +132,15 @@ Original geometry and UVs come from `scripts/room/author-gothic-room.py`, pinned
 to **Blender 5.2.3 LTS**. Its editable source, packed original 512×512 material
 atlas, exported source GLB, and provenance hashes live in
 `assets/room/gothic-hardware/`, outside deployed assets. The atlas contains
-procedural worn material patches, not provider artwork or downloaded imagery.
-Vertex colors bake directional shading and warm/cool light pools. No live
-lighting or post-processing is needed.
+procedural material patches. The renderer blends mip levels during camera motion.
+The authoring pass casts short ambient rays and directional shadow rays in
+the assembled scene, then bakes the results and local light pools into vertex
+colors. Grids on the walls, floorboards, rug and desks receive the shadows.
+The lamp and rear window cast warm and cool light across the furniture.
+The two guitar stands, bench, pedalboard and amp have separate baked
+contact shadows on the floor. The two CRTs share a glass patch
+on curved surfaces behind their response strokes. No live lights or shadow
+maps are needed.
 
 To edit and export:
 
@@ -159,10 +165,92 @@ through to props behind it. It requires no texture, inventory or provider preloa
 Keep this explicit source distinction: never modify the generated manifest to
 claim the new mesh exists inside the old GLB. The static directory supplements
 the original poster with the music-corner illustration and semantic link.
-`room-render-metrics.ts` measures the combined geometry (currently 14,415 triangles,
-17 draws, two materials and eight hit proxies); the existing ceilings apply.
 
-The decoded baked room contains 12,387 triangles, 16 draw calls, one material,
+### After Dark
+
+**Side projects** reveals the three lights outside the room. **Next** and the
+tower advance one set. **All projects** opens the illustrated index in this
+same order. The eight object routes keep their actions.
+
+| Tower position | Left, lower and right lights |
+| --- | --- |
+| 1 | Reabd, Etch and FlowBlock’s Orbit |
+| 2 | Toraneko, TabToPitch and Nihongo Partner with Quizumi |
+| 3 | Commander, Myrient and Boxjack |
+| 4 | Cedar Trace, Ridgeway and FlowBlock’s Hero hold |
+
+`lib/play-side-projects.ts` separates project identity, five subject groups
+and the tower order. Each study has a light. The two FlowBlock views cross-link,
+as do Commander and Boxjack. Escape returns to the initiating control without
+remounting the room. Store visited state by starting study. Keep wording in the
+Play deck. `lib/play-project-copy.ts` reads the labels without importing media
+or controls. The object directory still lists every study by subject.
+
+Use `studyHref(id)` for a shareable path such as `/play/projects/cedar-trace`.
+All twelve examples have a direct path without a query or fragment.
+`app/play/projects/[study]/page.tsx` presents one example, with links to
+**Objects list**, **All projects** and the other studies. The page works
+without JavaScript and starts no 3D renderer. Unknown studies return 404.
+
+Old `/play?view=directory&rooftop=<id>#rooftop` bookmarks still open an
+example below the object directory. Both routes use `resolveStudy` to match
+exact IDs. A missing, repeated or unknown study leaves the directory unchanged.
+The original three anchors on `/play/projects` now lead to the matching rows.
+
+`components/play/rooftops` reads reviewed examples. Keep data under
+`content/presentation` and local media under `public/assets/play/projects`.
+Room entry fetches no study media. Audio requires a play action.
+
+- `play-projects.v1.json` holds the original examples. The Cedar Trace budget
+  comparison uses `play-cedar-screen.v1.json` for five budgets. Keep the
+  four retained examples, 220 guided designs and 699 benchmark alternatives
+  distinct. The exporter checks the guided rows against the full benchmark.
+- `play-orbit.v1.json` holds the 41 planned camera positions. The table
+  preserves every pose without JavaScript. The bottle view is illustrative.
+- Reabd retains the `three-keys` path. Its lead-in and drop use production
+  timeline frames 893 and 927 at 60 fps. These are original illustrations,
+  with the isolated keyboard stills in a separate disclosure. No source video,
+  audio or song project is shipped. Etch’s contour prints are separate from
+  its original three rasters. The project index uses eleven original JPEG
+  plates from the December 2026 study collection and the Reabd cue drawing.
+  The six directing notes are text only.
+- TabToPitch uses eight CC0 synthesized guitar strums from the study collection.
+  Preserve native controls and `preload="none"`. The Toraneko parts come from
+  a separate score. `Commander.deck.ts` counts a shared card once, in cents.
+  A missing quote keeps the balance unknown even when the subtotal is known.
+- `play-psp-examples.v1.json` carries eight records for the room. Only the
+  standalone memorial imports `lib/server/play-archive.ts` and the full
+  `play-psp-listings.v1.json` capture. Search, region, sort and page selection
+  return up to 24 rows. Keep the 3,449 filenames, 2,147 distinct title strings
+  and 28 region tags separate. Edition links use the immutable capture row
+  number and omit the search. Agent and canonical URLs stay query-free.
+  Do not add download links.
+
+`after-dark-city.ts` draws the orthographic skyline when the layout or signs
+change, then releases the temporary meshes and multisampled framebuffer.
+During a retune, the old texture lasts only for the 740 ms wave from the
+tower. A resize or unmount also releases it.
+
+`sky-signal.ts` maps example controls to a 12 by 6 grid. The dialog and the
+building windows display the same pattern. The shader uses the inverse
+projection of the front panes. For roofs cut off by the frame, the upper-left
+facade repeats the pattern. Choosing the correct particle also sends the train
+across the skyline. Drainage choices add rain. Closing an example replays the
+latest response for small screens. Visit lights last only while the room is
+mounted. These effects require no storage or extra scene draws.
+
+`AfterDarkSky.tsx` projects that texture and a procedural mist shader behind
+the room, using the current lens. `rooftop-layout.ts` places the beacons,
+keyboard targets and hit regions in the same coordinate system. The controller
+checks the room ray first and applies the existing gesture cancellation rules
+to the sky. Lights respond immediately. A 75 ms pause over a related object
+reveals its rooftop and starts a smaller preview of its selection motion.
+There is no idle animation. `AfterDarkInterior.tsx` batches the two wall faces,
+picture tubes and light spill into three draws. The steady scene budget includes
+the sky plane, interior effects, atlas tints and rig, totaling 19,073 triangles,
+21 draws and 16 materials for eight room destinations.
+
+The decoded baked room contains 15,191 triangles, 16 draw calls, one material,
 and one embedded atlas. Hard ceilings remain 20K triangles, 30 draws, 16
 materials, and 350,000 GLB bytes. The decoder ships locally. The atlas plugin
 validates PNG dimensions before decoding its embedded bytes directly, avoiding
@@ -170,7 +258,8 @@ blob-URL fetches without widening CSP. Decode failure falls back to the static
 directory rather than silently presenting untextured white geometry.
 Each object has a short selection response; animation invalidates only until settled.
 The platter and globe rotate around their authored centers, music-player
-buttons depress, the selected book advances, and screens briefly illuminate.
+buttons depress, the selected book advances and screens illuminate. The rig
+changes only the pilot lights and pedalboard LEDs in its existing color buffer.
 These are bounded, reversible responses, not idle loops or provider content.
 It uses one Canvas, bounded rotation, explicit view
 controls, bounded zoom, no physics, no orbit controls, no pan/inertia, and no autoplay or
@@ -192,8 +281,9 @@ remains dormant and separate from the Room draft.
 
 Eligible coarse-pointer viewports receive a separate portrait composition only
 after Play navigation and capability checks. It reuses the first-party GLB but
-uses a normal perspective camera and three authored horizontal stops. It
-shares the live Room toolbar, not a permanent object dock. It never downloads the desktop
+uses a perspective camera. Drags retain their exact bounded angle. The three
+authored horizontal stops apply only to explicit turns using keys or buttons.
+Pocket shares the live Room toolbar. It never downloads the desktop
 fisheye module. Save-Data, reduced motion, forced colors, high zoom, failed
 WebGL, sustained frame misses, or context loss keep the complete poster and
 directory instead.
@@ -204,11 +294,13 @@ before a new tap can start. Drag, resize, cancellation, and lost capture never
 activate an object.
 
 Both Room canvases measure untransformed layout dimensions (`offsetSize`).
-The hardware entrance and route-transition CSS may scale the presentation,
-but must not resize a live WebGL drawing buffer. Actual viewport changes still
+Camera movement leaves the WebGL drawing buffer untouched. Viewport changes
 resize the renderer and fit the camera to the authored room outline. The
 drawing buffer is capped separately from CSS size: 650K pixels for Pocket and
 1.225M for desktop, with the existing 1.15 and 1.25 DPR ceilings.
+The desktop fisheye samples the projected lens at up to 1,024 physical pixels
+per cube face after DPR scaling. Pocket uses native edge antialiasing when
+available and keeps its perspective camera and existing drawing buffer cap.
 The initial graphics probe follows the first contentful paint, so driver startup
 cannot hold up the usable HTML/poster. Browsers without Paint Timing yield two
 animation frames instead. This is automatic entry, not a timer or another doorway.
@@ -230,9 +322,13 @@ occluders win nearest-hit resolution. The globe and guitar rig use their
 rendered surfaces rather than bounding boxes that cover the Music player
 through gaps. Other props retain their forgiving hit proxies.
 
-Anime.js handles short acknowledgement, approach, match-cut, return, and screen
-reveals. Transitions are cancellable; route state wins over animation state.
-Reduced motion applies final state immediately. The parked room and live status
+`RoomViewCamera.tsx` orbits the fitted center with a level horizon. The
+room stays fixed. Selection immediately starts the physical prop response and
+a 280 ms camera move toward its authored local point. The camera holds its
+final view at full opacity until navigation commits. The destination appears
+at its final size. A newer selection supersedes the old one, and returning
+restores the saved angle, zoom and focus. Reduced motion applies the final
+state immediately. The parked room and live status
 cover asynchronous returns without a duplicate full-screen overlay. Route/history
 helpers, focus scheduling, and transition ownership live in separate modules.
 

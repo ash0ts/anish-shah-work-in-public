@@ -14,8 +14,8 @@ import {
 import type { RoomObjectId } from "../room-platform/room-types";
 import { ROOM_OBJECT_BY_ID } from "../room-platform/room-registry";
 import { ROOM_PALETTE } from "./room-palette";
-import { ROOM_CAMERA_FRAMING, ROOM_FISHEYE_LENS } from "./room-camera-framing";
-import { RoomViewCamera, useRoomSurface } from "./RoomViewCamera";
+import { ROOM_CAMERA_FRAMING, ROOM_FISHEYE_LENS, roomFisheyeResolution } from "./room-camera-framing";
+import { useRoomSurface } from "./RoomViewCamera";
 import { RoomScene } from "./RoomScene";
 import {
   createFisheyeHealthState,
@@ -180,6 +180,7 @@ function FisheyeFrameMonitor({
 
 function ResponsiveFisheye({ children }: { children: ReactNode }) {
   const { height, width } = useThree((state) => state.size);
+  const dpr = useThree((state) => state.viewport.dpr);
   const sizeKey = `${Math.round(width)}x${Math.round(height)}`;
 
   // Drei 10.7.7 captures its event-projection sphere on mount. Remounting
@@ -188,7 +189,7 @@ function ResponsiveFisheye({ children }: { children: ReactNode }) {
     <Fisheye
       key={sizeKey}
       renderPriority={1}
-      resolution={640}
+      resolution={roomFisheyeResolution(width, height, dpr)}
       segments={32}
       zoom={ROOM_FISHEYE_LENS}
     >
@@ -216,7 +217,6 @@ export function RoomStage({
   const [failed, setFailed] = useState(false);
   const { ref: surfaceRef, surface } = useRoomSurface(false);
   const [assetsLoaded, setAssetsLoaded] = useState(false);
-  const [hasEntered, setHasEntered] = useState(false);
   const handleAssetsLoaded = useCallback(() => setAssetsLoaded(true), []);
   const [hoveredId, setHoveredId] = useState<RoomObjectId | null>(null);
   const [projection, setProjection] = useState<RoomProjection>(initialProjection);
@@ -260,7 +260,6 @@ export function RoomStage({
   }, [reportReadyIfStable]);
 
   const handleSceneSettled = useCallback(() => {
-    setHasEntered(true);
     sceneSettled.current = true;
     reportReadyIfStable();
   }, [reportReadyIfStable]);
@@ -306,7 +305,7 @@ export function RoomStage({
   const roomScene = (
     <RoomScene
       interactionBlocked={controlsBlocked}
-      animateEntry={!hasEntered}
+      projection={projection}
       approachPoseId={approachPoseId}
       focusedId={focusedId}
       onHoverChange={handleHoverChange}
@@ -354,7 +353,6 @@ export function RoomStage({
           }}
           dpr={surface.dpr}
           frameloop="demand"
-          // CSS approach/return transforms must not resize the GPU buffer.
           resize={{ offsetSize: true }}
           gl={{
             alpha: false,
@@ -375,7 +373,6 @@ export function RoomStage({
           role="presentation"
           tabIndex={-1}
         >
-          <RoomViewCamera width={surface.width} height={surface.height} projection={projection} zoom={zoom} />
           <ContextLossMonitor onContextLoss={fail} />
           {projectedRoom}
           {projection === "fisheye" ? (

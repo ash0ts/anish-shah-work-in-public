@@ -7,17 +7,20 @@ import {
   type RoomObjectId,
 } from "../room-platform/room-types";
 import {
-  RoomApproachRig,
-  type RoomApproachRigHandle,
-} from "./RoomApproachRig";
+  RoomViewCamera,
+  type RoomViewCameraHandle,
+} from "./RoomViewCamera";
 import { RoomInteractionController } from "./RoomInteractionController";
 import { DioramaObjects } from "./DioramaObjects";
 import type { RoomRotation } from "./room-math";
 import type { RoomApproachPoseId } from "./room-approach";
+import { AfterDarkSky } from "./AfterDarkSky";
+import { AfterDarkInterior } from "./AfterDarkInterior";
+import type { RoomViewProjection } from "./room-camera-framing";
 import { ROOM_PALETTE } from "./room-palette";
 
 export type RoomSceneProps = {
-  animateEntry?: boolean;
+  projection: RoomViewProjection;
   approachPoseId: RoomApproachPoseId | null;
   focusedId?: RoomObjectId | null;
   onHoverChange?: (id: RoomObjectId | null) => void;
@@ -36,7 +39,7 @@ export type RoomSceneProps = {
 };
 
 export function RoomScene({
-  animateEntry = true,
+  projection,
   approachPoseId,
   focusedId = null,
   onHoverChange,
@@ -54,7 +57,7 @@ export function RoomScene({
   selectedId,
 }: RoomSceneProps) {
   const { invalidate } = useThree();
-  const motionRig = useRef<RoomApproachRigHandle>(null);
+  const viewCamera = useRef<RoomViewCameraHandle>(null);
   const hitTargets = useRef(new Map<RoomObjectId, Object3D>());
   const occluders = useRef(new Set<Mesh>());
   const [hoveredId, setHoveredId] = useState<RoomObjectId | null>(null);
@@ -87,42 +90,44 @@ export function RoomScene({
   );
 
   const previewRotation = useCallback((nextRotation: RoomRotation) => {
-    motionRig.current?.previewRotation(nextRotation);
+    viewCamera.current?.previewRotation(nextRotation);
   }, []);
 
   return (
     <>
       <color attach="background" args={[ROOM_PALETTE.backdrop]} />
 
-      <RoomApproachRig
-        animateEntry={animateEntry}
+      <AfterDarkSky projection={projection} />
+      <RoomViewCamera
+        projection={projection}
+        zoom={zoom}
         approachPoseId={approachPoseId}
         onSettled={onSettled}
-        ref={motionRig}
+        ref={viewCamera}
         rotation={rotation}
+      />
+      <group
+        position={presentation === "pocket" ? [0, -0.8, 0] : [0, -0.55, 0]}
+        scale={presentation === "pocket" ? 0.92 : 1}
       >
-        <group
-          position={presentation === "pocket" ? [0, -0.8, 0] : [0, -0.55, 0]}
-          scale={presentation === "pocket" ? 0.92 : 1}
-        >
-          <DioramaObjects objectIds={objectIds} focusedId={focusedId} hoveredId={hoveredId}
-            selectedId={selectedId} registerHitTarget={registerHitTarget} registerOccluder={registerOccluder} onLoaded={onAssetsLoaded} />
-          <RoomInteractionController
-            disabled={selectedId !== null || interactionBlocked}
-            hitTargets={hitTargets}
-            occluders={occluders}
-            onHoverChange={setHovered}
-            onInteractionActiveChange={onInteractionActiveChange}
-            onRotationCommit={onRotationChange}
-            onRotationPreview={previewRotation}
-            onZoomChange={onZoomChange}
-            onSelect={onSelect}
-            presentation={presentation}
-            rotation={rotation}
-            zoom={zoom}
-          />
-        </group>
-      </RoomApproachRig>
+        <AfterDarkInterior />
+        <DioramaObjects objectIds={objectIds} focusedId={focusedId} hoveredId={hoveredId}
+          selectedId={selectedId} registerHitTarget={registerHitTarget} registerOccluder={registerOccluder} onLoaded={onAssetsLoaded} />
+        <RoomInteractionController
+          disabled={selectedId !== null || interactionBlocked}
+          hitTargets={hitTargets}
+          occluders={occluders}
+          onHoverChange={setHovered}
+          onInteractionActiveChange={onInteractionActiveChange}
+          onRotationCommit={onRotationChange}
+          onRotationPreview={previewRotation}
+          onZoomChange={onZoomChange}
+          onSelect={onSelect}
+          presentation={presentation}
+          rotation={rotation}
+          zoom={zoom}
+        />
+      </group>
     </>
   );
 }

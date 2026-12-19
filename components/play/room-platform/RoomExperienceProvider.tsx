@@ -1,11 +1,9 @@
 "use client";
 
-import { animate } from "animejs";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useExperienceAudio } from "@/components/experience-audio/ExperienceAudioProvider";
 import {
   Component,
-  createContext,
   lazy,
   type ReactNode,
   Suspense,
@@ -26,46 +24,22 @@ import {
   INITIAL_ROOM_STATE,
   roomExperienceReducer,
 } from "./room-reducer";
+import { RoomExperienceContext, type RoomExperienceContextValue } from "./room-experience-context";
 import styles from "./RoomExperienceProvider.module.css";
 import { isRoomOverview, requestsRoomDirectory, roomDirectoryHref, shouldOpenRoom, watchRoomStartupDeadline } from "./room-entry-policy";
 import { useRoomCapability } from "../room-3d/useRoomCapability";
-import { detectRoomCapability, type RoomCapabilityResult } from "../room-3d/room-capability";
+import { detectRoomCapability } from "../room-3d/room-capability";
 import { useRoomFocus } from "./useRoomFocus";
 import { useRoomAssetRetry } from "./useRoomAssetRetry";
 import { useRoomTransitions } from "./useRoomTransitions";
 import { routeObject, historyRoomObject, historyRoomDepth, historyRoomPath, roomReturnDepth, markRoomHistoryEntry, clearRoomHistoryEntry } from "./room-history";
 import type {
-  RoomExperienceState,
   RoomFailureReason,
   RoomObjectId,
   RoomRotation,
 } from "./room-types";
 
-type RoomExperienceContextValue = RoomExperienceState & {
-  cancelRoomStartup(): void;
-  exitRoom(): void;
-  focusObject(id: RoomObjectId | null): void;
-  resetView(): void;
-  retryRoomAssets(href: string, includePending: boolean): boolean;
-  returnToRoom(): void;
-  rotate(rotation: RoomRotation): void;
-  setZoom(zoom: number): void;
-  setFallback(runtimeId: number, reason: RoomFailureReason): void;
-  selectObject(id: RoomObjectId): void;
-  notifyRuntimeMounted(runtimeId: number, ready: boolean): void;
-  capability: RoomCapabilityResult | null;
-  entry: { opening: boolean; offerOpen: boolean; offerRetry: boolean; measurementFallback: boolean };
-  objectRouteActive: boolean;
-  enabledObjectIds: readonly RoomObjectId[];
-  simulationEnabled: boolean;
-  statusMessage: string;
-};
-
 type ObjectRouteOrigin = "direct" | "room";
-
-const RoomExperienceContext = createContext<RoomExperienceContextValue | null>(
-  null,
-);
 
 const LazyRoomRuntime = lazy(() =>
   import("./RoomRuntime").then((module) => ({ default: module.RoomRuntime })),
@@ -110,8 +84,13 @@ export function RoomExperienceProvider({
   const search = useSearchParams();
   const router = useRouter();
   const { playCue } = useExperienceAudio();
-  const objectRouteActive = routeObject(pathname) !== null;
   const [state, dispatch] = useReducer(roomExperienceReducer, INITIAL_ROOM_STATE);
+  const routeId = routeObject(pathname);
+  // An older response may commit during a newer approach. Keep the lit room
+  // on top until the intended screen is actually in the route tree.
+  const opening = state.phase === "approaching" || state.phase === "navigating";
+  const supersededRoute = opening && routeId !== null && state.selectedId !== routeId;
+  const objectRouteActive = routeId !== null && !supersededRoute;
   const [statusMessage, setStatusMessage] = useState("");
   const [runtimeReady, setRuntimeReady] = useState(false);
   const [runtimeId, setRuntimeId] = useState(0);
@@ -140,7 +119,7 @@ export function RoomExperienceProvider({
     measurementFallback: overview && !directory && !startupSuppressed && !runtimeMounted &&
       !entryPaused && (Boolean(state.fallbackReason) || Boolean(capability && !capability.eligible && !entryChecking)),
   }), [capability, canTryRoom, directory, entryChecking, entryPaused, entryPending, overview, runtimeMounted, startupSuppressed, state.fallbackReason]);
-  const { transitionEpoch, finishTransitionVisuals, cancelTransition, trackAnimation, guaranteeTransitionCompletion } = useRoomTransitions();
+  const { transitionEpoch, cancelApproach, cancelTransition, afterApproach } = useRoomTransitions();
   const lastInvoker = useRef<RoomObjectId | null>(null);
   const pendingFocus = useRef<RoomObjectId | null>(null);
   const pendingRoomNavigation = useRef<RoomObjectId | null>(null);
@@ -170,7 +149,7 @@ export function RoomExperienceProvider({
   }, [state.entered]);
 
   useEffect(() => {
-    finishTransitionVisuals();
+    cancelApproach();
     const activeRouteObject = routeObject(pathname);
     const intendedRouteObject = pendingRoomNavigation.current;
 
@@ -250,17 +229,17 @@ export function RoomExperienceProvider({
     }
 
     if (priorRouteObject) pendingFocus.current = null;
-  }, [announce, announcementLabels, finishTransitionVisuals, focusAfterPaint, pathname, router]);
+  }, [announce, announcementLabels, cancelApproach, focusAfterPaint, pathname, router]);
 
   useEffect(() => {
     const roomIsForeground =
       state.entered && runtimeMounted &&
       !state.fallbackReason &&
-      isRoomOverview(pathname) && !directory;
+      (isRoomOverview(pathname) || supersededRoute) && !directory;
     if (!roomIsForeground) return;
 
     const obscured = document.querySelectorAll<HTMLElement>(
-      "[data-room-overview], body > .site-frame > footer",
+      "[data-room-overview], [data-room-screen], body > .site-frame > footer",
     );
     const previousAttributes = [...obscured].map((element) => ({
       element,
@@ -286,7 +265,7 @@ export function RoomExperienceProvider({
         else element.setAttribute("aria-hidden", ariaHidden);
       }
     };
-  }, [directory, pathname, runtimeMounted, state.entered, state.fallbackReason]);
+  }, [directory, pathname, runtimeMounted, state.entered, state.fallbackReason, supersededRoute]);
 
   useEffect(() => cancelTransition, [cancelTransition]);
 
@@ -300,16 +279,9 @@ export function RoomExperienceProvider({
       const object = announcementLabels[id];
       playCue("interface-confirm");
       announce(`Opening the ${object.object.toLowerCase()}: ${object.label}.`);
-      dispatch({ type: "select", id });
-      const reduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-
-      let navigated = false;
+      dispatch({ type: "select", id, epoch });
       const navigate = () => {
-        if (epoch !== transitionEpoch.current || navigated) return;
-        navigated = true;
-        dispatch({ type: "phase", phase: "navigating", epoch });
+        dispatch({ type: "navigate", epoch });
         router.push(
           routeWithPreviewFixture(
             `/play/${id}`,
@@ -318,65 +290,19 @@ export function RoomExperienceProvider({
           { scroll: false },
         );
       };
-      if (reduced) {
+      if (window.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches) {
         navigate();
         return;
       }
-
-      const transitionSurface = document.querySelector<HTMLElement>(
-        "[data-room-stage-shell]",
-      );
-      const control = document.querySelector<HTMLElement>(
-        `[data-room-object-control="${id}"]`,
-      );
-      if (!transitionSurface) {
-        navigate();
-        return;
-      }
-
-      const matchCut = () => {
-        if (epoch !== transitionEpoch.current) return;
-        dispatch({ type: "phase", phase: "navigating", epoch });
-        trackAnimation(
-          animate(transitionSurface, {
-            opacity: [0.94, 0],
-            duration: 180,
-            ease: "in(3)",
-            onComplete: navigate,
-          }),
-        );
-      };
-      const approach = () => {
-        if (epoch !== transitionEpoch.current) return;
-        dispatch({ type: "phase", phase: "approaching", epoch });
-        trackAnimation(
-          animate(transitionSurface, {
-            opacity: [1, 0.94],
-            duration: 260,
-            ease: "inOut(3)",
-            onComplete: matchCut,
-          }),
-        );
-      };
-
-      trackAnimation(
-        animate(control ?? transitionSurface, {
-          scale: control ? [1, 1.035, 1] : [1, 1.004, 1],
-          duration: 140,
-          ease: "out(3)",
-          onComplete: approach,
-        }),
-      );
-      guaranteeTransitionCompletion(620, epoch, navigate);
+      afterApproach(epoch, navigate);
     },
     [
+      afterApproach,
       announce,
       announcementLabels,
       cancelTransition,
-      guaranteeTransitionCompletion,
       playCue,
       router,
-      trackAnimation,
       transitionEpoch,
     ],
   );
@@ -394,10 +320,8 @@ export function RoomExperienceProvider({
     );
     playCue("interface-return");
     dispatch({ type: "return" });
-    let navigated = false;
     const navigate = () => {
-      if (epoch !== transitionEpoch.current || navigated) return;
-      navigated = true;
+      if (epoch !== transitionEpoch.current) return;
       // Escape can arrive between the URL commit and the route effect. Read
       // fresh history here instead of capturing the previous page's depth.
       const returnWithBrowserHistory = activeObjectRouteOrigin.current === "room";
@@ -435,6 +359,7 @@ export function RoomExperienceProvider({
 
   const invalidateRuntime = useCallback(() => {
     activeRuntimeId.current = null;
+    pendingRoomNavigation.current = null;
     runtimeIsReady.current = false;
     runtimeWasReady.current = false;
     releaseGraphicsProbe();

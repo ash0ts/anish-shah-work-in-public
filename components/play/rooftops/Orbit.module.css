@@ -1,0 +1,57 @@
+.orbit {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.stage {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr;
+  gap: .65rem;
+  align-items: end;
+}
+.stage figure { margin: 0; min-width: 0; }
+.stage figcaption, .transport {
+  font: .82rem/1.45 var(--font-mono), monospace;
+}
+.stage figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .15rem .5rem;
+  margin-bottom: .5rem;
+}
+.stage span, .transport span { color: var(--dim); }
+.stage svg { display: block; width: 100%; }
+.transport {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: .2rem 1rem;
+  margin-top: .95rem;
+}
+.transport span { text-align: right; }
+.transport b { color: var(--accent); white-space: nowrap; }
+.transport input {
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: ew-resize;
+}
+.orbit summary { font-size: .94rem; min-height: 44px; }
+.orbit [data-current] { color: var(--accent); }
+.orbit [data-current] th { text-decoration: underline; text-underline-offset: .25em; }
+@container (max-width: 32rem) {
+  .stage { grid-template-columns: 1fr; gap: .9rem; }
+  .stage figure:first-child svg { max-height: 10rem; background: #101d31; }
+  .transport { gap: 0 .5rem; }
+  .stage figcaption, .transport { font-size: clamp(.72rem, 3.5cqw, .82rem); }
+}
+@media (scripting: none) {
+  .transport { display: none; }
+}
+@media (forced-colors: active) {
+  .stage svg { forced-color-adjust: none; --accent: #71fff5; }
+  .orbit [data-current] { color: CanvasText; }
+}

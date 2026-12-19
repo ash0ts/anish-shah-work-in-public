@@ -1,22 +1,22 @@
 {
   "schemaVersion": 2,
-  "assetPath": "/assets/play/diorama.a4974afbce6a.glb",
-  "sha256": "a4974afbce6a4f94e2ddbec00bc190bfbbbc7e7a07ea597db3ecbe1dfa026f3b",
-  "bytes": 254908,
-  "triangles": 12387,
+  "assetPath": "/assets/play/diorama.2a315d4ec686.glb",
+  "sha256": "2a315d4ec686c0e3b16d62d21b1fe81aae7511c636ee3ca8d4a8d0ac30995443",
+  "bytes": 315444,
+  "triangles": 15191,
   "drawCalls": 16,
   "materials": 1,
   "texture": {
     "width": 512,
     "height": 512,
-    "bytes": 21653,
-    "sha256": "8d377f9b7a34176273394dd18ec5b360b009db31dcbb307630cefe7bdeea2cb0",
+    "bytes": 21310,
+    "sha256": "01046f16e1be9107d28ec3e4c57ee07b5769c9efb6a00754771958e26e8b47ef",
     "mediaType": "image/png"
   },
   "authoring": {
     "tool": "Blender",
     "version": "5.2.3 LTS",
-    "sourceSha256": "2e15647c4b548b5124c992f197789e064aee39102a52e4d6eb5a1b0222cd3522"
+    "sourceSha256": "25405fb3b58ce00b736f25eab0c14dc3eafc8abbcc4f57bad107952dc7246e5d"
   },
   "reviewStage": "complete",
   "finishedObjects": [

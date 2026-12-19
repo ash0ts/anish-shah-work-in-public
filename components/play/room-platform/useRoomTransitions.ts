@@ -1,67 +1,38 @@
 "use client";
 
-import { animate } from "animejs";
 import { useCallback, useRef } from "react";
+import { ROOM_APPROACH_DURATION_MS } from "./room-view";
 
-/** Own every animation and completion frame; route changes cancel the epoch. */
+/** The 3D camera owns all motion. Keep just one cancellable handoff per selection. */
 export function useRoomTransitions() {
   const transitionEpoch = useRef(0);
-  const transitionAnimations = useRef<Array<ReturnType<typeof animate>>>([]);
-  const transitionFrame = useRef<number | null>(null);
-  const resetTransitionVisuals = useCallback(() => {
-    for (const selector of [
-      "[data-room-runtime]",
-      "[data-room-stage-shell]",
-      "[data-room-screen]",
-      "[data-room-object-control]",
-      "[data-room-static-stage]",
-    ]) {
-      for (const element of document.querySelectorAll<HTMLElement>(selector)) {
-        element.style.removeProperty("opacity");
-        element.style.removeProperty("transform");
-      }
+  const frame = useRef<number | null>(null);
+
+  const cancelApproach = useCallback(() => {
+    if (frame.current !== null) {
+      cancelAnimationFrame(frame.current);
+      frame.current = null;
     }
   }, []);
 
-  const finishTransitionVisuals = useCallback(() => {
-    if (transitionFrame.current !== null) {
-      cancelAnimationFrame(transitionFrame.current);
-      transitionFrame.current = null;
-    }
-    for (const animation of transitionAnimations.current) animation.cancel();
-    transitionAnimations.current = [];
-    resetTransitionVisuals();
-  }, [resetTransitionVisuals]);
-
   const cancelTransition = useCallback(() => {
     transitionEpoch.current += 1;
-    finishTransitionVisuals();
-  }, [finishTransitionVisuals]);
+    cancelApproach();
+  }, [cancelApproach]);
 
-  const trackAnimation = useCallback(
-    (animation: ReturnType<typeof animate>) => {
-      transitionAnimations.current.push(animation);
-      return animation;
-    },
-    [],
-  );
+  const afterApproach = useCallback((epoch: number, navigate: () => void) => {
+    const deadline = performance.now() + ROOM_APPROACH_DURATION_MS;
+    const check = (now: number) => {
+      if (epoch !== transitionEpoch.current) return;
+      if (now < deadline) {
+        frame.current = requestAnimationFrame(check);
+        return;
+      }
+      frame.current = null;
+      navigate();
+    };
+    frame.current = requestAnimationFrame(check);
+  }, []);
 
-  const guaranteeTransitionCompletion = useCallback(
-    (duration: number, epoch: number, complete: () => void) => {
-      const startedAt = performance.now();
-      const check = (now: number) => {
-        if (epoch !== transitionEpoch.current) return;
-        if (now - startedAt >= duration) {
-          transitionFrame.current = null;
-          complete();
-          return;
-        }
-        transitionFrame.current = requestAnimationFrame(check);
-      };
-      transitionFrame.current = requestAnimationFrame(check);
-    },
-    [],
-  );
-
-  return { transitionEpoch, finishTransitionVisuals, cancelTransition, trackAnimation, guaranteeTransitionCompletion };
+  return { transitionEpoch, cancelApproach, cancelTransition, afterApproach };
 }
