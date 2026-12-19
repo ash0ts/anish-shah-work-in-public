@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { reviewedExports } from "../.agents/skills/maintain-anish-site/scripts/reabd-exports.mjs";
 
 import {
   assertActiveActionsWorkflow,
@@ -157,7 +158,11 @@ function validReleaseConfigFixture() {
       jsx_fragment: "React.Fragment",
       no_bundle: true,
       rules: [{ type: "ESModule", globs: ["**/*.js", "**/*.mjs"] }],
-      assets: { directory: "../client" },
+      assets: {
+        binding: "ASSETS",
+        run_worker_first: [...reviewedExports.keys()].map((file) => file.slice("public".length)),
+        directory: "../client",
+      },
       name: "anish-shah-work-in-public",
       topLevelName: "anish-shah-work-in-public",
       account_id: expected.accountId,
@@ -304,6 +309,26 @@ test("production release configuration rejects unexpected Worker bindings", () =
       ),
     /exact public-release boundary/,
   );
+});
+
+test("production routes only the five reviewed MP4s through the Worker first", () => {
+  const { config, expected } = validReleaseConfigFixture();
+  const paths = config.assets.run_worker_first;
+  assert.equal(paths.length, 5);
+  assert.doesNotThrow(() => assertPublicReleaseConfig(config, expected));
+  for (const assets of [
+    { directory: "../client" },
+    { ...config.assets, binding: "OTHER" },
+    { ...config.assets, run_worker_first: true },
+    { ...config.assets, run_worker_first: ["/assets/play/projects/reabd/*"] },
+    { ...config.assets, run_worker_first: [...paths, "/assets/card/portfolio.svg"] },
+    { ...config.assets, run_worker_first: paths.slice(1) },
+  ]) {
+    assert.throws(
+      () => assertPublicReleaseConfig({ ...config, assets }, expected),
+      /exact public-release boundary/,
+    );
+  }
 });
 
 test("production release configuration pins CPU and filtered Work limits", () => {

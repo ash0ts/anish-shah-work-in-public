@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import {
+  expectedWorkerAssets,
   PUBLIC_CLOUDFLARE_ACCOUNT_ID,
   PUBLIC_SITE_ORIGIN,
   PRODUCTION_TRAVEL_MEDIA_BUCKET,
@@ -83,7 +84,7 @@ export function safeGeneratedWorkerBase(base) {
     nonEmpty(base.triggers) ||
     base.main !== "index.js" ||
     base.no_bundle !== true ||
-    JSON.stringify(base.assets) !== JSON.stringify({ directory: "../client" }) ||
+    JSON.stringify(base.assets) !== JSON.stringify(expectedWorkerAssets()) ||
     JSON.stringify(base.compatibility_flags) !== JSON.stringify(["nodejs_compat"]) ||
     base.jsx_factory !== "React.createElement" ||
     base.jsx_fragment !== "React.Fragment" ||
@@ -102,7 +103,7 @@ export function safeGeneratedWorkerBase(base) {
     jsx_fragment: "React.Fragment",
     no_bundle: true,
     rules: [{ type: "ESModule", globs: ["**/*.js", "**/*.mjs"] }],
-    assets: { directory: "../client" },
+    assets: expectedWorkerAssets(),
   };
 }
 

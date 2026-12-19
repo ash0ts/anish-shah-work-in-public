@@ -38,6 +38,11 @@ request path, durable store, or progressive-enhancement boundary changes.
   video. For any replacement, review public rights, metadata and the full cut
   before updating the exact byte counts and SHA-256 in `scripts/reabd-exports.mjs`
   under this skill. The 8 MiB scan limit remains for all other files.
+  Keep the lengths in `Reabd.films.ts` in sync. Vite and the hosted config
+  guards restrict Worker-first routing to the five exact MP4 paths.
+  `worker/reabd-media.ts` streams seeks from `ASSETS` and declines prefetch.
+  Verify 206 and exact bytes in the rendered suite and seek near the end
+  in Chromium and WebKit before promotion.
   Only the standalone PSP page may import the full archive through
   `lib/server/play-archive.ts`. Run the After Dark and directory cases in
   `tests/browser/room-quality.spec.mjs` and the study tests in `test:content`.

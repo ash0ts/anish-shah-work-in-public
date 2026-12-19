@@ -8,6 +8,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expectedWorkerAssets } from "../scripts/lib/release-config-contract.mjs";
 import {
   assertPreviewConfiguration,
   assertStagingConfiguration,
@@ -92,7 +93,7 @@ function generatedBase() {
     jsx_fragment: "React.Fragment",
     no_bundle: true,
     rules: [{ type: "ESModule", globs: ["**/*.js", "**/*.mjs"] }],
-    assets: { directory: "../client" },
+    assets: expectedWorkerAssets(),
     vars: {},
     triggers: {},
     durable_objects: { bindings: [] },
@@ -129,6 +130,12 @@ test("staging config uses only isolated resources and exact noindex-ready bounda
   const expected = expectedStagingCoordinates(stagingEnvironment(), contentVersion, releaseVersion);
   const config = stagingConfiguration(generatedBase(), expected);
   assert.doesNotThrow(() => assertStagingConfiguration(config, expected));
+  assert.throws(
+    () => assertStagingConfiguration({
+      ...config, assets: { ...config.assets, run_worker_first: true },
+    }, expected),
+    /inert Vinext build contract/,
+  );
   assert.equal(config.name, "anish-shah-work-in-public-staging");
   assert.deepEqual(config.routes, [
     { pattern: "staging.anish-shah-is.online", custom_domain: true },
@@ -850,6 +857,12 @@ test("preview config has no durable, secret, cron, Studio, or OAuth capability",
   }, contentVersion, releaseVersion);
   const config = previewConfiguration(generatedBase(), expected);
   assert.doesNotThrow(() => assertPreviewConfiguration(config, expected));
+  assert.throws(
+    () => assertPreviewConfiguration({
+      ...config, assets: { ...config.assets, run_worker_first: ["/assets/*"] },
+    }, expected),
+    /inert Vinext build contract/,
+  );
   assert.equal(config.name, "anish-shah-work-in-public-pr-42");
   assert.deepEqual(config.d1_databases, []);
   assert.deepEqual(config.kv_namespaces, []);

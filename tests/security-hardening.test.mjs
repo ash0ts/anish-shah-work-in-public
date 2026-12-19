@@ -25,7 +25,7 @@ const { canonicalSecurityPathname } = await tsImport(
 );
 
 test("unsupported actions and public mutations stop before body decoding", async () => {
-  for (const path of ["/_next/rsc", "/%5fnext/rsc", "/work", "/about"]) {
+  for (const path of ["/_next/rsc", "/%5fnext/rsc", "/work", "/about", "/assets/play/projects/reabd/right-back.mp4"]) {
     for (const method of ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
       const request = new Request(`https://portfolio.example${path}`, {
         method, headers: { origin: "https://untrusted.example", "content-length": "99999999" },
@@ -49,6 +49,32 @@ test("unsupported actions and public mutations stop before body decoding", async
   for (const [path, method] of [["/_next/rsc", "GET"], ["/work", "HEAD"], ["/api/studio/records", "POST"], ["/api/connectors/myanimelist/oauth/callback", "GET"]]) {
     assert.equal(publicRequestPolicyResponse(new Request(`https://portfolio.example${path}`, { method }), path), null);
   }
+});
+
+test("only explicit requests for reviewed paths reach the asset binding", async () => {
+  const { reabdMedia } = await tsImport("../worker/reabd-media.ts", import.meta.url);
+  const path = "/assets/play/projects/reabd/right-back.mp4";
+  const url = "https://example.org" + path;
+  const calls = [];
+  const assets = { fetch: async request => {
+    calls.push(request);
+    return new Response("wrong file", { headers: { "content-type": "text/html" } });
+  } };
+  assert.equal(reabdMedia(new Request(url), "/assets/unlisted.mp4", assets), null);
+  for (const owner of ["/studio", "/api/studio/health"]) {
+    assert.equal(reabdMedia(new Request("https://example.org" + owner), owner, assets), null);
+    assert.equal(isProtectedOwnerPath(owner), true);
+  }
+  for (const key of ["sec-purpose", "purpose"]) {
+    const request = new Request(url, { headers: { [key]: "prefetch;prerender" } });
+    assert.equal((await reabdMedia(request, path, assets)).status, 204);
+  }
+  assert.equal(calls.length, 0);
+  const request = new Request(url + "?x=1", { headers: { cookie: "fixture=1", range: "bytes=0-1" } });
+  assert.equal((await reabdMedia(request, path, assets)).status, 502);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, url);
+  assert.deepEqual([...calls[0].headers], []);
 });
 
 test("Work bounds reject malformed pagination and oversized queries without changing valid legacy scopes", () => {

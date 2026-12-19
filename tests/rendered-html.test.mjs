@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile, readdir, stat } from "node:fs/promises";
+import { open, readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import test, { after, before } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -428,6 +428,62 @@ test("Play links to canonical standalone examples and still honors directory boo
   for (const query of ["rooftop=cedar-trace", "view=directory&rooftop=unknown", "view=directory&rooftop=cedar-trace&rooftop=three-keys"]) {
     assert.doesNotMatch(documentMarkup(await renderHtml(`/play?${query}`)), /data-study=/u);
   }
+});
+
+test("Reabd serves exact MP4 probe and seek ranges from the reviewed files", async () => {
+  for (const film of films) {
+    const pathname = filmAsset(film, "mp4");
+    const file = await open(path.join(PROJECT_ROOT, "public", pathname));
+    try {
+      const { size } = await file.stat();
+      const ranges = [["0-1", 0, 1]];
+      if (film === films[0]) {
+        ranges.push(
+          ["65531-65551", 65531, 65551],
+          [`${size - 64}-`, size - 64, size - 1],
+          ["-73", size - 73, size - 1],
+        );
+      }
+      for (const [range, start, end] of ranges) {
+        const response = await fetch(`${BASE_URL}${pathname}`, {
+          headers: { range: `bytes=${range}` },
+          redirect: "manual",
+        });
+        const label = `${film.slug} bytes=${range}`;
+        assert.equal(response.status, 206, label);
+        assert.match(response.headers.get("content-type") ?? "", /^video\/mp4\b/i);
+        assert.equal(response.headers.get("accept-ranges"), "bytes", label);
+        assert.equal(response.headers.get("content-range"), `bytes ${start}-${end}/${size}`, label);
+        const expected = Buffer.alloc(end - start + 1);
+        assert.equal(response.headers.get("content-length"), String(expected.length), label);
+        const { bytesRead } = await file.read(expected, 0, expected.length, start);
+        assert.equal(bytesRead, expected.length, label);
+        assert.deepEqual(Buffer.from(await response.arrayBuffer()), expected, label);
+      }
+    } finally {
+      await file.close();
+    }
+  }
+});
+
+test("Reabd handles metadata, unsatisfiable ranges and speculative requests without video bytes", async () => {
+  const pathname = filmAsset(films[0], "mp4");
+  const url = `${BASE_URL}${pathname}`;
+  const { size } = await stat(path.join(PROJECT_ROOT, "public", pathname));
+  const head = await fetch(url, { method: "HEAD", redirect: "manual" });
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get("accept-ranges"), "bytes");
+  assert.equal(head.headers.get("content-length"), String(size));
+  assert.equal(head.body, null);
+
+  const invalid = await fetch(url, { headers: { range: `bytes=${size}-` }, redirect: "manual" });
+  assert.equal(invalid.status, 416);
+  assert.equal(invalid.headers.get("content-range"), `bytes */${size}`);
+  assert.equal((await invalid.arrayBuffer()).byteLength, 0);
+
+  const prefetch = await fetch(url, { headers: { "sec-purpose": "prefetch" }, redirect: "manual" });
+  assert.equal(prefetch.status, 204);
+  assert.equal(prefetch.body, null);
 });
 
 test("About publishes a bounded career profile without resume-level private detail", async () => {

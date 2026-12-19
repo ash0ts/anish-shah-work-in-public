@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { matchingReleaseVersion } from "./release-version.mjs";
+import { filmAsset, films } from "../../components/play/rooftops/Reabd.films.ts";
 import { SITE_MEASUREMENT_DATASET } from "../../lib/site-measurement.ts";
 
 export const PUBLIC_SITE_ORIGIN = "https://anish-shah-is.online";
@@ -9,6 +10,15 @@ export const PRODUCTION_TRAVEL_MEDIA_BUCKET = "anish-shah-travel-media";
 export const PRODUCTION_MEASUREMENT_BINDING = Object.freeze({
   binding: "SITE_MEASUREMENT", dataset: SITE_MEASUREMENT_DATASET,
 });
+
+// Vite appends the output directory to the source binding and routing rules.
+export function expectedWorkerAssets() {
+  return {
+    binding: "ASSETS",
+    run_worker_first: films.map((film) => filmAsset(film, "mp4")),
+    directory: "../client",
+  };
+}
 
 export const PRODUCTION_RESOURCE_FINGERPRINTS = Object.freeze({
   databaseIdSha256:
@@ -285,7 +295,7 @@ export function assertPublicReleaseConfig(config, expected) {
     config?.no_bundle === true &&
     JSON.stringify(config?.rules) ===
       JSON.stringify([{ type: "ESModule", globs: ["**/*.js", "**/*.mjs"] }]) &&
-    JSON.stringify(config?.assets) === JSON.stringify({ directory: "../client" });
+    JSON.stringify(config?.assets) === JSON.stringify(expectedWorkerAssets());
   if (
     !exactTopLevelKeys ||
     !exactInertBuildBase ||
