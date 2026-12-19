@@ -43,11 +43,12 @@ export { Sunrise } from "./Etch";
 
 const keys = ["01-F4", "02-A4", "03-E5"].map(id => ({ id, label: id.slice(3) }));
 
-export function Keys() {
+export function Keys({ standalone = false }: { standalone?: boolean } = {}) {
+  const CueHeading = standalone ? "h2" : "h3";
   return (
     <>
       <ReabdFilms />
-      <h3>{copy["projects-reabd-cue-title"]}</h3>
+      <CueHeading className={reabd.cueTitle}>{copy["projects-reabd-cue-title"]}</CueHeading>
       <p className={reabd.explanation}>{copy["projects-keys-result"]}</p>
       <Reabd />
       <details className={reabd.instrument}>

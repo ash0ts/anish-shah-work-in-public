@@ -395,6 +395,8 @@ test("Play links to canonical standalone examples and still honors directory boo
     assert.match(markup, /<h1\b[^>]*id="rooftop-title"/u);
     if (id === "three-keys") {
       assert.match(markup, /id="cue-notes"/);
+      const screening = markup.slice(markup.indexOf('id="screening"'), markup.indexOf('id="cue-notes"'));
+      assert.equal(screening.match(/<h([1-6])\b/u)?.[1], "2");
       const players = markup.match(/<video\b[^>]*>/gu) ?? [];
       assert.equal(players.length, 1);
       assert.match(players[0], /\bcontrols\b/iu);

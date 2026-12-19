@@ -160,7 +160,7 @@ export function RooftopStudy({ project, current, change, onSignal, standalone = 
         <div className={styles.desk}>
           <div className={styles.example}>
             <p className={styles.prompt}>{description}</p>
-            <Example />
+            <Example standalone={standalone} />
             {current !== "three-keys" && <p className={styles.result}>{result}</p>}
           </div>
         </div>
