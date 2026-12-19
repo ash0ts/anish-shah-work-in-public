@@ -7,7 +7,12 @@ import { chromium } from "@playwright/test";
 import * as chromeLauncher from "chrome-launcher";
 import lighthouse from "lighthouse";
 
-import { assertLighthouseAssetLoaded, selectMedianLighthouseResult } from "./lib/lighthouse-statistics.mjs";
+import {
+  assertLighthouseAssetLoaded,
+  evaluateLighthouseBudget,
+  lighthouseCategories,
+  selectMedianLighthouseResult,
+} from "./lib/lighthouse-statistics.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const releaseVersion = JSON.parse(
@@ -31,9 +36,6 @@ if (process.env.LIGHTHOUSE_ROUTES) {
   }
   audits[0].routes = routes;
 }
-const categories = ["performance", "accessibility", "best-practices", "seo"];
-const minimumScore = 0.9;
-const maximumCls = 0.1;
 const lighthouseRunsPerRoute = 3;
 const roomAsset = JSON.parse(await readFile(path.join(root, "components/play/room-3d/diorama.generated.json"), "utf8"));
 
@@ -176,7 +178,7 @@ async function runRouteAudit(route, server, serverOutput, chrome) {
     port: chrome.port,
     output: "json",
     logLevel: "error",
-    onlyCategories: categories,
+    onlyCategories: lighthouseCategories,
     formFactor: "mobile",
     screenEmulation: {
       mobile: true,
@@ -237,25 +239,12 @@ try {
         "utf8",
       );
 
-      const summary = {};
-      for (const category of categories) {
-        const score = result.lhr.categories[category]?.score;
-        summary[category] = score;
-        if (typeof score !== "number" || score < minimumScore) {
-          failures.push(
-            `${mode} ${route} ${category}: ${score ?? "missing"} < ${minimumScore}`,
-          );
-        }
-      }
-
-      const cls = result.lhr.audits["cumulative-layout-shift"]?.numericValue;
-      summary.cls = cls;
+      const { summary, failures: violations, warning } = evaluateLighthouseBudget(route, result);
+      failures.push(...violations.map((message) => `${mode} ${route} ${message}`));
+      if (warning) console.warn(`${mode} ${route} ${warning}`);
       summary.performanceSamples = samples.map(
         (sample) => sample.lhr.categories.performance?.score,
       );
-      if (typeof cls !== "number" || cls > maximumCls) {
-        failures.push(`${mode} ${route} CLS: ${cls ?? "missing"} > ${maximumCls}`);
-      }
 
       console.log(`${mode} ${route} ${JSON.stringify(summary)}`);
     }
