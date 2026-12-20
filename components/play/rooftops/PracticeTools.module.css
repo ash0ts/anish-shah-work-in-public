@@ -1,3 +1,5 @@
+/* Finish native focus scrolling before the next watch selection. */
+html:has(.trail) { scroll-behavior: auto; }
 .trail {
   --lime: #d4f879;
   --chalk: #f8f7ed;
@@ -25,9 +27,18 @@
   text-wrap: pretty;
 }
 .watch { margin: 0; padding: 0; border: none; display: contents; }
-.watch legend, .watch input, .house input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.watch legend, .house input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+/* Keep the whole focused choice in view, including when keyboard input wraps. */
+.watch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  clip-path: inset(50%);
+  scroll-margin-block: .5rem 4rem;
+}
 .watch label {
-  /* Anchor native arrow-key focus to the visible choice on wrapped rows. */
   position: relative;
   grid-column: 1;
   display: flex;
@@ -47,7 +58,8 @@
   border-top-color: currentColor;
 }
 .watch label:has(input:checked)::after { content: "●"; font-size: .85rem; }
-.watch label:has(input:focus-visible), .house input:focus-visible + label {
+.watch label:has(input:focus-visible) { outline: 3px solid var(--lime); outline-offset: 2px; }
+.house input:focus-visible + label {
   outline: 3px solid currentColor;
   outline-offset: 3px;
 }
