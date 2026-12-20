@@ -81,6 +81,8 @@ test("public study names and sections find their reviewed parent signs", async (
     ["fieldwork", ["cedar", "eco"]], ["sound", ["tab-to-pitch", "toraneko"]],
     ["guitar", ["tab-to-pitch", "toraneko"]], ["motion", ["flowblock"]],
     ["experiments", ["quizumi", "etch", "commander"]], ["preservation", ["myrient"]],
+    ["Music & Practice", ["tab-to-pitch", "toraneko"]], ["Moving Pictures", ["flowblock"]],
+    ["Graphic Arts", ["etch"]], ["Language", ["quizumi"]], ["Games", ["myrient", "commander"]],
     ["orbit", ["flowblock"]], ["Boxjack", ["commander"]], ["Sunrise", ["etch"]],
     ["Nihongo Partner", ["quizumi"]], ["GI Scenario Studio", ["cedar"]],
     ["Ridgeway", ["eco"]], ["Myrient Memorial", ["myrient"]],

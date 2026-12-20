@@ -1,6 +1,7 @@
+import { redirect } from "next/navigation";
 import { SITE_COPY } from "@/lib/copy";
 import { studyHref } from "@/lib/play-side-projects";
-import { archivePage, regions, SEARCH_LIMIT } from "@/lib/server/play-archive";
+import { archivePage, isArchiveFilename, regions, SEARCH_LIMIT } from "@/lib/server/play-archive";
 import archive from "@/components/play/rooftops/Archive.module.css";
 
 const copy = SITE_COPY.play;
@@ -8,7 +9,9 @@ const path = studyHref("psp-listings");
 const format = new Intl.NumberFormat("en-US");
 
 export function ArchiveDirectory({ query }: { query: Parameters<typeof archivePage>[0] }) {
-  const { search, tag, sort, current, pages, start, total, distinct, records, selected, editions } = archivePage(query);
+  // Drop pasted filenames from the URL and the framework's serialized search parameters.
+  if (isArchiveFilename(query.q)) redirect(path + "#psp-directory");
+  const { search, tag, sort, current, pages, total, distinct, sizeMiB, records, selected, editions } = archivePage(query);
   function pageHref(page: number) {
     const parameters = new URLSearchParams();
     if (search) parameters.set("q", search);
@@ -21,6 +24,7 @@ export function ArchiveDirectory({ query }: { query: Parameters<typeof archivePa
   return (
     <section className={archive.directory} id="psp-directory" aria-labelledby="psp-heading">
       <h2 id="psp-heading">{copy["projects-psp-index"]}</h2>
+      <p>{copy["projects-psp-result"]}</p>
       <form action={`${path}#psp-directory`} method="get" className={archive.filter} role="search">
         <label htmlFor="listing-search">
           {copy["projects-psp-search"]}
@@ -47,28 +51,32 @@ export function ArchiveDirectory({ query }: { query: Parameters<typeof archivePa
         <p>
           {format.format(total)} {copy[total === 1 ? "projects-psp-one" : "projects-psp-count"]} ·{" "}
           {format.format(distinct)} {copy[distinct === 1 ? "projects-psp-single" : "projects-psp-unique"]}
+          {total > 0 && <> · {copy["projects-psp-combined-label"]} {sizeMiB >= 1024 ** 2
+            ? (sizeMiB / 1024 ** 2).toFixed(2) + " TiB" : sizeMiB >= 1024
+              ? (sizeMiB / 1024).toFixed(2) + " GiB" : sizeMiB.toFixed(1) + " MiB"}</>}
         </p>
         {(search || tag || sort) && <a href={`${path}#psp-directory`}>{copy["projects-psp-clear"]}</a>}
       </div>
       {records.length ? (
         <>
-          <ol start={start + 1} className={archive.records}>
-            {records.map((row, index) => (
-              <li key={row.filename} id={`edition-${editions[index]}`}>
-                <details open={selected === editions[index]}>
-                  <summary>
-                    <strong>{row.title}</strong>
-                    <span>{row.region.join(", ")} · {row.displayedSize}</span>
-                  </summary>
-                  <p>{row.filename}</p>
-                  <p>{row.listedAt}</p>
-                  <a href={`${path}?edition=${editions[index]}#edition-${editions[index]}`}>
-                    {copy["projects-psp-edition-link"]} <span aria-hidden="true">↗</span>
-                  </a>
-                </details>
-              </li>
-            ))}
-          </ol>
+          <table className={archive.records} aria-label={copy["projects-psp-index"]}>
+            <thead><tr>
+              <th scope="col">{copy["projects-psp-name"]}</th>
+              <th scope="col">{copy["projects-psp-region"]}</th>
+              <th scope="col">{copy["projects-psp-listed"]}</th>
+              <th scope="col">{copy["projects-psp-size"]}</th>
+            </tr></thead>
+            <tbody>
+              {records.map((row, index) => (
+                <tr key={editions[index]} id={selected === editions[index] ? "edition-" + selected : undefined}>
+                  <th scope="row">{row.title}{row.disc && <small> · {copy["projects-psp-disc"]} {row.disc}</small>}</th>
+                  <td>{row.region.join(", ")}</td>
+                  <td>{row.listedAt.slice(0, 11).replaceAll("-", " ")}</td>
+                  <td>{row.displayedSize}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           {pages > 1 && (
             <nav className={archive.pages} aria-label={copy["projects-psp-index"]}>
               {current > 1 && <a href={pageHref(current - 1)} rel="prev">{copy["projects-psp-prev"]}</a>}

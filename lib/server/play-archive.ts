@@ -1,4 +1,4 @@
-// Imported only by the standalone archive route. The room loads eight records.
+// Imported only by the standalone archive route. The room loads aggregates.
 import directory from "../../content/presentation/play-psp-listings.v1.json" with { type: "json" };
 
 export const PAGE_SIZE = 24;
@@ -10,8 +10,8 @@ function normalize(text: string) {
   return text.normalize("NFKC").toLowerCase();
 }
 
-// A file timestamp has no stated time zone. Preserve its original spelling
-// while allowing searches by ISO date, as in the earlier sample.
+// A listing timestamp has no stated time zone. Preserve its original spelling
+// while allowing searches by ISO date.
 // The capture is immutable. Use its one-based row number for a bookmark,
 // independent of search text, sort position, title and region.
 const index = directory.listings.map((row, i) => {
@@ -20,25 +20,32 @@ const index = directory.listings.map((row, i) => {
   const [amount, unit] = row.displayedSize.split(" ");
   return {
     row, edition: String(i + 1),
-    text: normalize([row.filename, date, row.listedAt].join(" ")),
+    text: normalize([row.title, `(${row.region.join(", ")})`, row.disc ? `Disc ${row.disc}` : "", date, row.listedAt].join(" ")),
     date: date + row.listedAt.slice(11),
-    size: Number(amount) * (unit === "GiB" ? 1024 : 1),
+    sizeTenthsMiB: Math.round(Number(amount) * 10) * (unit === "GiB" ? 1024 : 1),
   };
 });
 
 type Query = Record<string, string | string[] | undefined>;
 
+export function isArchiveFilename(q: Query["q"]): boolean {
+  return (Array.isArray(q) ? q : [q]).some(value => value && /\.zip\b/iu.test(normalize(value)));
+}
+
 export function archivePage({ q, region, page, order, edition }: Query) {
-  const search = typeof q === "string" ? q.trim().slice(0, SEARCH_LIMIT) : "";
+  const query = typeof q === "string" ? q.trim().slice(0, SEARCH_LIMIT) : "";
+  // Do not echo a pasted archive filename in the search field or page links.
+  const isFilename = isArchiveFilename(q);
+  const search = isFilename ? "" : query;
   const tag = typeof region === "string" && regions.includes(region) ? region : "";
   const sort = order === "date" || order === "size" ? order : "";
   // Match a disc label as a phrase. A lone "2" also occurs in every timestamp.
   const terms = normalize(search).match(/disc \d+|\S+/gu) ?? [];
-  const matches = index.filter(({ row, text }) =>
+  const matches = isFilename ? [] : index.filter(({ row, text }) =>
     (!tag || row.region.includes(tag)) && terms.every(term => text.includes(term)));
   // Preserve directory order for equal minutes and rounded size ties.
   if (sort === "date") matches.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
-  if (sort === "size") matches.sort((a, b) => b.size - a.size);
+  if (sort === "size") matches.sort((a, b) => b.sizeTenthsMiB - a.sizeTenthsMiB);
   const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
   const selected = typeof edition === "string" && /^[1-9]\d{0,3}$/u.test(edition)
     ? matches.findIndex(item => item.edition === edition) : -1;
@@ -49,6 +56,7 @@ export function archivePage({ q, region, page, order, edition }: Query) {
   return {
     search, tag, sort, current, pages, start,
     total: matches.length,
+    sizeMiB: matches.reduce((sum, item) => sum + item.sizeTenthsMiB, 0) / 10,
     distinct: new Set(matches.map(({ row }) => row.title)).size,
     selected: matches[selected]?.edition,
     editions: entries.map(item => item.edition),

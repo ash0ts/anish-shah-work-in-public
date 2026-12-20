@@ -3,83 +3,123 @@ import styles from "./Tabletop.module.css";
 
 const copy = SITE_COPY.play;
 // Draw each of the 20 marks on the shared Namecode board on the same grid.
-// Only the two rings belong to this particular clue.
+// Same one-turn fixture as visual-2026/tabletop/symbols.py. The hidden
+// colors are local game data. Only the selected tile is uncovered.
 const ring = "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18";
+type Tile = { id: string; owner: "blue" | "red" | "neutral" | "assassin"; d: string; solid?: boolean };
 const board = [
-  { d: "M12 2 22 12 12 22 2 12Z" },
-  { d: "M9 4h6v5h5v6h-5v5H9v-5H4V9h5Z", solid: true },
-  { d: "M12 3 22 20H2Z" },
-  { d: "M4 4v16M7 4v16M11 4v16M14 4v16M20 4v16" },
-  { d: "M4 4h16v16H4Z" },
-  { d: ring, choice: "circle" },
-  { d: "M12 6C6-2-2 6 6 12c-8 6 0 14 6 6 6 8 14 0 6-6 8-6 0-14-6-6Z", solid: true },
-  { d: ring + "M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8", choice: "pick" },
-  { d: "M2 12 7 4h10l5 8-5 8H7Z" },
-  { d: "M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2Z", solid: true },
-  { d: ring + "M12 3v18a9 9 0 0 1 0-18", solid: true },
-  { d: "M12 2 19 9 12 22 5 9ZM5 9h14M12 2v20" },
-  { d: "M3 3h18v18H3ZM9 3v18M15 3v18M3 9h18M3 15h18" },
-  { d: "M3 4h18l-9 16Z" },
-  { d: "M2 19 8 7 14 19ZM10 11l4-7 8 15h-8" },
-  { d: "M4 20 20 4M6 4h14v14" },
-  { d: "M2 15q5-12 10-3t10-3" },
-  { d: "M3 15a9 9 0 0 1 18 0ZM5 19h14" },
-  { d: "M3 9 7 4H17L21 9ZM3 13h18l-9 8Z", solid: true },
-  { d: "M3 3h18v18H3ZM3 12h18M12 3v18" },
-];
-// From the clue, two presses in either direction pick and confirm that card.
-// Keep the radio group in this order so both branches work without scripting.
-const steps = [
-  { id: "miss", action: copy["projects-namecode-confirm"], status: copy["projects-namecode-miss"], line: copy["projects-namecode-neutral"] },
-  { id: "circle", action: copy["projects-namecode-circle"], status: copy["projects-namecode-wait"], line: copy["projects-namecode-circle-pending"] },
-  { id: "clue", action: copy["projects-namecode-start"], status: copy["projects-namecode-first"], line: copy["projects-namecode-hint"] },
-  { id: "pick", action: copy["projects-namecode-pick"], status: copy["projects-namecode-wait"], line: copy["projects-namecode-pending"] },
-  { id: "confirm", action: copy["projects-namecode-confirm"], status: copy["projects-namecode-done"], line: copy["projects-namecode-reveal"] },
-];
+  { id: "diamond", owner: "red", d: "M12 2 22 12 12 22 2 12Z" },
+  { id: "cross", owner: "neutral", d: "M9 4h6v5h5v6h-5v5H9v-5H4V9h5Z", solid: true },
+  { id: "triangle", owner: "blue", d: "M12 3 22 20H2Z" },
+  { id: "barcode", owner: "blue", d: "M4 4v16M7 4v16M11 4v16M14 4v16M20 4v16" },
+  { id: "square", owner: "red", d: "M4 4h16v16H4Z" },
+  { id: "circle", owner: "neutral", d: ring },
+  { id: "clover", owner: "red", d: "M12 6C6-2-2 6 6 12c-8 6 0 14 6 6 6 8 14 0 6-6 8-6 0-14-6-6Z", solid: true },
+  { id: "pick", owner: "blue", d: ring + "M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8" },
+  { id: "honeycomb", owner: "red", d: "M2 12 7 4h10l5 8-5 8H7Z" },
+  { id: "spark", owner: "blue", d: "M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2Z", solid: true },
+  { id: "moon", owner: "blue", d: ring + "M12 3v18a9 9 0 0 1 0-18", solid: true },
+  { id: "kite", owner: "red", d: "M12 2 19 9 12 22 5 9ZM5 9h14M12 2v20" },
+  { id: "grid", owner: "neutral", d: "M3 3h18v18H3ZM9 3v18M15 3v18M3 9h18M3 15h18" },
+  { id: "funnel", owner: "blue", d: "M3 4h18l-9 16Z" },
+  { id: "peaks", owner: "assassin", d: "M2 19 8 7 14 19ZM10 11l4-7 8 15h-8" },
+  { id: "arrow", owner: "red", d: "M4 20 20 4M6 4h14v14" },
+  { id: "wave", owner: "neutral", d: "M2 15q5-12 10-3t10-3" },
+  { id: "sunset", owner: "blue", d: "M3 15a9 9 0 0 1 18 0ZM5 19h14" },
+  { id: "gem", owner: "blue", d: "M3 9 7 4H17L21 9ZM3 13h18l-9 8Z", solid: true },
+  { id: "window", owner: "red", d: "M3 3h18v18H3ZM3 12h18M12 3v18" },
+] as const satisfies readonly Tile[];
 
-export function Namecode() {
+const outcomes = [
+  ["confirm", "done", "reveal"],
+  ["miss", "miss", "neutral"],
+  ["red", "red", "opponent"],
+  ["assassin", "assassin", "loss"],
+] as const;
+
+function Captain() {
   return (
-    <div className={styles.turn}>
-      <div className={styles.board} aria-hidden="true">
-        {board.map(({ d, solid, choice }) => {
-          const symbol = (
-            <svg viewBox="0 0 24 24" fill={solid ? "currentColor" : "none"} fillRule="evenodd"
+    <svg aria-hidden="true" viewBox="0 0 156 148" fill="none" stroke="currentColor"
+      strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M82 54 119 11" />
+      <circle fill="#ff805d" cx="119" cy="11" r="8" />
+      <path fill="#ff7851" d="M20 49Q19 32 40 32h73q17 0 23 12l10 17v59q0 19-21 19H44l-22-15Z" />
+      <rect x="12" y="36" width="119" height="94" rx="19" fill="#fff6df" />
+      <rect x="23" y="48" width="97" height="53" rx="15" fill="currentColor" />
+      <path stroke="#fef3cf" strokeWidth="10" d="M47 65v13m47-13v13" />
+      <path stroke="#fef3cf" strokeWidth="3.5" d="M65 82q6 7 12 0" />
+      <path d="M32 111h27m-27 9h27" strokeWidth="4" />
+      <circle fill="#ff7653" cx="103" cy="115" r="9" />
+      <path d="m103 115 4-4" strokeWidth="3" />
+    </svg>
+  );
+}
+
+function Board() {
+  return (
+    <fieldset className={styles.board}>
+      <legend>{copy["projects-namecode-board"]}</legend>
+      {board.map(tile => {
+        const name = copy[`projects-namecode-${tile.id}`];
+        return (
+          <label key={tile.id} className={styles.card} htmlFor={`namecode-${tile.id}`} title={name}>
+            <input type="radio" id={`namecode-${tile.id}`} name="namecode" value={tile.id}
+              data-sky-value={tile.id} data-owner={tile.owner} aria-label={name} />
+            <svg aria-hidden="true" viewBox="0 0 24 24"
+              fill={"solid" in tile ? "currentColor" : "none"} fillRule="evenodd"
               stroke="currentColor" strokeWidth="2.15" strokeLinejoin="round">
-              <path d={d} />
+              <path d={tile.d} />
             </svg>
-          );
-          return choice ? (
-            <label key={d} className={styles.card} htmlFor={`namecode-${choice}`}>{symbol}</label>
-          ) : <span key={d}>{symbol}</span>;
-        })}
-      </div>
-      <fieldset className={styles.steps}>
-        <legend>
-          <svg viewBox="0 0 48 40" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-            <path d="M27 10 34 2M6 14q-4 6-1 12m37-12q4 6 1 12" />
-            <rect x="10" y="9" width="28" height="27" rx="6" fill="#fff8e6" />
-            <rect x="14" y="13" width="20" height="12" rx="4" fill="currentColor" />
-            <path stroke="#fff8e6" d="M20 17v3m8-3v3" />
-            <path d="M15 30h7" /><circle cx="30" cy="30" r="2.5" fill="#ff7956" />
-          </svg>
-          {copy["projects-namecode-clue"]}
-        </legend>
-        <div className={styles.actions}>
-          {steps.map(({ id, action }) => (
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+// The native form resets both the mark and its confirmation. No player,
+// device or server is connected to this local, two-role example.
+export function Namecode({ standalone = false }: { standalone?: boolean } = {}) {
+  const Heading = standalone ? "h1" : "h2";
+  return (
+    <div className={styles.game}>
+      <header className={styles.heading}>
+        <div>
+          <span>{copy["projects-boxjack"]}</span>
+          <Heading id="rooftop-title">{copy["projects-namecode"]}</Heading>
+        </div>
+        <p>{copy["projects-namecode-intro"]}</p>
+      </header>
+      <form className={styles.turn} autoComplete="off">
+        <div className={styles.clue}>
+          <Captain />
+          <div>
+            <span>{copy["projects-namecode-title"]}</span>
+            <strong>{copy["projects-namecode-clue"]}</strong>
+          </div>
+        </div>
+        <Board />
+        <div className={styles.panel}>
+          <span>{copy["projects-namecode-blue-team"]}</span>
+          <div role="status" aria-atomic="true">
+            <div data-step="clue"><strong>{copy["projects-namecode-first"]}</strong>{copy["projects-namecode-hint"]}</div>
+            <div data-step="pending"><strong>{copy["projects-namecode-wait"]}</strong>{copy["projects-namecode-pending"]}</div>
+            {outcomes.map(([id, status, hint]) => (
+              <div key={id} data-step={id}>
+                <strong>{copy[`projects-namecode-${status}`]}</strong>
+                {copy[`projects-namecode-${hint}`]}
+              </div>
+            ))}
+          </div>
+          {outcomes.map(([id]) => (
             <label key={id} data-action={id}>
-              <input type="radio" name="namecode" value={id} data-sky-value={id} id={`namecode-${id}`}
-                defaultChecked={id === "clue"} aria-label={action} />
-              <span>{action}</span>
+              <input type="checkbox" data-sky-value={id === "confirm" ? "confirm" : "miss"} />
+              <span>{copy["projects-namecode-confirm"]}</span>
             </label>
           ))}
-          <span aria-hidden="true">{copy["projects-namecode-confirm"]}</span>
+          <button type="reset">{copy["projects-namecode-start"]}</button>
         </div>
-        <div className={styles.messages} aria-live="polite" aria-atomic="true">
-          {steps.map(({ id, status, line }) => (
-            <div key={id} data-step={id}><strong>{status}</strong>{line}</div>
-          ))}
-        </div>
-      </fieldset>
+      </form>
     </div>
   );
 }

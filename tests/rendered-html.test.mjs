@@ -393,10 +393,25 @@ test("Play links to canonical standalone examples and still honors directory boo
     assert.equal(canonical, `https://anish-shah-is.online${path}`);
     assert.deepEqual([...markup.matchAll(/data-study="([^"]+)"/gu)].map(match => match[1]), [id]);
     assert.match(markup, /<h1\b[^>]*id="rooftop-title"/u);
+    assert.equal(markup.match(/<h1\b/gu)?.length, 1, id);
+    assert.ok(markup.includes("data-exhibition"), id);
+    assert.doesNotMatch(markup, /data-room-project-links|id="project-note"|href="#project-note"|href="\/play\/projects\/[\w-]+" rel="next"/u, id);
+    assert.ok(markup.includes('href="/play/projects"'), id);
+    if (id === "naviwatch") assert.equal(markup.match(/src="\/assets\/play\/projects\/navi\/\d[^"]+\.png"/g)?.length, 5);
+    if (id === "home-pi") assert.match(markup, /src="\/assets\/play\/projects\/house\.svg"/);
+    if (id === "namecode") assert.equal(markup.match(/type="radio"/g)?.length, 20);
+    if (id === "lantern-crew") assert.equal(markup.match(/data-portrait=/g)?.length, 8);
+    if (id === "pedal-partner") {
+      assert.match(markup, /src="\/assets\/play\/projects\/vex\/angle-00.webp"/u);
+      assert.doesNotMatch(markup, /plates\/pedal-partner.jpg|<canvas\b/iu);
+      assert.match(markup, /levelup_banner\.png/);
+      assert.doesNotMatch(markup, /night-shift|refinger|pedal-pluck|Night Shift/i);
+    }
     if (id === "three-keys") {
-      assert.match(markup, /id="cue-notes"/);
-      const screening = markup.slice(markup.indexOf('id="screening"'), markup.indexOf('id="cue-notes"'));
-      assert.equal(screening.match(/<h([1-6])\b/u)?.[1], "2");
+      assert.match(markup, /id="screening"/);
+      assert.doesNotMatch(markup, /cue-notes|Before the drop|Instrument study|reabd-camera/i);
+      const screening = markup.slice(markup.indexOf('id="screening"'), markup.indexOf("</article>"));
+      assert.deepEqual([...screening.matchAll(/<h([1-6])\b/gu)].map(match => match[1]), ["1"]);
       const players = markup.match(/<video\b[^>]*>/gu) ?? [];
       assert.equal(players.length, 1);
       assert.match(players[0], /\bcontrols\b/iu);
@@ -412,7 +427,18 @@ test("Play links to canonical standalone examples and still honors directory boo
     } else {
       assert.doesNotMatch(markup, /<video\b|\.mp4/u);
     }
-    if (id === "psp-listings") assert.ok(markup.includes('href="https://myrient-memorial.vercel.app/"'));
+    if (id === "psp-listings") {
+      assert.ok(markup.includes('id="psp-directory"'));
+      assert.ok(!markup.includes("myrient-memorial.vercel.app"));
+      assert.doesNotMatch(markup, /\.zip\b|filename|\?edition=|\sdownload[ =>]/iu);
+      assert.match(markup, /psp\.webp/);
+      assert.match(markup, /2\.13 TiB/);
+      assert.doesNotMatch(markup.match(/<tbody\b[^>]*>[\s\S]*?<\/tbody>/iu)[0], /<a\b|<details\b/u);
+      const pasted = await renderWithoutFollowingRedirect(path + "?q=Example%20%28Japan%29.ZIP");
+      assert.equal(pasted.status, 307);
+      assert.equal(pasted.headers.get("location"), path + "#psp-directory");
+      assert.doesNotMatch(await pasted.text(), /\.zip\b/iu);
+    }
     if (id === "chord-positions") assert.equal(markup.match(/<audio\b[^>]*preload="none"/g)?.length, 8);
     assert.match(markup, /href="\/play\?view=directory"/u);
     assert.doesNotMatch(markup, /data-room-static-stage|<canvas\b|<link\b(?=[^>]*rel="preload")[^>]*href="\/assets\/play\//iu);

@@ -105,7 +105,7 @@ const rows = fixture.alternatives.map((row, i) => {
       peakChanges: peaks.map(v => Number(v.toFixed(2))), accepted, eligible,
     });
   }
-  return { id, cost, reduction, passes, retained };
+  return { id, cost, reduction, passes, retained, units: row.additional_units, peaks };
 });
 assert.equal(rows.length, 220);
 assert.equal(guidedVectors.size, rows.length);
@@ -121,13 +121,24 @@ const qualifying = new Set(screens.flatMap(s => s.qualifying));
 const designs = rows.filter(r => r.retained || qualifying.has(r.id)).map(r => ({
   id: r.id, costUSD: Math.round(r.cost), reduction: Number(r.reduction.toFixed(3)), retained: r.retained,
 }));
+// Preserve the four room signals, then show the overlooked plan from the
+// opening budget. Its recorded peak metrics exist even without the run files.
+const illustrated = [...cedar.designs.map(plan => plan.id), ...screens[1].qualifying];
+assert.equal(new Set(illustrated).size, 5);
+const illustrations = illustrated.map(id => {
+  const { units, peaks } = rows.find(row => row.id === id);
+  return {
+    id, beds: units.S1_BIO, pavement: units.S1_PP, gardens: units.S2_RG,
+    barrels: units.S2_RB, peakChanges: peaks.map(value => Number(value.toFixed(2))),
+  };
+});
 const result = {
   version: 1, source: cedar.source, sha256: createHash("sha256").update(bytes).digest("hex"),
   benchmark: {
     path: benchmarkPath, sha256: createHash("sha256").update(benchmarkBytes).digest("hex"),
     designCount: exhaustive.length,
   },
-  designCount: rows.length, screens, designs,
+  designCount: rows.length, horizonYears: years, screens, designs, illustrations,
 };
 const json = JSON.stringify(result, null, 2) + "\n";
 if (mode === "--write") writeFileSync(output, json);

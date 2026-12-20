@@ -193,11 +193,11 @@ same order. The eight object routes keep their actions.
 | 1 | Reabd, Etch and FlowBlock’s Orbit |
 | 2 | Toraneko, TabToPitch and Nihongo Partner with Quizumi |
 | 3 | Commander, Myrient and Boxjack |
-| 4 | Cedar Trace, Ridgeway and FlowBlock’s Hero hold |
+| 4 | Cedar Trace, Ridgeway and FlowBlock’s take review |
 | 5 | NaviWatch, PedalPartner and Home Pi |
 
 `lib/play-side-projects.ts` maps 13 projects to 15 studies. The tower cycles
-through five sets of three lights. The directory groups studies by six subjects,
+through five sets of three lights. The directory groups studies by eight subjects,
 placing PedalPartner under Sound and NaviWatch and Home Pi under Everyday tools.
 The two FlowBlock views cross-link, as do Commander and Boxjack.
 Escape returns to the initiating control without
@@ -208,8 +208,12 @@ or controls. The object directory still lists every study by subject.
 Use `studyHref(id)` for a shareable path such as `/play/projects/cedar-trace`.
 Every study has a direct path without a query or fragment.
 `app/play/projects/[study]/page.tsx` presents one example, with links to
-**Objects list**, **All projects** and the other studies. The page works
-without JavaScript and starts no 3D renderer. Unknown studies return 404.
+**Objects list** and **All projects**. Each of the 15 studies owns its
+heading, context and interaction. `RooftopStudy.tsx` mounts the same
+component with an h1 on its own page or h2 in the room. It handles the
+optional source or companion links and the skyline response. Keep the
+full index on its own route. Every page works without JavaScript and
+starts no 3D renderer. Unknown studies return 404.
 
 Old `/play?view=directory&rooftop=<id>#rooftop` bookmarks still open an
 example below the object directory. Both routes use `resolveStudy` to match
@@ -224,34 +228,81 @@ Room entry fetches no study media. Audio requires a play action.
   comparison uses `play-cedar-screen.v1.json` for five budgets. Keep the
   four retained examples, 220 guided designs and 699 benchmark alternatives
   distinct. The exporter checks the guided rows against the full benchmark.
-- `play-orbit.v1.json` holds the 41 planned camera positions. The table
-  preserves every pose without JavaScript. The bottle view is illustrative.
-- Reabd keeps the `three-keys` path. The cue drawings illustrate frames 893
-  and 927 at 60 fps. The screening room offers five approved full music videos
-  with sound. Keep the flashing imagery and sound warning before playback.
-  Use one native player with controls and `preload="none"`. Selecting a film
-  must neither fetch video bytes nor start playback. Keep direct links to all
-  five files available without JavaScript.
-- The index pairs the Reabd cue drawing with 14 JPEG plates. Etch’s contour
-  prints are separate from its three original rasters.
-- `PracticeTools.tsx` uses native radio buttons for three local comparisons.
-  NaviWatch tests a 340 ms mic delay against eight generated samples.
-  PedalPartner distinguishes a sustained B from a second pluck. Home Pi
-  shows a receiver noticing three missed check-ins on a fictional timeline.
-  None of these examples uses a live microphone, device or service. Only the
-  standalone PedalPartner page includes Refinger 6, which moves the same
-  five pitches to a second guitar position.
-- TabToPitch uses eight CC0 synthesized guitar strums from the study collection.
-  Preserve native controls and `preload="none"`. The Toraneko parts come from
-  a separate score. `Commander.deck.ts` counts a shared card once, in cents.
-  A missing quote keeps the balance unknown even when the subtotal is known.
-- `play-psp-examples.v1.json` carries eight records for the room. Only the
-  standalone memorial imports `lib/server/play-archive.ts` and the full
-  `play-psp-listings.v1.json` capture. Search, region, sort and page selection
-  return up to 24 rows. Keep the 3,449 filenames, 2,147 distinct title strings
-  and 28 region tags separate. Edition links use the immutable capture row
-  number and omit the search. Agent and canonical URLs stay query-free.
-  Do not add download links.
+  `FieldScenes.tsx` draws five plans with their added treatment quantities.
+  Their positions are illustrative. The fifth is ALT-006, the sole guided
+  plan to pass at $185,000. Use its four peak differences for its skyline
+  signal too. Ridgeway compares the same 48 model cells before and after
+  the proposal, with one intensity scale across all four scenarios.
+  The electrical current represents modeled connectivity. The example
+  contains no wildlife counts or real crossing locations.
+- The directory opens FlowBlock on `orbit`, with `hero-hold` as a second
+  tab. The two stable links and the nine approved primary agent studies
+  keep their existing IDs. `play-orbit.v1.json` stores three five-second
+  camera moves in the authored studio. Each has 41 poses for the camera and
+  operator. The right path meets the light stand, the center path puts the
+  operator against the case and the left path clears both. These are
+  modeled clearances. The viewfinder is illustrative. Without JavaScript
+  each radio shows the relevant pose and the verdict for that whole path.
+  Play runs once on request. The separate take review compares the same
+  five-second synthetic clip with two briefs. Only the requested duration
+  changes.
+  Run `scripts/extract-flowblock-orbit.mjs` separately from the pinned
+  FlowBlock checkout. Its regression fixture adds the center check to the
+  two bearings recorded in the integration test. `scripts/export-play-orbit.mjs`
+  verifies the reviewed digest and reads only that offline JSON.
+- Reabd keeps the `three-keys` path. Its five approved music videos share a
+  native player with controls and `preload="none"`. Keep the flashing imagery
+  and sound warning before playback. Choosing a film changes the room lights
+  and poster. Only pressing play may start playback or load video bytes.
+  Keep direct links to all five files available without JavaScript.
+- Etch reconstructs the grayscale source from its procedural masks.
+  The scattered prints come from the tool. The curved prints are separate
+  lettering studies. Both compare against the same source. The split stays
+  centered without JavaScript and otherwise persists across styles and zooms.
+- `Vex.tsx` shows the PedalPartner R1.3 CAD assembly, cutaway, ports and four
+  firmware screens. Preserve the first angle and native view choices without
+  JavaScript. `VexTurntable.tsx` selects one of 24 projections by drag or
+  keyboard. The view, angle and display controls drive the room lights.
+- `PracticeTools.tsx` presents five original simulator captures from
+  NaviWatch `8f53c7e` under `art/store`. The watch case comes from
+  `tools/field-guide/watch.svg`. The screens use fictional examples from
+  different days. Never request a microphone or a watch connection.
+  Home Pi uses the living room from the household guide at `d5d59a9`
+  (`docs/guide/art/home-1.svg` with label lines removed), an optional
+  lamp switch and a separate outside receiver. The missed check-ins
+  follow the fictional times in `08-watch.json`. Never contact a device.
+- `Station.tsx` demonstrates the Quizumi subtitle workflow using the
+  original station dialogue and particle choices from Nihongo Partner
+  `0624965`, `src/sample/dialogue.ts`. No user files or media are involved.
+- TabToPitch uses eight CC0 synthesized guitar strums. The two positions
+  and the high string pitches follow the score at `bcf8125`. The five
+  Toraneko stems and rhythm tab come from a separate example, bars 5 and
+  6 of the same score for that demo. `Guitar.tsx` keeps native playback
+  and `preload="none"`. Enhanced players stop the previous part and use
+  recorded time for the playhead. Reduced motion hides the sweep.
+- `Commander.deck.ts` counts a shared card once, in cents. A missing quote
+  keeps the balance unknown. The eight fictional card illustrations come
+  from the same tabletop fixture. Namecode uses its 20 symbols, with
+  eight blue, seven red, four neutral and one assassin. The single
+  local turn uses the same screen for both players. A native form reset
+  clears both choices without JavaScript.
+- `scripts/room/export-psp-listings.mjs` verifies the complete March 30
+  capture before dropping original filenames. It keeps row order, title,
+  region tags, disc number, listing timestamp and the displayed size.
+  `play-psp-examples.v1.json` carries only totals and ranks for the room.
+  The 3,449 listings have 2,147 distinct title strings. The 28 region tags
+  can overlap. Totals are estimates from rounded sizes, including all
+  matching listings across pages. Only the standalone memorial imports
+  `lib/server/play-archive.ts` and `play-psp-listings.v1.json`. Keep the
+  table read-only and bounded to 24 rows per page. Older bookmarks can
+  highlight a row. Neither the screen nor the table links to individual
+  items, files or an external catalog.
+- `psp.webp` is a front render of [Sony PSP by Ilya Ostrovsky](https://sketchfab.com/3d-models/sony-psp-dca89d10ec304d0cab76837750df7761),
+  licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  The original model is in Myrient Memorial at `f2cb46d`. The static render
+  replaces its display with a transparent opening for the HTML menu.
+  Keep the visible credit and license with the viewer. Both the menu and
+  directional pad use native radio controls.
 
 `after-dark-city.ts` draws the orthographic skyline when the layout or signs
 change, then releases the temporary meshes and multisampled framebuffer.

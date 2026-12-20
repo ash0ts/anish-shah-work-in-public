@@ -98,19 +98,20 @@ function workCandidates(bundle: AnishContentBundle, selector: Selector) {
 
 // Search only the reviewed public names and subjects. Companion studies
 // resolve to their parent sign, with no new URL or ID in the v1 protocol.
+// Preserve the former Experiments topic across the print, language and games groups.
 const subjects = {
-  quizumi: "Japanese language subtitles",
+  quizumi: "Japanese language subtitles experiments",
   "tab-to-pitch": "music guitar tabs fretboard",
   toraneko: "music guitar tabs transcription",
   flowblock: "filmmaking cinematography storyboard",
   cedar: "stormwater green infrastructure",
   eco: "ecology connectivity",
-  etch: "typography generative art",
+  etch: "typography generative art experiments",
   reabd: "music video TouchDesigner",
   naviwatch: "watch speech timing",
   "pedal-partner": "guitar practice",
   "home-pi": "household alerts",
-  commander: "tabletop games",
+  commander: "tabletop games experiments",
   myrient: "games archive catalog",
 } satisfies Record<SideProject["id"], string>;
 
@@ -123,7 +124,7 @@ function playCandidates() {
       summary: SITE_COPY.play[`side-project-${id}-summary`],
     };
     const section = projectGroups.find(group => group.studies.some(study => study === studies[0]));
-    const topics = [id, section?.name, subjects[id], ...studies.flatMap(study => {
+    const topics = [id, section?.id, section?.name, subjects[id], ...studies.flatMap(study => {
       const { title, tool } = studyCopy(study);
       return [study, study.replaceAll("-", " "), title, tool];
     })];

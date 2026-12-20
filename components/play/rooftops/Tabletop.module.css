@@ -1,142 +1,176 @@
-.turn {
-  --ink: #131939;
+.game {
+  --ink: #121537;
   --highlight: #ffdc58;
-  --paper: #fff8e6;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.75rem), 1fr));
-  gap: 1.1rem;
-  align-items: center;
-  background: #3146cf;
-  border-radius: .74rem;
-  padding: clamp(.7rem, 4%, 1.3rem);
-  color: var(--ink);
-  font-size: .96rem;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
+  --card: #fff8e6;
+  container: party / inline-size;
+  background:
+    radial-gradient(circle at 2px 2px, #d4baff39 1px, transparent 1.5px) 0 0 / 19px 19px,
+    radial-gradient(ellipse at 80% 110%, #92339d, transparent 62%),
+    linear-gradient(120deg, #232165, #352c99 75%);
+  color: var(--card);
+  padding: clamp(1.2rem, 3.5cqi, 3rem) 4cqi clamp(1.6rem, 4.35cqi, 3.5rem);
 }
-
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .8rem 1rem;
+}
+.heading p {
+  max-width: 38ch;
+  font-size: clamp(.97rem, 1.8cqi, 1.16rem);
+  text-wrap: pretty;
+}
+.heading span, .clue span, .panel > span {
+  font: 720 .86rem/1.25 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.heading span { color: var(--highlight); }
+.heading :is(h1,h2) {
+  font: italic 850 clamp(2.75rem, 7cqi, 4.6rem)/.98 var(--font-display);
+  font-variation-settings: "CASL" 1, "MONO" 0, "slnt" -10;
+  letter-spacing: -.075em;
+  text-shadow: .035em .05em 0 var(--ink);
+  margin: .08em 0 0;
+}
+.turn {
+  display: grid;
+  grid-template-columns: minmax(0, 40fr) minmax(0, 55fr);
+  align-items: center;
+  gap: clamp(1rem, 2.4cqi, 1.6rem) 5cqi;
+  margin-top: clamp(1.2rem, 3.5cqi, 2.5rem);
+  color: var(--ink);
+}
+.clue { display: flex; align-items: center; gap: 6%; align-self: end; }
+.clue svg { width: 38%; height: auto; transform: rotate(-10deg); }
+.clue > div {
+  flex: 1;
+  position: relative;
+  background: var(--highlight);
+  border: 3px solid;
+  border-radius: 1.45rem;
+  box-shadow: .25rem .25rem 0 var(--ink);
+  transform: rotate(3deg);
+  text-align: center;
+  padding-block: clamp(.6rem, 1.2cqi, .9rem);
+}
+.clue > div::before {
+  content: "";
+  position: absolute;
+  width: 1rem;
+  height: 1rem;
+  top: 50%;
+  left: -.6rem;
+  background: inherit;
+  border-left: 3px solid;
+  border-bottom: 3px solid;
+  transform: skewY(-20deg) rotate(45deg);
+}
+.clue strong { display: block; font: 800 clamp(2rem, 5.75cqi, 3.7rem)/1 var(--font-body); letter-spacing: -.065em; }
 .board {
   display: grid;
+  grid-area: 1 / 2 / 3;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: .5rem .34rem;
-  justify-self: center;
-  width: min(100%, 18rem);
+  gap: clamp(.5rem, 1.35cqi, .92rem) clamp(.28rem, .97cqi, .68rem);
+  width: 100%;
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
 }
-.board > * {
+.turn input, .board legend { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.card {
   display: grid;
   place-items: center;
-  min-width: 0;
-  width: 100%;
+  position: relative;
   aspect-ratio: 1;
-  border-radius: .48rem;
+  border-radius: 16%;
   border: 2px solid var(--ink);
-  background: var(--paper);
-  box-shadow: inset 0 -3px #141c392b, 0 3px var(--ink);
+  background: var(--card);
+  box-shadow: inset 0 -.28rem #241e4521, 0 .25rem var(--ink);
 }
-.board svg { width: 65%; height: auto; }
-.board .card {
+.card svg { width: 62%; height: auto; }
+.card:has(:focus-visible) { outline: 3px solid white; outline-offset: 2px; }
+.card:hover { transform: translateY(-.2rem); }
+.card:has(:checked) {
   background: var(--highlight);
-  cursor: pointer;
+  box-shadow: 0 0 0 2px var(--highlight), 0 .45rem var(--ink);
+  transform: translateY(-.35rem) rotate(-4deg);
 }
-.board .card:hover { transform: translateY(-2px); }
-.turn:has([value="circle"]:checked) [for="namecode-circle"],
-.turn:has([value="pick"]:checked) [for="namecode-pick"] {
-  border: 2px dashed;
-  background: #fff098;
-  transform: translateY(-.18rem) rotate(-5deg);
+.panel {
+  background: var(--card);
+  align-self: start;
+  border: 3px solid var(--ink);
+  box-shadow: .36rem .36rem var(--ink);
+  border-radius: 1.3rem;
+  padding: clamp(.85rem, 2.5cqi, 1.7rem);
+  font-size: clamp(1rem, 1.75cqi, 1.15rem);
+  line-height: 1.34;
 }
-.turn:has([value="confirm"]:checked) [for="namecode-pick"],
-.turn:has([value="miss"]:checked) [for="namecode-circle"] {
-  color: white;
-  background: #275fb6;
-  border: 3px double #97caff;
-  transform: rotateY(180deg);
-}
-.turn:has([value="miss"]:checked) [for="namecode-circle"] {
-  background: #575062;
-  border-color: #dad2e2;
-}
-.steps {
-  min-width: 0;
-  padding: 0 .7rem .8rem;
-  border: 2px solid var(--ink);
-  border-radius: 1rem;
-  background: var(--paper);
-  box-shadow: 3px 4px var(--ink);
-  margin: 0;
-}
-.steps legend {
-  padding: .35rem .7rem;
-  background: var(--highlight);
-  border: 2px solid;
-  border-radius: .7rem;
-  transform: rotate(-2deg);
-  font: italic 850 1.6rem/1 var(--font-body);
+.panel > span { color: #24399e; }
+.panel strong {
+  display: block;
+  margin-block: .25rem .5rem;
+  font: 800 clamp(1.45rem, 3.5cqi, 2.3rem)/1.1 var(--font-display);
   letter-spacing: -.045em;
 }
-.steps legend svg { width: 2.7rem; display: inline-block; vertical-align: middle; margin-right: .35rem; transform: rotate(-9deg); }
-.actions {
+.panel [data-action] span, .panel button {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: .32rem;
-  margin-block: .85rem;
-}
-.actions label { min-width: 0; position: relative; }
-.actions > [aria-hidden], .actions :is([data-action="miss"], [data-action="confirm"]) {
-  display: none;
-  grid-column: 1 / -1;
-  grid-row: 2;
-}
-.actions:has([value="clue"]:checked) > span {
-  display: flex;
-  border: 1px dashed;
-  color: #595962;
-  box-shadow: none;
-  cursor: default;
-}
-.actions:has(:is([value="circle"],[value="miss"]):checked) [data-action="miss"],
-.actions:has(:is([value="pick"],[value="confirm"]):checked) [data-action="confirm"] { display: block; }
-.actions input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.actions span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  place-items: center;
+  width: 100%;
+  margin-top: .85rem;
+  padding: .52rem;
   min-height: 44px;
-  padding: .28rem;
-  border: 1.5px solid var(--ink);
-  border-radius: .46rem;
-  box-shadow: 0 2px var(--ink);
-  font-weight: 720;
-  line-height: 1.13;
-  font-size: .875rem;
-  cursor: pointer;
-}
-.actions span { height: 100%; text-align: center; text-wrap: balance; }
-.actions label span:hover { background: #f7e6b1; }
-.actions input:checked + span {
+  border: 2px solid;
   background: var(--highlight);
-  box-shadow: none;
-  transform: translateY(2px);
+  color: var(--ink);
+  box-shadow: 0 .18rem var(--ink);
+  border-radius: .78rem;
+  font-weight: 750;
 }
-.actions input:focus-visible + span {
-  outline: 2px solid #2049cb;
-  outline-offset: 1px;
+.panel input:focus-visible + span, .panel button:focus-visible { outline: 3px solid #3242b7; outline-offset: 3px; }
+.panel label:hover span, .panel button:hover { background: #ffad64; }
+.panel [data-step], .panel [data-action], .panel button { display: none; }
+.turn:not(:has([data-owner]:checked)) [data-step="clue"],
+.turn:has([data-owner]:checked):not(:has([type="checkbox"]:checked)) [data-step="pending"],
+.turn:has([data-owner="blue"]:checked) [data-action="confirm"],
+.turn:has([data-owner="red"]:checked) [data-action="red"],
+.turn:has([data-owner="assassin"]:checked) [data-action="assassin"],
+.turn:has([data-owner="neutral"]:checked) [data-action="miss"],
+.turn:has([data-action="confirm"] :checked) [data-step="confirm"],
+.turn:has([data-action="red"] :checked) [data-step="red"],
+.turn:has([data-action="assassin"] :checked) [data-step="assassin"],
+.turn:has([data-action="miss"] :checked) [data-step="miss"],
+.turn:has([type="checkbox"]:checked) button { display: block; }
+.turn:has([type="checkbox"]:checked) .card { pointer-events: none; transform: none; }
+.turn:has([type="checkbox"]:checked) .board input,
+.turn:has([type="checkbox"]:checked) .panel [data-action] { display: none; }
+.turn:has([type="checkbox"]:checked) .card:has(:checked) {
+  background: #2359be;
+  color: white;
+  box-shadow: 0 0 0 2px white, 0 .25rem var(--ink);
 }
-.messages { min-height: 5.45em; font-size: .92rem; }
-.messages strong { display: block; margin-bottom: .3rem; color: #2637ad; font-weight: 800; }
-.messages > div { display: none; }
-.steps:has([value="clue"]:checked) [data-step="clue"],
-.steps:has([value="circle"]:checked) [data-step="circle"],
-.steps:has([value="miss"]:checked) [data-step="miss"],
-.steps:has([value="pick"]:checked) [data-step="pick"],
-.steps:has([value="confirm"]:checked) [data-step="confirm"] { display: block; }
+.turn:has([type="checkbox"]:checked) .card:has([data-owner="red"]:checked) { background: #bf283b; }
+.turn:has([type="checkbox"]:checked) .card:has([data-owner="neutral"]:checked) { background: #665c76; }
+.turn:has([type="checkbox"]:checked) .card:has([data-owner="assassin"]:checked) { background: #140e1e; }
 
+@container party (max-width: 45rem) {
+  .turn { grid-template-columns: minmax(0, 1fr); margin-inline: auto; max-width: 28rem; }
+  .board { grid-area: auto; }
+  .clue { gap: 8%; justify-content: center; }
+  .clue svg { width: 24%; }
+  .clue > div { flex: 0 1 55%; padding-block: .25rem; }
+  .clue span { font-size: .72rem; }
+  .clue strong { font-size: 1.8rem; }
+  .heading p { max-width: 45ch; }
+  .panel { margin-top: .25rem; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .card { transition: transform .32s var(--ease-out), background-color .22s, color .22s; }
+  .card { transition: transform .2s ease, background-color .2s ease; }
 }
 @media (forced-colors: active) {
-  .turn:has([value="confirm"]:checked) [for="namecode-pick"],
-  .turn:has([value="miss"]:checked) [for="namecode-circle"],
-  .actions input:checked + span { color: HighlightText; background: Highlight; border: 3px double HighlightText; }
-  .actions input:focus + span { outline-color: Highlight; }
+  .card:has(:checked) { outline: 4px double Highlight; background: Highlight; color: HighlightText; }
+  .card:has(:focus-visible) { outline: 3px solid Highlight; }
 }

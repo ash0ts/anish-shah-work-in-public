@@ -39,7 +39,8 @@ curl -sS http://localhost:3000/api/portfolio/context/v1 \
 - A Work theme ID or label uses the same mapping as the archive. Otherwise
   each term must occur in public title, summary or topic fields. Work also
   matches public organization names, roles and skills. Play matches sign IDs,
-  directory groups, public study names and reviewed subjects. An exact
+  directory group IDs and labels, public study names and reviewed subjects.
+  The former Experiments topic still finds Quizumi, Etch and Commander. An exact
   short title ranks first. Ties keep publication or room order. There is no
   pagination, wildcard or bulk operation.
 

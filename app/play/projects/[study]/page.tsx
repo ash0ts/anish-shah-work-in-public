@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { studyCopy } from "@/lib/play-project-copy";
 import { RooftopStudy } from "@/components/play/rooftops/RooftopStudy";
-import { ProjectLinks } from "@/components/play/room-platform/SideProjects";
+import { ExperienceAudioControl } from "@/components/experience-audio/ExperienceAudioProvider";
 import styles from "@/components/play/room-platform/RoomOverview.module.css";
-import { SITE_COPY } from "@/lib/copy";
 import { resolveStudy, studyHref } from "@/lib/play-side-projects";
 import { hasPublicQuery, publicPageMetadata } from "@/lib/seo";
 
@@ -37,13 +36,9 @@ export default async function ProjectStudyPage({ params, searchParams }: PagePro
 
   return (
     <main className={`site-main ${styles.page}`} id="main">
-      <RooftopStudy {...selected} standalone>
+      <RooftopStudy {...selected} standalone audioControl={<ExperienceAudioControl />}>
         {Directory && <Directory query={await searchParams} />}
       </RooftopStudy>
-      <section className={styles.projects}>
-        <h2>{SITE_COPY.play["side-projects-title"]}</h2>
-        <ProjectLinks className={styles.projectLinks} />
-      </section>
     </main>
   );
 }

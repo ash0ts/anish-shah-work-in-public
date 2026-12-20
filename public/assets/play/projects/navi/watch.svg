@@ -1,0 +1,79 @@
+<svg viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="case">
+  <defs>
+    <linearGradient id="band">
+      <stop stop-color="#867a68"/><stop offset=".02" stop-color="#c0b5a3"/>
+      <stop offset=".08" stop-color="#ebdfcd"/><stop offset=".30" stop-color="#f7f1e8"/>
+      <stop offset=".8" stop-color="#e8e0cf"/><stop offset=".97" stop-color="#c1b7a3"/><stop offset="1" stop-color="#776d60"/>
+    </linearGradient>
+    <linearGradient id="bandTurn" x2="0" y2="1">
+      <stop stop-color="#9f9483"/><stop offset=".35" stop-color="#f7f0e7"/>
+      <stop offset=".6" stop-color="#fffcf3"/><stop offset=".9" stop-color="#9e8f7f"/><stop offset="1" stop-color="#493828"/>
+    </linearGradient>
+    <linearGradient id="alloy" x1=".12" x2=".86" y1="0" y2="1">
+      <stop stop-color="#776550"/><stop offset=".18" stop-color="#e1c6a0"/>
+      <stop offset=".29" stop-color="#f2debf"/><stop offset=".47" stop-color="#b29976"/>
+      <stop offset=".6" stop-color="#74604d"/><stop offset=".78" stop-color="#b69c7b"/>
+      <stop offset=".95" stop-color="#eddac1"/><stop offset="1" stop-color="#958067"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" x2="1" y1=".28" y2=".8">
+      <stop stop-color="#f7e9d6"/><stop offset=".11" stop-color="#815e42"/><stop offset=".16" stop-color="#fff4df"/>
+      <stop offset=".36" stop-color="#a48e75"/><stop offset=".51" stop-color="#ede0cd"/>
+      <stop offset=".7" stop-color="#524639"/><stop offset=".87" stop-color="#edd2ab"/><stop offset="1" stop-color="#936d4d"/>
+    </linearGradient>
+    <linearGradient id="switch" x2="0" y2="1">
+      <stop stop-color="#594838"/><stop offset=".06" stop-color="#edcfab"/><stop offset=".21" stop-color="#b99774"/>
+      <stop offset=".45" stop-color="#f7e5cd"/><stop offset=".6" stop-color="#bfa384"/><stop offset=".91" stop-color="#8b6e51"/><stop offset="1" stop-color="#3f3125"/>
+    </linearGradient>
+    <pattern id="knurl" width="4" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 0H4" stroke="#543e2d" opacity=".49"/>
+    </pattern>
+    <g id="strap">
+      <path d="M175 103 180 4Q300 -3 420 4L425 103" fill="url(#band)" stroke="#aca18f"/>
+      <path d="M180 105V69Q300 54 420 69V105Z" fill="#342d26"/>
+      <path d="M100 166 148 38 177 26 182 100Z" fill="#7c6752"/>
+      <path d="M102 166 151 40 177 26 166 93Z" fill="url(#alloy)"/>
+      <path d="M500 166 452 38 423 26 418 100Z" fill="#705843"/>
+      <path d="M498 166 449 40 423 26 434 93Z" fill="url(#alloy)"/>
+      <path d="M181 13Q300 9 419 13V79Q300 72 181 79Z" fill="url(#bandTurn)" opacity=".6"/>
+      <path d="M181 12Q300 8 419 12" fill="none" stroke="#fff9f3" stroke-width="2"/>
+    </g>
+    <g id="pusher">
+      <rect x="540" y="269" width="24" height="62" rx="5" fill="#493b2b"/>
+      <rect x="550" y="270" width="20" height="60" rx="4" fill="url(#switch)" stroke="#685440"/>
+      <rect x="563" y="273" width="6" height="54" fill="url(#knurl)"/>
+      <path d="M559 271V329" stroke="#594635" stroke-width="1.6"/>
+    </g>
+    <g id="cut">
+      <path d="M293 43H307V65L300 69 293 65Z" fill="#6f5b45"/>
+      <path d="M300 43H307V65L300 69Z" fill="#f5e4ce"/>
+    </g>
+    <g id="hour">
+      <rect x="297" y="81" width="6" height="6" rx="2" fill="#848076"/>
+      <path d="M323 82L323 85M345 86L344 89M367 92L366 95M389 101L387 104" stroke="#848076" stroke-width="1.4"/>
+    </g>
+    <g id="twoHours"><use href="#hour"/><use href="#hour" transform="rotate(30 300 300)"/></g>
+  </defs>
+  <use href="#strap"/>
+  <use href="#strap" transform="rotate(180 300 300)"/>
+  <use href="#pusher" transform="rotate(180 300 300)"/>
+  <use href="#pusher" transform="rotate(210 300 300)"/>
+  <use href="#pusher" transform="rotate(30 300 300)"/>
+  <g transform="rotate(150 300 300)"><use href="#pusher" id="lowerLeft"/></g>
+  <g transform="rotate(-30 300 300)"><use href="#pusher" id="upperRight"/></g>
+  <rect x="524" y="212" width="37" height="176" rx="14" fill="url(#edge)" stroke="#75614e" stroke-width="2"/>
+  <circle cx="300" cy="302" r="258" fill="#76614e" stroke="#624b39" stroke-width="1.5"/>
+  <circle cx="300" cy="300" r="257" fill="url(#edge)"/>
+  <circle cx="300" cy="300" r="252" fill="url(#alloy)" stroke="#f4e3ce" stroke-width="1.5"/>
+  <g fill="none" stroke="#60482f" opacity=".22" stroke-width=".8">
+    <circle cx="300" cy="300" r="250"/><circle cx="300" cy="300" r="246"/>
+    <circle cx="300" cy="300" r="243"/><circle cx="300" cy="300" r="240"/>
+    <circle cx="300" cy="300" r="237"/>
+  </g>
+  <circle cx="300" cy="300" r="234" fill="url(#edge)" stroke="#826f57"/>
+  <circle cx="300" cy="300" r="230" fill="#121211" stroke="#3e3428" stroke-width="3"/>
+  <use href="#cut"/><use href="#cut" transform="rotate(60 300 300)"/><use href="#cut" transform="rotate(120 300 300)"/>
+  <use href="#cut" transform="rotate(180 300 300)"/><use href="#cut" transform="rotate(240 300 300)"/><use href="#cut" transform="rotate(300 300 300)"/>
+  <use href="#twoHours"/><use href="#twoHours" transform="rotate(60 300 300)"/><use href="#twoHours" transform="rotate(120 300 300)"/>
+  <use href="#twoHours" transform="rotate(180 300 300)"/><use href="#twoHours" transform="rotate(240 300 300)"/><use href="#twoHours" transform="rotate(300 300 300)"/>
+  <circle cx="300" cy="300" r="210" fill="#080f16" stroke="#000" stroke-width="4"/>
+</svg>
