@@ -27,6 +27,8 @@
 .watch { margin: 0; padding: 0; border: none; display: contents; }
 .watch legend, .watch input, .house input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 .watch label {
+  /* Anchor native arrow-key focus to the visible choice on wrapped rows. */
+  position: relative;
   grid-column: 1;
   display: flex;
   align-items: center;
@@ -40,12 +42,12 @@
 .watch label span { font: .82rem var(--font-mono); }
 .watch label::after { content: "›"; margin-left: auto; }
 .watch label:hover { color: var(--lime); }
-.watch input:checked + label {
+.watch label:has(input:checked) {
   color: var(--lime);
   border-top-color: currentColor;
 }
-.watch input:checked + label::after { content: "●"; font-size: .85rem; }
-.watch input:focus-visible + label, .house input:focus-visible + label {
+.watch label:has(input:checked)::after { content: "●"; font-size: .85rem; }
+.watch label:has(input:focus-visible), .house input:focus-visible + label {
   outline: 3px solid currentColor;
   outline-offset: 3px;
 }
@@ -59,7 +61,7 @@
   margin: 0;
   text-align: center;
 }
-.watch input:checked + label + figure { display: block; }
+.watch label:has(input:checked) + figure { display: block; }
 .watch figure::before {
   content: "";
   display: block;
@@ -208,7 +210,7 @@
   .watch label { font-size: .95rem; min-height: 44px; justify-content: center; flex: auto; border: 1px solid #8da49882; padding: .3rem .6rem; }
   .watch label:first-of-type { margin-top: 0; }
   .watch label span, .watch label::after { display: none; }
-  .watch input:checked + label { border-color: var(--lime); color: #17261f; background: var(--lime); }
+  .watch label:has(input:checked) { border-color: var(--lime); color: #17261f; background: var(--lime); }
   .watch figcaption { margin: 1rem auto .5rem; }
   .disclaimer { text-align: center; margin-inline: auto; }
   .illustration { margin-block: .65rem 1rem; }
@@ -227,5 +229,5 @@
   .illustration img { transition: filter .25s; }
 }
 @media (forced-colors: active) {
-  .watch input:checked + label, .house input:checked + label { outline: 3px solid Highlight; }
+  .watch label:has(input:checked), .house input:checked + label { outline: 3px solid Highlight; }
 }

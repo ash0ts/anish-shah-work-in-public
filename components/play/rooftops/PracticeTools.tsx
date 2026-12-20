@@ -23,9 +23,9 @@ export function NaviWatch({ standalone = false } = {}) {
         <legend>{copy["projects-navi-pick"]}</legend>
         {screens.map(([screen, asset], i) => (
           <Fragment key={screen}>
-            <input id={"navi-" + screen} type="radio" name="watch-face" data-sky-value={screen}
-              defaultChecked={i === 0} aria-describedby={"caption-" + screen} />
             <label htmlFor={"navi-" + screen}>
+              <input id={"navi-" + screen} type="radio" name="watch-face" data-sky-value={screen}
+                defaultChecked={i === 0} aria-describedby={"caption-" + screen} />
               <span aria-hidden="true">0{i + 1}</span>
               {copy[`projects-navi-${screen}`]}
             </label>

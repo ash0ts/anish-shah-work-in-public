@@ -30,6 +30,16 @@ async function exerciseTool(study, { action, before, after }) {
     await study.locator('label[for="navi-cue"]').click();
     await expect(study.locator('img[src$="03-speak-now.png"]')).toBeVisible();
     await study.locator("#navi-cue").press("ArrowRight");
+    const answer = study.locator("#navi-answer");
+    await expect(answer).toBeChecked();
+    await expect(answer).toBeFocused();
+    await expect(study.locator('label[for="navi-answer"]')).toBeInViewport();
+    // Native focus scrolls to the radio's box, even when only the label is painted.
+    expect(await answer.evaluate(input => {
+      const target = input.getBoundingClientRect();
+      const label = input.labels[0].getBoundingClientRect();
+      return target.top >= label.top && target.bottom <= label.bottom;
+    })).toBe(true);
     await expect(study.locator('img[src$="04-interval-answer.png"]')).toBeVisible();
     return;
   }
