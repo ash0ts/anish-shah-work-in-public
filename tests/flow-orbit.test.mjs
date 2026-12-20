@@ -4,45 +4,90 @@ import sample from "../content/presentation/play-orbit.v1.json" with { type: "js
 import { orbitProjection } from "../scripts/lib/play-orbit-projection.mjs";
 import { projectForStudy, studyHref } from "../lib/play-side-projects.ts";
 
-const { poses, cameraHeight, bottle, table, focalLengthMm } = sample;
+const { plans, cameraHeight, bottle, focalLengthMm, durationSeconds, sweepDegrees } = sample;
+const radians = deg => deg * Math.PI / 180;
 
-test("FlowBlock keeps the orbital rehearsal distinct from the timed take", () => {
+test("FlowBlock keeps the three orbital paths distinct from the timed take", () => {
   assert.equal(projectForStudy(sample.id)?.id, "flowblock");
   assert.deepEqual(projectForStudy("hero-hold")?.studies, ["hero-hold", "orbit"]);
   assert.equal(studyHref(sample.id), "/play/projects/orbit");
-  assert.equal(sample.plan, "plan-ed46ca9241fa3c9f3b3766ee3c2f15ec");
-  assert.equal(sample.projectionSha256, "f04f2491b740278ab3d0ba7f84c3ee32aacf404c012a0c460cf2201039895d85");
+  assert.equal(sample.source, "a531a8337b75d77b8474735ed4657197ac637c4b");
+  assert.equal(sample.fixture, "tests/planner-repair.test.ts");
+  assert.equal(sample.engine, "flowblock-engine-v1.1");
+  assert.deepEqual([durationSeconds, sweepDegrees, focalLengthMm, cameraHeight], [5, 45, 24, 1.3]);
+  assert.deepEqual(plans.map(p => [p.side, p.bearing, p.valid]), [
+    ["right", 45, false], ["center", 0, false], ["left", -45, true],
+  ]);
+  assert.equal(plans[2].minClearance, .4264315);
 });
 
-test("the camera and operator follow the 45 degree arc together over eight seconds", () => {
-  assert.equal(poses.length, 41);
-  const radius = poses[20].cameraZ;
-  assert.equal((radius * Math.PI / 4).toFixed(2), "1.74");
-  poses.forEach(({ seconds, cameraX, cameraZ, operatorX, operatorZ }, i) => {
-    const bearing = (i - 20) * Math.PI / 160;
-    assert.equal(seconds, i / 5);
-    assert.ok(Math.abs(cameraX - Math.sin(bearing) * radius) < 1e-6);
-    assert.ok(Math.abs(cameraZ - Math.cos(bearing) * radius) < 1e-6);
-    assert.ok(Math.abs(operatorX - Math.sin(bearing) * (radius + .45)) < .0001);
-    assert.ok(Math.abs(operatorZ - Math.cos(bearing) * (radius + .45)) < .0001);
+test("each route preserves the camera-right sweep and operator offset over five seconds", () => {
+  for (const { poses, bearing, radius } of plans) {
+    assert.equal(poses.length, 41);
+    poses.forEach((p, i) => {
+      const angle = bearing + (i - 20) * sweepDegrees / 40;
+      assert.equal(p.seconds, i * durationSeconds / 40);
+      assert.equal(p.bearing, angle);
+      const x = Math.sin(radians(angle)), z = Math.cos(radians(angle));
+      assert.ok(Math.abs(p.cameraX - x * radius) < 1e-6);
+      assert.ok(Math.abs(p.cameraZ - z * radius) < 1e-6);
+      assert.ok(Math.abs(p.operatorX - x * (radius + sample.operatorOffset)) < 1e-6);
+      assert.ok(Math.abs(p.operatorZ - z * (radius + sample.operatorOffset)) < 1e-6);
+    });
+  }
+});
+
+// Independently measure a disc against the nearest point on a rotated box.
+function contact(x, z, radius, box) {
+  const a = radians(box.yawDeg);
+  const dx = x - box.x, dz = z - box.z;
+  const localX = dx * Math.cos(a) + dz * Math.sin(a);
+  const localZ = dz * Math.cos(a) - dx * Math.sin(a);
+  return Math.hypot(
+    Math.max(0, Math.abs(localX) - box.width / 2),
+    Math.max(0, Math.abs(localZ) - box.depth / 2),
+  ) <= radius + sample.margin;
+}
+
+test("on the center path only the operator clips the case, on the right both meet the stand", () => {
+  const fixtures = [sample.bottle, sample.table, ...sample.obstacles];
+  const expected = [
+    ["camera/light-stand", "operator/light-stand"], ["operator/equipment-case"], [],
+  ];
+  plans.forEach(({ poses, violations, checkedSegments, minClearance, valid }, index) => {
+    assert.equal(minClearance > 0, valid);
+    assert.equal(checkedSegments, 7);
+    assert.deepEqual(violations.map(v => v.body + "/" + v.obstacle), expected[index]);
+    const sampled = new Set();
+    for (const pose of poses) {
+      for (const body of ["camera", "operator"]) {
+        const hits = fixtures.filter(b =>
+          contact(pose[body + "X"], pose[body + "Z"], sample[body + "Radius"], b));
+        assert.equal(pose[body + "Hit"], hits.length > 0);
+        for (const hit of hits) sampled.add(body + "/" + hit.key);
+      }
+    }
+    assert.deepEqual([...sampled].sort(), expected[index]);
   });
+  assert.ok(plans[0].poses[40].cameraHit && plans[0].poses[40].operatorHit);
+  assert.ok(!plans[1].poses[20].cameraHit && plans[1].poses[20].operatorHit);
 });
 
-test("all 41 exported frame bounds match a fresh projection of the product volume", () => {
+test("all 123 exported frame bounds match a fresh projection of the product volume", () => {
   // Pinhole projection of the eight corners at a 640 × 360 reference size.
   // The ceramic silhouette and label are illustration only.
-  for (const p of poses) {
+  for (const p of plans.flatMap(plan => plan.poses)) {
     const corners = [];
     const r = Math.hypot(p.cameraX, p.cameraZ);
-    const rise = table.height + bottle.height / 2 - cameraHeight;
+    const rise = bottle.baseHeight + bottle.height / 2 - cameraHeight;
     const length = Math.hypot(r, rise);
     for (const x of [-bottle.width / 2, bottle.width / 2]) {
-      for (const z of [-bottle.width / 2, bottle.width / 2]) {
+      for (const z of [-bottle.depth / 2, bottle.depth / 2]) {
         for (const h of [0, bottle.height]) {
           const a = x - p.cameraX, b = z - p.cameraZ;
           const forward = -(p.cameraX * a + p.cameraZ * b) / r;
           const lateral = (p.cameraZ * a - p.cameraX * b) / r;
-          const vertical = table.height + h - cameraHeight;
+          const vertical = bottle.baseHeight + h - cameraHeight;
           const depth = (r * forward + rise * vertical) / length;
           const scale = 640 * focalLengthMm / (36 * depth);
           corners.push([
@@ -60,13 +105,15 @@ test("all 41 exported frame bounds match a fresh projection of the product volum
   }
 });
 
-test("the Orbit importer separates reviewed camera data from new offline scenery", () => {
-  const pose = { time: 0, x: -1, z: 2, height: .43, camera: "a", operator: "b", box: "c", bottle: "d", label: "e" };
-  const html = p => `<script>(function(frames){throw Error("do not run")})(${JSON.stringify([p])});</script>`;
-  const original = orbitProjection(html(pose));
-  assert.equal(orbitProjection(html({ front: "art", side: "wall", angle: -22.5, ...pose })), original);
-  assert.equal(orbitProjection(html({ box: "c", ...pose })), original);
-  assert.notEqual(orbitProjection(html({ ...pose, x: 1 })), original);
-  assert.throws(() => orbitProjection(html({ ...pose, z: undefined })), /Missing/);
-  assert.throws(() => orbitProjection(html(pose) + html(pose)), /Expected one/);
+test("the data-only importer rejects edited geometry and unexpected fields", () => {
+  const { id, ...projection } = structuredClone(sample);
+  assert.equal(id, "orbit");
+  const raw = JSON.stringify(projection);
+  assert.deepEqual(orbitProjection(raw), sample);
+  assert.throws(() => orbitProjection("<script>" + raw + "</script>"), /Unreviewed/);
+  projection.plans[0].poses[0].extra = "unreviewed";
+  assert.throws(() => orbitProjection(JSON.stringify(projection)), /Unreviewed/);
+  delete projection.plans[0].poses[0].extra;
+  projection.plans[1].poses[20].operatorHit = false;
+  assert.throws(() => orbitProjection(JSON.stringify(projection)), /Unreviewed/);
 });

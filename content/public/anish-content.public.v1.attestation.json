@@ -60,23 +60,23 @@
     },
     {
       "path": "content/presentation/play-cedar-screen.v1.json",
-      "bytes": 6137,
-      "sha256": "d4e5c8f205971b6255d6e870e64b69c3d01c14b9e1da5fd1dc91f4a498ab12bf"
+      "bytes": 7202,
+      "sha256": "c3cfb1022a4645f1dc4e594c04711c6c57ac2075d1d53f089f7a9a504d0825ae"
     },
     {
       "path": "content/presentation/play-orbit.v1.json",
-      "bytes": 10501,
-      "sha256": "cbe66327d4b9dd2ecb8ef517a61f7f99c105d44fe947a803a8180c0267f9ce20"
+      "bytes": 51508,
+      "sha256": "f60145bd71d833014fd599fe804ca0c46b69bd5f94af46770a37e8e0608654f7"
     },
     {
       "path": "content/presentation/play-psp-examples.v1.json",
-      "bytes": 1834,
-      "sha256": "1dac7f1570219ba98342de9114ffd633acb12b250f29ade6cb565dd10d724421"
+      "bytes": 379,
+      "sha256": "a1e10fa4ac65a977b5d8e8b66133f8a5b664f47ba106ef83e0c9a4396fdcaba8"
     },
     {
       "path": "content/presentation/play-psp-listings.v1.json",
-      "bytes": 624405,
-      "sha256": "9b9a3b0ac0a86e2352644adc8ec5a6737eb64b29fcac214e255adf7a3097897c"
+      "bytes": 464003,
+      "sha256": "0cdee132f347365efcb5f21520fabcc5b2f8569e01101f0d208aa63f2b29220c"
     },
     {
       "path": "content/presentation/career.v1.json",

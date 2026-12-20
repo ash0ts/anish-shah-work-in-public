@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 
-// The offline player also emits scenery and lighting paths. Keep only the
-// reviewed frame fields in their original order for the existing digest.
-// Never evaluate the embedded script or serialize newly added source fields.
-const keys = ["time", "x", "z", "height", "camera", "operator", "box", "bottle", "label"];
+// The standalone extractor emits only authored room geometry and framing.
+// Pin all of it, including nested fields, before accepting any external data.
+const reviewed = "c5abf93414c5c86bf6f823ccd51d224f78ea51bf4a09df887469a8da329e66b9";
 
-export function orbitProjection(html) {
-  const matches = [...html.matchAll(/\}\)\((\[\{[^<]*?\}\])\);<\/script>/gu)];
-  assert.equal(matches.length, 1, "Expected one FlowBlock orbit projection");
-  const frames = JSON.parse(matches[0][1]);
-  assert.ok(frames.every(frame => keys.every(key => Object.hasOwn(frame, key))),
-    "Missing a reviewed FlowBlock frame field");
-  return JSON.stringify(frames, keys);
+export function orbitProjection(input) {
+  const raw = input.trim();
+  assert.equal(createHash("sha256").update(raw).digest("hex"), reviewed,
+    "Unreviewed FlowBlock export. Recheck the fixture, three paths and 123 poses.");
+  const { version, ...projection } = JSON.parse(raw);
+  return { version, id: "orbit", ...projection };
 }

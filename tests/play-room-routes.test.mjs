@@ -709,7 +709,7 @@ test("rooftop examples use clean allowlisted paths outside the eight room object
   const { listings } = JSON.parse(await source("content/presentation/play-psp-listings.v1.json"));
   assert.equal(listings.length, 3449);
   assert.equal(new Set(listings.map(row => row.title)).size, 2147);
-  for (const row of listings) assert.deepEqual(Object.keys(row), ["title", "filename", "region", "listedAt", "displayedSize"]);
+  for (const row of listings) assert.deepEqual(Object.keys(row), ["title", "region", "listedAt", "displayedSize", "disc"]);
   assert.doesNotMatch(page, /use client|\bfetch\(|connector|provider|room-3d|dangerouslySetInnerHTML/iu);
   const { cedar, road, hold } = JSON.parse(await source("content/presentation/play-projects.v1.json"));
   assert.deepEqual([cedar.id, road.id, hold.id], ["cedar-trace", "ridgeway", "hero-hold"]);
@@ -754,15 +754,21 @@ test("rooftop choices send the same values to the window grid as the local studi
   assert.ok(start.lights[48] === 1 && end.lights[59] === 1 && end.lights[48] < 1);
   assert.equal(lit(skySignal("hero-hold", "0")), 2 * 8);
   assert.equal(lit(skySignal("hero-hold", "1")), 2 * 5);
-  assert.notDeepEqual(skySignal("three-keys", "lead").lights, skySignal("three-keys", "drop").lights);
+  const films = Array.from({ length: 5 }, (_, i) => skySignal("three-keys", String(i)).lights.join(""));
+  assert.equal(new Set(films).size, 5);
   assert.ok(lit(skySignal("sunrise", "0")) < lit(skySignal("sunrise", "2")));
   assert.equal(lit(skySignal("drop-d", "f".repeat(64))), 72);
   assert.equal(lit(skySignal("drop-d", "0".repeat(64))), 0);
-  assert.ok(lit(skySignal("psp-listings", "0", 3)) > lit(skySignal("psp-listings", "2", 2)));
+  const sections = ["0", "1", "2"].map(i => skySignal("psp-listings", i).lights.join(""));
+  assert.equal(new Set(sections).size, 3);
+  assert.ok(!skySignal("orbit", "left").lights.includes(-1));
+  for (const side of ["center", "right"]) assert.ok(skySignal("orbit", side).lights.includes(-1));
   assert.equal(lit(skySignal("lantern-crew", "121100")), 5 * 6);
   assert.ok(skySignal("namecode", "miss").lights.includes(-1));
   assert.ok(!skySignal("namecode", "confirm").lights.includes(-1));
-  cedar.designs.forEach(({ peakChanges }, i) => {
+  const { illustrations } = JSON.parse(await source("content/presentation/play-cedar-screen.v1.json"));
+  assert.deepEqual(illustrations.slice(0, 4).map(p => p.peakChanges), cedar.designs.map(p => p.peakChanges));
+  illustrations.forEach(({ peakChanges }, i) => {
     const { lights, effect } = skySignal("cedar-trace", String(i));
     assert.equal(effect, "rain");
     assert.equal(lights.filter(value => value < 0).length, 8 * peakChanges.filter(v => v > 0).length);
@@ -777,7 +783,7 @@ test("rooftop choices send the same values to the window grid as the local studi
   });
 });
 
-test("rooftop tools show speech clipping, a repeated note and missed check-ins on the window grid", async () => {
+test("rooftop tools show watch screens, VEX views, the lamp and missed check-ins on the window grid", async () => {
   const { skySignal } = await import("../components/play/rooftops/sky-signal.ts");
   const toolLights = (study, value) => {
     const signal = skySignal(study, value);
@@ -786,14 +792,33 @@ test("rooftop tools show speech clipping, a repeated note and missed check-ins o
     assert.ok(signal.lights.every(light => [-1, 0, 1].includes(light)));
     return signal.lights;
   };
-  // The ready cue restores the clipped syllable. Only a fresh attack adds the fourth note.
-  const clipped = toolLights("naviwatch", "0");
-  assert.ok(clipped.includes(-1));
-  assert.deepEqual(toolLights("naviwatch", "1"), clipped.map(Math.abs));
-  const lastBeat = (_, i) => i % 12 >= 9;
-  assert.ok(toolLights("pedal-partner", "0").filter(lastBeat).every(light => light === 0));
-  assert.ok(toolLights("pedal-partner", "1").filter(lastBeat).includes(1));
+  const watch = ["face", "today", "week", "cue", "answer"];
+  assert.equal(new Set(watch.map(view => toolLights("naviwatch", view).join(""))).size, watch.length);
+  assert.ok(toolLights("home-pi", "lit").includes(1));
+  assert.ok(toolLights("home-pi", "dark").every(light => light === 0));
+  const views = ["screen", "level", "inside", "jacks", "tune", "bend", "0", "6", "12", "18"];
+  assert.equal(new Set(views.map(view => toolLights("pedal-partner", view).join(""))).size, views.length);
   // Three missed messages turn three of the four arrival slots into warnings.
   assert.ok(!toolLights("home-pi", "0").includes(-1));
   assert.equal(toolLights("home-pi", "1").filter(light => light < 0).length, 3 * 8);
+});
+
+test("the VEX studio has one complete turn, a matching cutaway and four firmware screens", async () => {
+  const { default: sharp } = await import("sharp");
+  const root = new URL("../public/assets/play/projects/vex/", import.meta.url);
+  const angles = Array.from({ length: 24 }, (_, i) => `angle-${String(i).padStart(2, "0")}.webp`);
+  const images = [...angles, "inside.webp", "listening_riff.png", "tuner_in_tune.png", "drill_bend.png", "levelup_banner.png"];
+  const views = new Set();
+  for (const name of images) {
+    const bytes = await readFile(new URL(name, root));
+    const { width, height, format } = await sharp(bytes).metadata();
+    assert.equal(width, height, name);
+    if (name.endsWith(".png")) assert.deepEqual([width, format], [240, "png"]);
+    else {
+      assert.equal(format, "webp");
+      assert.ok(width >= 700, name);
+      views.add(bytes.toString("base64"));
+    }
+  }
+  assert.equal(views.size, angles.length + 1);
 });

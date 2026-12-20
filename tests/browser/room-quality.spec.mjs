@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { SKYLINE_ORDER } from "../../lib/play-side-projects.ts";
 import AxeBuilder from "@axe-core/playwright";
 import { expectRoomReady, openRoomIfNeeded } from "./helpers/room-readiness.mjs";
 import { projectedRoomPoints } from "./helpers/room-projection.mjs";
@@ -12,13 +13,39 @@ async function expectPlayOverview(page, options = {}) {
 }
 
 const practiceTools = [
-  { id: "naviwatch", name: "NaviWatch", action: "navi-cue", before: "0/8", after: "8/8" },
-  { id: "pedal-partner", name: "PedalPartner", action: "pedal-pluck", before: "3/4", after: "4/4" },
+  { id: "naviwatch", name: "NaviWatch", action: "navi-cue" },
+  { id: "pedal-partner", name: "PedalPartner", action: "vex-screen" },
   { id: "home-pi", name: "Home Pi", action: "pi-missed", before: /08:15.*No alert/, after: /08:00.*15 minutes/ },
 ];
 
 async function exerciseTool(study, { action, before, after }) {
-  const reading = study.locator("fieldset").getByRole("status").first();
+  if (action === "vex-screen") {
+    await study.locator('label[for="vex-screen"]').click();
+    await expect(study.locator("#vex-screen")).toBeChecked();
+    await expect(study.locator('img[src$="listening_riff.png"]')).toBeVisible();
+    return;
+  }
+  if (action === "navi-cue") {
+    await expect(study.locator('img[src$="01-run.png"]')).toBeVisible();
+    await study.locator('label[for="navi-cue"]').click();
+    await expect(study.locator('img[src$="03-speak-now.png"]')).toBeVisible();
+    await study.locator("#navi-cue").press("ArrowRight");
+    const answer = study.locator("#navi-answer");
+    await expect(answer).toBeChecked();
+    await expect(answer).toBeFocused();
+    await expect(study.locator('label[for="navi-answer"]')).toBeInViewport({ ratio: 1 });
+    // Native focus scrolls to the radio's box, even when only the label is painted.
+    expect(await answer.evaluate(input => {
+      const target = input.getBoundingClientRect();
+      const label = input.labels[0].getBoundingClientRect();
+      return target.top >= label.top && target.bottom <= label.bottom;
+    })).toBe(true);
+    await expect(study.locator('img[src$="04-interval-answer.png"]')).toBeVisible();
+    return;
+  }
+  const reading = study.locator("[data-exhibition]").getByRole("status");
+  await study.locator('label[for="pi-lamp"]').click();
+  await expect(study.locator("#pi-lamp")).not.toBeChecked();
   await expect(reading).toHaveText(before, { useInnerText: true });
   await study.locator(`label[for="${action}"]`).click();
   await expect(study.locator(`#${action}`)).toBeChecked();
@@ -903,7 +930,7 @@ test.describe("My Room 2001 browser quality", () => {
     await expect(page.locator('#rooftop[data-study="drop-d"] h1')).toBeInViewport();
     await expect(page.locator('audio[preload="none"]')).toHaveCount(5);
     await expect(page.locator("canvas")).toHaveCount(0);
-    expect(media.filter(path => path !== "/assets/play/projects/plates/drop-d.jpg")).toEqual([]);
+    expect(media).toEqual([]);
     expect(connectors).toEqual([]);
     expect(runtimeScripts).toEqual([]);
   });
@@ -1201,7 +1228,7 @@ test.describe("My Room 2001 browser quality", () => {
         await page.keyboard.press("Escape");
         await expect(tab).toBeFocused();
         const actions = [
-          ["featured", 0, "three-keys", 'input[data-sky-value="drop"] + label'],
+          ["featured", 0, "three-keys", 'a[data-film="irony"]'],
           ["featured", 1, "sunrise", 'label[for="dense"]'],
           ["featured", 2, "orbit", "input[data-orbit-scrub]"],
           ["sound", 0, "drop-d", "audio"],
@@ -1287,7 +1314,7 @@ test.describe("My Room 2001 browser quality", () => {
           if (touch) await button.tap();
           else await button.click();
           const study = room.locator(`dialog[open] [data-study="${tool.id}"]`);
-          await expect(study.locator("[data-project-page]")).toHaveAttribute("href", `/play/projects/${tool.id}#project-note`);
+          await expect(study.locator("[data-project-page]")).toHaveAttribute("href", `/play/projects/${tool.id}`);
           await exerciseTool(study, tool);
           await expect(room).toHaveAttribute("data-sky-response", tool.id);
           await page.keyboard.press("Escape");
@@ -2290,6 +2317,10 @@ test("Pocket Room rig opens by touch and restores the Objects control on Back", 
 });
 
 async function followSign(page, name, study) {
+  if (await page.locator("[data-exhibition]").count()) {
+    await page.getByRole("link", { name: "Objects list", exact: true }).click();
+    await expect(page).toHaveURL("/play?view=directory");
+  }
   await page.locator("[data-room-project-links]").getByRole("link", { name, exact: true }).click();
   await expect(page).toHaveURL(`/play/projects/${study}`);
   const article = page.locator(`#rooftop[data-study="${study}"]`);
@@ -2312,16 +2343,25 @@ test("the directory opens one rooftop at a time without JavaScript or the 3D roo
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     await page.locator('#cedar-trace').click();
     await expect(page).toHaveURL("/play/projects/cedar-trace");
+    await expect(page.locator("#cedar-4")).toBeChecked();
+    await expect(page.locator('dl[data-plan="4"] dd')).toHaveText(["1", "3", "1", "3"]);
     await expect(page.locator("#cedar-budget-185000-result dd")).toHaveText(["1 / 220", "0 / 4", "5 / 699"]);
     await page.locator('label[for="cedar-budget-200000"]').click();
     await expect(page.locator("#cedar-budget-200000-result dd")).toHaveText(["2 / 220", "1 / 4", "12 / 699"]);
     await page.locator('label[for="cedar-3"]').click();
     await expect(page.locator("#cedar-3-result")).toBeVisible();
+    await expect(page.locator('dl[data-plan="3"] dd')).toHaveText(["4", "3", "4", "5"]);
+    await expect(page.locator('dl[data-plan="4"]')).toBeHidden();
     await page.locator("#rooftop summary").click();
     await expect(page.locator("#rooftop details table").first()).toBeVisible();
     await followSign(page, "EcoCorridor", "ridgeway");
     await page.locator('label[for="road-2"]').click();
     await expect(page.locator("#road-2-result")).toBeVisible();
+    const road = page.locator('g[data-case="2"]');
+    await expect(road.locator('g[data-layer="1"] rect:visible')).toHaveCount(48);
+    await page.locator('label[for="road-before"]').click();
+    await expect(road.locator('g[data-layer="0"] rect:visible')).toHaveCount(48);
+    await expect(road.locator('g[data-layer="1"]')).toBeHidden();
   } finally { await page.close(); }
 });
 
@@ -2333,17 +2373,14 @@ test("the directory lets all three tools change readings without JavaScript", as
       await followSign(page, tool.name, tool.id);
       await exerciseTool(page.locator("#rooftop"), tool);
       if (tool.id === "pedal-partner") {
-        await page.locator('a[href="#refinger"]').click();
-        await expect(page).toHaveURL("/play/projects/pedal-partner#refinger");
-        // An anchor can be in view while the native smooth scroll is still moving.
-        await expect.poll(() => page.locator("#refinger").evaluate(section =>
-          Math.abs(section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)),
-        )).toBeLessThan(1);
-        await exerciseTool(page.locator("#refinger"), {
-          action: "refinger-fifth", before: "×02220", after: "57765×",
-        });
+        await expect(page.locator("#project-note, #refinger, #night-shift")).toHaveCount(0);
+        await page.locator('label[for="vex-inside"]').click();
+        await expect(page.locator('img[src$="/vex/inside.webp"]')).toBeVisible();
+        await page.locator('label[for="vex-screen"]').click();
+        await page.locator('label[for="vex-bend"]').click();
+        await expect(page.locator('img[src$="drill_bend.png"]')).toBeVisible();
       }
-      await expect(page.locator("#project-note img")).toHaveAttribute("src", `/assets/play/projects/plates/${tool.id}.jpg`);
+      await expect(page.locator("#project-note")).toHaveCount(0);
       await expect(page.locator("canvas")).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     }
@@ -2355,23 +2392,31 @@ test("the directory opens one rooftop memorial and paginates without JavaScript"
   try {
     await page.goto("/play?view=directory");
     await followSign(page, "Myrient", "psp-listings");
-    await page.locator('[name="psp-example"][data-sky-value="2"] + label').click();
-    await expect(page.locator("#psp-directory li")).toHaveCount(24);
+    await expect(page.locator('#rooftop img[src$="/psp.webp"]')).toBeVisible();
+    const panel = page.locator("#rooftop fieldset");
+    await expect(panel.getByText("2,147", { exact: true })).toBeVisible();
+    await panel.locator('[name="psp-example"][data-sky-value="1"] + label').click();
+    await expect(panel.getByText("1,441", { exact: true })).toBeVisible();
+    await panel.locator('[name="psp-example"][data-sky-value="2"] + label').click();
+    await expect(panel.getByText("2.13 TiB", { exact: true })).toBeVisible();
+    await expect(panel.getByText("587.6 MiB", { exact: true })).toBeVisible();
+    const rows = page.locator("#psp-directory tbody tr");
+    await expect(rows).toHaveCount(24);
+    await expect(rows.locator("a, button, summary, [download]")).toHaveCount(0);
+    await expect(page.locator("#rooftop")).not.toContainText(/\.zip|filename/i);
     await page.locator('#psp-directory input[name="page"]').fill("144");
     await page.locator('#psp-directory input[name="page"]').press("Enter");
-    await expect(page.locator("#psp-directory li")).toHaveCount(17);
+    await expect(rows).toHaveCount(17);
     await page.locator("#listing-search").fill("Clannad Disc 2");
     await page.locator("#listing-search").press("Enter");
-    await expect(page.locator("#psp-directory li")).toHaveCount(1);
-    await expect(page.locator("#psp-directory li").first()).toContainText("Clannad");
-    const listing = page.locator("#psp-directory li");
-    await listing.locator("summary").press("Enter");
-    await expect(listing.locator("details")).toHaveAttribute("open", "");
-    await listing.getByRole("link", { name: "Link to this edition" }).press("Enter");
-    await page.waitForURL(/edition=\d+#edition-\d+$/u);
-    await page.reload();
-    await expect(page.locator("#psp-directory li:target details[open]")).toContainText("Disc 2");
-    expect(new URL(page.url()).searchParams.has("q")).toBe(false);
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("Clannad");
+    await expect(rows.first()).toContainText("Disc 2");
+    await expect(rows.first()).toContainText("1.2 GiB");
+    await expect(page.locator("#psp-directory a[href*=edition]")).toHaveCount(0);
+    // Existing bookmarks may highlight a row, but no listing emits a link.
+    await page.goto("/play/projects/psp-listings?edition=411#edition-411");
+    await expect(page.locator("#psp-directory tr:target")).toContainText("Disc 2");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   } finally { await page.close(); }
 });
@@ -2380,9 +2425,14 @@ test("the directory opens one rooftop camera study at a time without JavaScript"
   const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
   try {
     await page.goto("/play?view=directory");
-    await followSign(page, "Orbit", "orbit");
-    await expect(page.locator("#rooftop table")).toHaveCount(1);
-    await followSign(page, "FlowBlock", "hero-hold");
+    await followSign(page, "FlowBlock", "orbit");
+    await expect(page.locator('input[name="orbit-side"]')).toHaveCount(3);
+    await expect(page.getByText(/walk into the gear case/)).toBeVisible();
+    await page.locator('input[data-sky-value="right"] + label').click();
+    await expect(page.getByText(/light stand blocks the camera/)).toBeVisible();
+    await page.locator('input[data-sky-value="left"] + label').click();
+    await expect(page.getByText("Clear path", { exact: true })).toBeVisible();
+    await followSign(page, "Check the take", "hero-hold");
     await page.locator('label[for="plan-1"]').click();
     await expect(page.getByText("Timing matches", { exact: false })).toBeVisible();
     await expect(page.locator("[data-study]")).toHaveCount(1);
@@ -2402,11 +2452,7 @@ test("the directory opens one rooftop print or music video study and returns wit
     await followSign(page, "Reabd", "three-keys");
     await expect(page.locator('#screening video[controls][preload="none"]')).toHaveCount(1);
     await expect(page.locator('#screening a[data-film][href$=".mp4"]')).toHaveCount(5);
-    await expect(page.locator("#cue-notes li")).toHaveCount(5);
-    await page.locator('input[data-sky-value="drop"] + label').click();
-    await expect(page.locator('input[data-sky-value="drop"]')).toBeChecked();
-    await page.locator("#rooftop summary").click();
-    await expect(page.locator('#rooftop img[src$="01-F4.png"]')).toBeVisible();
+    await expect(page.locator('#cue-notes, #rooftop details, #rooftop img[src$="01-F4.png"]')).toHaveCount(0);
     await page.getByRole("link", { name: "Objects list", exact: true }).click();
     await expect(page).toHaveURL("/play?view=directory");
     await expect(page.locator("a[data-room-object-link]")).toHaveCount(8);
@@ -2429,6 +2475,9 @@ test("Reabd changes the selected film without starting or fetching a soundtrack"
   await expect(player).toHaveCount(1);
   await expect(player).toHaveAttribute("preload", "none");
   await expect(page.locator("#film-warning")).toContainText("flashing");
+  // A pending smooth scroll to a track can move the warning offscreen
+  // even after the player has focus and the warning initially appears.
+  await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
   await expect(page.locator("#screening a[data-film]")).toHaveCount(5);
   for (const slug of ["chimera", "irony", "anata", "red-eyes", "right-back"]) {
     const item = page.locator(`a[data-film="${slug}"]`);
@@ -2444,4 +2493,198 @@ test("Reabd changes the selected film without starting or fetching a soundtrack"
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect(requests).toEqual([]);
+});
+
+test("VEX rotates only on request and shows the actual display screens", async ({ page }) => {
+  const media = [];
+  page.on("request", request => {
+    if (request.url().includes("/vex/")) media.push(request.url());
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/play/projects/pedal-partner");
+  const control = page.getByRole("slider", { name: "Turn the pedal" });
+  await expect(control).toBeVisible();
+  expect(media.some(url => url.endsWith(".wav") || url.endsWith("angle-23.webp"))).toBe(false);
+  await control.press("End");
+  await expect(control).toHaveAttribute("aria-valuetext", "345°");
+  const turned = page.locator('img[src$="angle-23.webp"]');
+  await expect(turned).toBeVisible();
+  await expect.poll(() => turned.evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
+  const box = await control.boundingBox();
+  expect(box.y + box.height).toBeLessThan((await page.locator('label[for="vex-screen"]').boundingBox()).y);
+  await expect(page.locator("#night-shift, #refinger, #rooftop audio, #project-note")).toHaveCount(0);
+  await page.locator('label[for="vex-screen"]').click();
+  await page.locator('label[for="vex-level"]').click();
+  await expect(page.locator('img[src$="levelup_banner.png"]')).toBeVisible();
+  await page.locator('label[for="vex-object"]').click();
+  await expect(turned).toBeVisible();
+});
+
+test("Etch and FlowBlock respond to keyboard controls and preserve the selected view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/play/projects/sunrise");
+  await page.locator('label[for="etch-split"]').click();
+  const divider = page.locator("#rooftop input[type=range]");
+  await divider.press("Home");
+  await expect(divider).toHaveAttribute("aria-valuetext", "0%");
+  await page.locator('label[for="etch-lake"]').click();
+  await page.locator('label[for="dense"]').click();
+  await expect(divider).toHaveAttribute("aria-valuetext", "0%");
+  await expect(page.locator('#rooftop [data-print="dense"]')).toBeVisible();
+  await page.goto("/play/projects/orbit");
+  const control = page.locator("[data-orbit-scrub]");
+  await page.locator('input[name="orbit-side"]:checked').press("ArrowLeft");
+  await expect(page.getByText("Clear path", { exact: true })).toBeVisible();
+  await page.getByRole("button", {name:"Play the move"}).click();
+  await expect.poll(() => control.evaluate(el => el.valueAsNumber)).toBeLessThan(20);
+  await page.getByRole("button", {name:"Pause", exact:true}).click();
+  await control.press("End");
+  await expect(control).toHaveAttribute("data-sky-value", "40");
+  await control.press("Home");
+  for (let i = 0; i < 20; i++) await control.press("ArrowRight");
+  await page.getByRole("button", {name:"Play the move"}).click();
+  await page.getByRole("button", {name:"Pause", exact:true}).click();
+  expect(await control.evaluate(el => el.valueAsNumber)).toBeGreaterThanOrEqual(20);
+  await page.locator('#rooftop a[href="/play/projects/hero-hold"]').first().click();
+  await page.locator('label[for="hold-75"]').click();
+  await page.locator('label[for="plan-1"]').click();
+  await expect(page.locator("#hold-75")).toBeChecked();
+  await expect(page.getByText("Timing matches", {exact:false})).toBeVisible();
+});
+
+test("Myrient’s handheld changes sections without navigating to a download", async ({ page }) => {
+  await page.goto("/play/projects/psp-listings");
+  const menu = page.locator('#rooftop fieldset');
+  await expect(page.locator('#rooftop [download], #rooftop a[href*="edition="], #psp-directory tbody a')).toHaveCount(0);
+  await menu.locator('label[title="Next"]:visible').click();
+  await expect(menu.getByText("1,441", { exact: true })).toBeVisible();
+  await menu.locator("input:checked").press("ArrowRight");
+  await expect(menu.getByText("587.6 MiB", { exact: true })).toBeVisible();
+  await menu.locator('label[title="Previous"]:visible').click();
+  await expect(menu.getByText("1,441", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL("/play/projects/psp-listings");
+  await page.locator("#listing-search").fill("Clannad");
+  await page.locator("#listing-search").press("Enter");
+  await expect(page.locator("#psp-directory tbody tr")).toHaveCount(4);
+  await expect(page.locator("#psp-directory")).toContainText("3.03 GiB");
+  await page.locator("#listing-search").fill("Clannad Disc");
+  await page.locator("#listing-search").press("Enter");
+  await expect(page.locator("#psp-directory tbody tr")).toHaveCount(2);
+  await expect(page.locator("#psp-directory")).toContainText("2.50 GiB");
+});
+
+test("object-first exhibitions fit phone and desktop, with visible titles and keyboard access", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const id of SKYLINE_ORDER) {
+    await page.goto("/play/projects/" + id);
+    const exhibition = page.locator("[data-exhibition]");
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('[data-experience-audio-placement="embedded"]')).toHaveCount(1);
+    for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 850 });
+      await expect(exhibition.locator("h1")).toBeInViewport();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: id }).toBeLessThanOrEqual(width);
+    }
+    const axe = await new AxeBuilder({ page }).include("[data-exhibition]").analyze();
+    const findings = axe.violations.filter(({ impact }) => ["serious", "critical"].includes(impact));
+    expect.soft(findings.map(({ id, nodes }) => [id, nodes.map(node => node.target)]), id).toEqual([]);
+  }
+});
+
+test("practice the station dialogue by switching subtitles and filling the gap without JavaScript", async ({browser}) => {
+  const page = await browser.newPage({javaScriptEnabled: false, viewport: {width: 320, height: 740}});
+  try {
+    await page.goto("/play/projects/at-the-station");
+    const captions = page.locator("#rooftop figcaption p:visible");
+    await expect(captions).toHaveCount(2);
+    await page.locator('label[for="en"]').click();
+    await expect(captions).toHaveText("Where shall we meet?");
+    await page.locator('label[for="hide"]').click();
+    await expect(captions).toHaveCount(0);
+    await page.locator('label[for="particle-0"]').click();
+    const result = page.locator("#rooftop fieldset [role=status]");
+    await expect(result).toContainText("destination", {useInnerText: true});
+    await page.locator("#particle-0").press("ArrowRight");
+    await expect(result).toContainText("That’s it", {useInnerText: true});
+    await expect(page.locator('#rooftop p[lang=ja]:visible')).toHaveText(/^えき\s*で\s*あいましょう。$/u, {useInnerText: true});
+  } finally { await page.close(); }
+});
+
+test("tabletop games support every reveal, reset and a shared card without JavaScript", async ({browser}) => {
+  const page = await browser.newPage({javaScriptEnabled: false, viewport: {width: 360, height: 780}});
+  try {
+    await page.goto("/play/projects/lantern-crew");
+    await page.locator('label[for="inspect-bell"]').click();
+    await expect(page.locator('[data-portrait="bell"]')).toBeVisible();
+    const totals = page.locator('#rooftop [role="status"] dd:visible');
+    await expect(totals).toHaveText(["$16.00", "$8.00", "5", "$8.00"]);
+    await page.locator('label[for="lantern-support"]').click();
+    await expect(totals).toHaveText(["$16.00", "$11.50", "7", "$4.50"]);
+    await page.locator('label[for="lantern-watch"]').click();
+    await expect(totals).toHaveText(["$16.00", "$18.25", "8", "$2.25"]);
+    await page.locator('label[for="lantern-missing"]').click();
+    await expect(totals).toHaveText(["$16.00", "$14.00", "8", "Unknown"]);
+    await page.getByRole("link", {name:"Boxjack"}).click();
+    const game = page.locator("#rooftop form");
+    for (const [owner, count] of Object.entries({blue: 8, red: 7, neutral: 4, assassin: 1})) {
+      await expect(game.locator('[data-owner="' + owner + '"]')).toHaveCount(count);
+    }
+    for (const [tile, outcome] of Object.entries({circle:"miss", pick:"confirm", diamond:"red", peaks:"assassin"})) {
+      await game.locator('label[for="namecode-' + tile + '"]').click();
+      await expect(game.locator('[data-step="pending"]')).toBeVisible();
+      await game.locator('[data-action="' + outcome + '"]').click();
+      await expect(game.locator('[data-step="' + outcome + '"]')).toBeVisible();
+      await game.locator('button[type="reset"]').click();
+      await expect(game.locator('[data-step="clue"]')).toBeVisible();
+      await expect(game.locator("input:checked")).toHaveCount(0);
+    }
+  } finally { await page.close(); }
+});
+
+test("guitar demos expose native controls and both chord positions without scripts", async ({browser}) => {
+  const page = await browser.newPage({javaScriptEnabled: false, viewport: {width:320, height:740}});
+  try {
+    await page.goto("/play/projects/chord-positions");
+    const sound = page.locator('#rooftop audio[preload="none"][controls]:visible');
+    await expect(sound).toHaveAttribute("src", /original-1.wav$/);
+    await page.locator('label[for$="-high"]').click();
+    await page.locator('label[for$="Am7"]').click();
+    await expect(sound).toHaveAttribute("src", /moved-4.wav$/);
+    await page.getByRole("link", {name:"Toraneko", exact:true}).click();
+    await expect(sound).toHaveCount(5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  } finally { await page.close(); }
+});
+
+test("guitar demos only request a clip on play and stop the previous part", async ({page}) => {
+  const samples = [];
+  page.on("request", request => { if (request.url().endsWith(".wav")) samples.push(request.url()); });
+  await page.goto("/play/projects/chord-positions");
+  await page.locator('label[for$="-high"]').click();
+  await page.locator('label[for$="Am7"]').click();
+  const play = page.getByRole("button", {name:"Play Am7"});
+  await expect(play).toBeVisible();
+  await expect(page.locator("#rooftop")).toContainText("C5", {useInnerText:true});
+  expect(samples).toEqual([]);
+  await play.click();
+  await expect(page.getByRole("button", {name:"Pause Am7"})).toBeVisible();
+  // Native WebKit media loads can happen outside Playwright's request listener.
+  // Check the selected resource and the advancing playback clock in both engines.
+  const active = page.locator('#rooftop [data-playing] audio');
+  await expect.poll(() => active.evaluate(a => a.currentSrc)).toMatch(/moved-4\.wav$/);
+  await expect.poll(() => active.evaluate(a => a.currentTime)).toBeGreaterThan(0);
+  await page.locator('label[for$="-open"]').click();
+  await expect(play).toBeVisible();
+  await expect(page.locator("#rooftop")).toContainText("E4", {useInnerText:true});
+  await page.getByRole("link", {name:"Toraneko",exact:true}).click();
+  const rack = page.locator("#rooftop audio");
+  await expect(rack).toHaveCount(5);
+  await page.getByRole("button", {name:"Play Full mix"}).click();
+  await expect.poll(() => rack.first().evaluate(a => a.currentTime)).toBeGreaterThan(0);
+  await page.getByRole("button", {name:"Play Rhythm guitar"}).click();
+  await expect.poll(() => rack.evaluateAll(items => items.map(a => a.paused))).toEqual([true,false,true,true,true]);
+  await expect.poll(() => rack.first().evaluate(a => a.currentTime)).toBe(0);
+  await page.getByRole("button", {name:"Pause Rhythm guitar"}).click();
+  await expect.poll(() => rack.evaluateAll(items => items.every(a => a.paused))).toBeTruthy();
 });

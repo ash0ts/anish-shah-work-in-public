@@ -34,8 +34,10 @@ export type StudyId = SideProject["studies"][number];
 export const PROJECT_GROUPS = [
   { id: "fieldwork", studies: ["cedar-trace", "ridgeway"] },
   { id: "sound", studies: ["drop-d", "chord-positions", "pedal-partner"] },
-  { id: "motion", studies: ["hero-hold", "orbit", "three-keys"] },
-  { id: "experiments", studies: ["at-the-station", "sunrise", "lantern-crew", "namecode"] },
+  { id: "motion", studies: ["orbit", "hero-hold", "three-keys"] },
+  { id: "print", studies: ["sunrise"] },
+  { id: "games", studies: ["lantern-crew", "namecode"] },
+  { id: "language", studies: ["at-the-station"] },
   { id: "preservation", studies: ["psp-listings"] },
   { id: "tools", studies: ["naviwatch", "home-pi"] },
 ] as const satisfies readonly { id: string; studies: readonly StudyId[] }[];

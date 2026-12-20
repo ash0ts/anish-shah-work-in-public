@@ -23,15 +23,21 @@ request path, durable store, or progressive-enhancement boundary changes.
   desktop and mobile before updating the asset digest in `tests/about-page.test.mjs`.
 - `app/play/**`: My Room overview plus eight semantic object routes.
 - `lib/play-side-projects.ts` maps 13 projects to 15 studies outside the eight
-  object routes. The directory has six subject groups. `app/play/projects/page.tsx`
+  object routes. The directory has eight subject groups. `app/play/projects/page.tsx`
   follows tower order in five sets of three. `lib/play-project-copy.ts` reads
   the Play deck. `components/play/room-platform/RoomProjects.tsx` owns the
   controls and dialog. `components/play/room-3d/rooftop-layout.ts` aligns the
   tower and three active lights with keyboard targets.
 - `components/play/rooftops/**` renders the selected study. Its lazy
   `sky-signal.ts` maps choices to window lights. `PracticeTools.tsx` uses local
-  examples for NaviWatch, PedalPartner and Home Pi. Refinger 6 belongs only on
-  the standalone PedalPartner page. Keep reviewed data in
+  simulator screens for NaviWatch and a household illustration for Home Pi.
+  `RooftopStudy.tsx` provides navigation for all 15 studies. Each owns its
+  heading, content and native controls. Keep the `Station.tsx` dialogue,
+  `Guitar.tsx` clips and `FieldScenes.tsx` plans aligned with their reviewed
+  examples. Preserve the shared-card arithmetic and local two-player turn
+  in `Commander.tsx` and `Tabletop.tsx`. Keep room signals tied to the displayed
+  work, including the selected film and pedal view. `VexTurntable.tsx` uses static CAD
+  projections with a native range control. Keep reviewed data in
   `content/presentation/play-*.v1.json` and media in `public/assets/play/projects`.
   Reabd’s five films share one native player with `preload="none"`. Preserve
   direct links without JavaScript and require a play action before fetching
@@ -43,7 +49,10 @@ request path, durable store, or progressive-enhancement boundary changes.
   `worker/reabd-media.ts` streams seeks from `ASSETS` and declines prefetch.
   Verify 206 and exact bytes in the rendered suite and seek near the end
   in Chromium and WebKit before promotion.
-  Only the standalone PSP page may import the full archive through
+  Keep FlowBlock path projections separate from the timed take. Review the
+  extraction digest before importing changed geometry. The PSP room menu
+  uses aggregate statistics and the credited static model render. Never
+  expose filenames or item links. Only the standalone PSP page imports rows through
   `lib/server/play-archive.ts`. Run the After Dark and directory cases in
   `tests/browser/room-quality.spec.mjs` and the study tests in `test:content`.
 - `app/play/rig`, `components/play/rig`, `lib/gear-model.ts`, and `content/play/gear.v1.json`: reviewed collection and revisioned board plan. Editorial text belongs to the Play copy deck. Keep ownership separate from placement. `scripts/gear` generates checked public JSON/TSV downloads; do not add private inventory fields or request-time Equipboard reads. The `rig` destination participates in the room contract with a local `gear-collection` source; connector IDs derive from source kind. `lib/gear-reconciliation.ts` and `scripts/gear/reconcile-equipboard.mjs` compare owner-reviewed snapshots without mutation. `content/play/equipboard-catalog.v1.json` gives every unmatched item a resolution. `lib/rig-scene.ts` owns bounded scene/guitar queries and audio routes; `RigScene.tsx` and `RigIllustrations.tsx` draw the music corner; `lib/rig-object-contract.ts` owns its seven device identities and actions. `room-3d/room-scene-layout.ts` explicitly maps the seven baked props plus the code-authored rig; `RigRoomObject.tsx` renders that merged unlit mesh without loading the inventory. See [gear collection workflow](gear-collection.md) and `components/play/rig/README.md`.

@@ -7,6 +7,21 @@ const { cedar } = samples;
 const { screens, designs, designCount } = comparison;
 const retained = designs.filter(row => row.retained);
 
+test("the neighborhood shows only additional treatment units, including the overlooked design", () => {
+  assert.equal(comparison.horizonYears, 30);
+  assert.deepEqual(comparison.illustrations.map(({ id, beds, pavement, gardens, barrels }) =>
+    [id, beds, pavement, gardens, barrels]), [
+    ["ALT-017", 0, 0, 1, 6],
+    ["ALT-207", 0, 3, 2, 6],
+    ["ALT-109", 1, 3, 2, 6],
+    ["ALT-014", 4, 3, 4, 5],
+    ["ALT-006", 1, 3, 1, 3],
+  ]);
+  assert.deepEqual(comparison.illustrations.map(plan => plan.peakChanges), [
+    ...cedar.designs.map(plan => plan.peakChanges), [-0.73, -1.35, -0.07, -0.06],
+  ]);
+});
+
 test("Cedar Trace keeps the full screen and four examples on the linked synthetic fixture", () => {
   assert.equal(comparison.version, 1);
   assert.equal(comparison.source, cedar.source);

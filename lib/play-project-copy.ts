@@ -27,22 +27,11 @@ export function studyCopy(study: StudyId) {
   return {
     title: copy[`projects-${key}`],
     description: copy[`projects-${key}-intro`],
-    story: copy[`projects-${key}-story`],
-    result: copy[`projects-${key}-result`],
     tool,
     // Both camera studies belong to FlowBlock. Their adjacent controls
     // need distinct names, even though they share the same credit.
     control: study === "hero-hold" ? copy["projects-hold"] :
       study === "orbit" ? copy["projects-orbit-tool"] : tool,
-  };
-}
-
-export function studyNote(study: Exclude<StudyId, "three-keys" | "psp-listings">) {
-  const [key] = labels[study];
-  return {
-    heading: copy[`projects-${key}-note`],
-    detail: copy[`projects-${key}-detail`],
-    reason: copy[`projects-${key}-reason`],
   };
 }
 

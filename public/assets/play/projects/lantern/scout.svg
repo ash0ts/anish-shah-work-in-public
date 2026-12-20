@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 324">
+  <defs>
+    <radialGradient id="aura">
+      <stop stop-color="#ffcc5c" stop-opacity=".92" />
+      <stop offset="1" stop-color="#ffbb42" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="sky2" x2="0" y2="1">
+      <stop offset="0%" stop-color="#432635" />
+      <stop offset="50%" stop-color="#bb5845" />
+      <stop offset="100%" stop-color="#ffde7b" />
+    </linearGradient>
+    <path id="fir" d="M0-100l9 31-5-3 10 20-8-5 13 23-9-4 13 22-12-5L28 0H-28l15-22-11 4 15-24-11 6 15-24-9 5 11-22-6 5z" />
+  </defs>
+  <g id="art2">
+    <path fill="url(#sky2)" d="M0 0h280v324H0z" />
+    <circle cx="108" cy="31" r="1.4" fill="#ffe7ad" />
+    <circle cx="104" cy="60" r="2" fill="#ffe7ad" />
+    <circle cx="183" cy="60" r="2" fill="#ffe7ad" />
+    <circle cx="120" cy="150" r="2" fill="#ffe7ad" />
+    <circle cx="226" cy="34" r="0.7" fill="#ffe7ad" />
+    <circle cx="43" cy="114" r="2" fill="#ffe7ad" />
+    <circle cx="237" cy="127" r="1" fill="#ffe7ad" />
+    <circle cx="118" cy="36" r="2" fill="#ffe7ad" />
+    <circle cx="62" cy="93" r="1" fill="#ffe7ad" />
+    <circle cx="11" cy="101" r="1" fill="#ffe7ad" />
+    <circle cx="262" cy="144" r="1" fill="#ffe7ad" />
+    <circle cx="26" cy="121" r="1.4" fill="#ffe7ad" />
+    <circle cx="87" cy="18" r="1.4" fill="#ffe7ad" />
+    <circle cx="59" cy="110" r="1" fill="#ffe7ad" />
+    <circle cx="94" cy="96" r="2" fill="#ffe7ad" />
+    <circle cx="91" cy="67" r="1" fill="#ffe7ad" />
+    <circle cx="191" cy="49" r="1.4" fill="#ffe7ad" />
+    <circle cx="81" cy="125" r="2" fill="#ffe7ad" />
+    <circle cx="58" cy="44" r="0.7" fill="#ffe7ad" />
+    <circle cx="143" cy="84" r="1" fill="#ffe7ad" />
+    <circle cx="98" cy="9" r="1.4" fill="#ffe7ad" />
+    <circle cx="202" cy="147" r="1" fill="#ffe7ad" />
+    <circle cx="95" cy="36" r="1" fill="#ffe7ad" />
+    <circle cx="157" cy="98" r="1.4" fill="#ffe7ad" />
+    <circle cx="98" cy="140" r="1.4" fill="#ffe7ad" />
+    <circle cx="26" cy="105" r="0.7" fill="#ffe7ad" />
+    <circle cx="265" cy="43" r="1.4" fill="#ffe7ad" />
+    <circle cx="121" cy="149" r="2" fill="#ffe7ad" />
+    <circle cx="232" cy="91" r="1" fill="#ffe7ad" />
+    <circle cx="118" cy="111" r="2" fill="#ffe7ad" />
+    <circle cx="156" cy="67" r="1.4" fill="#ffe7ad" />
+    <circle cx="250" cy="93" r="2" fill="#ffe7ad" />
+    <circle cx="78" cy="124" r="1.4" fill="#ffe7ad" />
+    <circle cx="242" cy="58" r="1" fill="#ffe7ad" />
+    <circle cx="105" cy="131" r="1.4" fill="#ffe7ad" />
+    <circle cx="107" cy="91" r="0.7" fill="#ffe7ad" />
+    <circle cx="128" cy="53" r="1.4" fill="#ffe7ad" />
+    <circle cx="69" cy="14" r="0.7" fill="#ffe7ad" />
+    <circle cx="74" cy="149" r="2" fill="#ffe7ad" />
+    <circle cx="50" cy="19" r="0.7" fill="#ffe7ad" />
+    <circle cx="101" cy="104" r="1.4" fill="#ffe7ad" />
+    <circle cx="259" cy="22" r="0.7" fill="#ffe7ad" />
+    <circle cx="7" cy="45" r="0.7" fill="#ffe7ad" />
+    <circle cx="146" cy="41" r="0.7" fill="#ffe7ad" />
+    <circle cx="16" cy="58" r="2" fill="#ffe7ad" />
+    <circle cx="87" cy="42" r="1.4" fill="#ffe7ad" />
+    <circle cx="78" cy="82" r="0.7" fill="#ffe7ad" />
+    <circle cx="160" cy="24" r="1.4" fill="#ffe7ad" />
+    <circle cx="118" cy="24" r="0.7" fill="#ffe7ad" />
+    <circle cx="181" cy="47" r="0.7" fill="#ffe7ad" />
+    <circle cx="274" cy="13" r="1" fill="#ffe7ad" />
+    <circle cx="243" cy="74" r="0.7" fill="#ffe7ad" />
+    <circle cx="122" cy="32" r="1" fill="#ffe7ad" />
+    <circle cx="136" cy="108" r="130" fill="url(#aura)" />
+    <circle cx="136" cy="108" r="53" fill="#ffe4a0" />
+    <path fill="#273438" opacity=".5" d="M0 100l60 61 28-9 45 21 28-30 20 6 66-56 33 3v136H0z" />
+    <path fill="#103c3c" opacity=".75" d="M0 142l95 41 73-11 17 8 95-51v146H0z" />
+    <use href="#fir" transform="translate(131 209)scale(0.52)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(240 209)scale(1.05)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(90 209)scale(0.40)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(34 209)scale(0.91)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(238 209)scale(0.86)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(106 209)scale(0.72)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(10 209)scale(1.17)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(37 209)scale(1.04)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(249 209)scale(0.96)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(193 209)scale(0.52)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(223 209)scale(0.92)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(253 209)scale(1.04)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(273 209)scale(1.27)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(64 209)scale(0.93)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(272 209)scale(1.09)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(199 209)scale(0.61)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(124 209)scale(0.36)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(108 209)scale(0.42)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(127 209)scale(0.37)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(184 209)scale(0.56)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(248 209)scale(0.85)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(205 209)scale(0.71)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(77 209)scale(0.60)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(77 209)scale(0.56)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(168 209)scale(0.29)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(126 209)scale(0.14)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(254 209)scale(0.83)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(255 209)scale(0.77)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(62 209)scale(0.55)" fill="#0c3032" opacity=".84" />
+    <use href="#fir" transform="translate(55 209)scale(0.66)" fill="#0c3032" opacity=".84" />
+    <path fill="#0c3032" d="M0 205H280v119H0z" />
+    <path fill="#281d2a" d="M0 255l108-28 46-18 126 69v46H0zM165 238l-6-85-33-10-9 54-23-6-6 14 43 6 9-29-10 59z" />
+    <path fill="#452430" d="M108 159l10-32 39-13-2 24-15 23z" />
+    <path fill="#fff3c4" d="M142 136l9-3-1 4z" />
+    <g transform="translate(98 163)scale(.48)">
+      <circle fill="url(#aura)" r="116" />
+      <path d="M-22 27l-5-49h54l-5 49z" fill="#f6a735" stroke="#382523" stroke-width="4" />
+      <path d="M-18 24l-4-42h44l-4 42z" fill="#ffd373" />
+      <path d="M-15 24Q-8 4 3-13Q17 7 13 24" fill="#fffedd" />
+      <path d="M-24 29h47l5 9h-56zM-38-22l28-16 10-12 9 12 29 16zM-22-22l35 48h3l-35-48zM22-22l-35 48h-3l35-48z" fill="#3d261e" />
+      <path stroke="#f2c46d" stroke-width="3" fill="none" d="M-27 35h54m-57-61h60M-5-44a10 10 0 1 1 10 0" />
+    </g>
+    <use href="#fir" transform="translate(3 324)scale(2.32)" fill="#071d22" />
+    <use href="#fir" transform="translate(27 324)scale(1.27)" fill="#071d22" />
+    <use href="#fir" transform="translate(272 324)scale(1.88)" fill="#071d22" />
+    <use href="#fir" transform="translate(250 324)scale(0.86)" fill="#071d22" />
+    <path fill="#ffce7f" d="M100 262l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M159 251l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M66 265l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M124 233l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M26 266l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M266 272l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M153 313l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M12 268l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M18 290l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M76 267l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M59 278l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M210 261l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M217 277l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M258 272l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M201 250l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M38 258l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M173 255l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M178 236l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M238 262l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M264 312l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M186 255l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M136 247l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M173 261l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M27 297l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M200 307l2 3-2 4-1-4z" />
+    <path fill="#ffce7f" d="M198 285l2 3-2 4-1-4z" />
+  </g>
+</svg>

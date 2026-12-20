@@ -1,0 +1,117 @@
+.station {
+  --ink: #112f36;
+  --peach: #ff9966;
+  color: #fff4de;
+  background: linear-gradient(115deg,#193d47,#112833);
+  padding: 4cqi;
+  display: grid;
+  grid-template-columns: minmax(0,1.65fr) minmax(20rem,1fr);
+  gap: 3cqi;
+  align-items: start;
+}
+.station header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.station header span { color: var(--peach); font: .92rem var(--font-mono); }
+.station :is(h1,h2) {
+  margin: .42rem 0 0;
+  font: 500 clamp(2.55rem,6.3cqi,5rem)/1 Georgia,serif;
+  letter-spacing: -.058em;
+}
+.station header p { max-width: 37ch; font-size: clamp(1rem,1.75cqi,1.23rem); text-wrap: pretty; }
+.station fieldset { border: 0; margin: 0; min-width: 0; padding: 0; }
+.station input, .platform legend { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.platform { display: flex; flex-wrap: wrap; gap: .6rem .25rem; }
+.platform figure { flex: 100%; margin: 0; order: -1; position: relative; }
+.platform img { display: block; width: 100%; height: auto; }
+.platform figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 18% 2% 5%;
+  background: linear-gradient(transparent,#081e2ceb);
+  color: white;
+  text-shadow: 0 1px 4px #111;
+  text-align: center;
+  font: 530 clamp(1rem,1.92cqi,1.35rem)/1.4 var(--font-body);
+}
+.platform p[lang="ja"] { font-size: 1.12em; }
+.platform:has([id="hide"]:checked) figcaption,
+.platform:has([id="ja"]:checked) [lang="en"],
+.platform:has([id="en"]:checked) [lang="ja"] { display: none; }
+.platform label {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  flex: 1 auto;
+  padding-inline: .25rem;
+  font-size: clamp(.85rem,1.5cqi,1rem);
+  color: #ddeaea;
+  border: 1px solid #739ca4;
+}
+.platform input:checked + label { background: #fff0d5; color: var(--ink); border-color: transparent; }
+.station .ticket {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  align-content: start;
+  align-self: stretch;
+  gap: .85rem;
+  position: relative;
+  padding: 1rem 2.4cqi 1.25rem;
+  color: var(--ink);
+  background: #fff0d5;
+  box-shadow: 0 .45rem 0 #0e2028;
+}
+.ticket legend {
+  display: block;
+  float: left;
+  width: 100%;
+  order: -3;
+  border-bottom: 2px solid var(--ink);
+  padding: 0 0 .85rem;
+  color: #923411;
+  font: 600 1rem/1.4 var(--font-mono);
+}
+.ticket legend::after { content: "→"; float: right; }
+.reply { order: -2; flex: 100%; padding: 1.2rem 0; border-bottom: 1px dashed #af8866; }
+.reply p:first-child { font: 600 clamp(1.24rem,2.32cqi,1.72rem)/1.35 var(--font-body); }
+.reply p + p { margin-top: .6rem; }
+.gap { display: inline-grid; min-width: 1.4em; margin-inline: .13em; text-align: center; color: #992f08; border-bottom: 2px solid; }
+.gap span:not(:first-child), .ticket:has(:checked) .gap span:first-child, .response p { display: none; }
+.ticket:has([data-sky-value="0"]:checked) :is(.gap span:nth-child(2),.response p:first-child),
+.ticket:has([data-sky-value="1"]:checked) :is(.gap span:nth-child(3),.response p:nth-child(2)),
+.ticket:has([data-sky-value="2"]:checked) :is(.gap span:nth-child(4),.response p:nth-child(3)) { display: block; }
+.instruction, .response { flex: 100%; }
+.response { min-height: 4.5em; font-weight: 520; }
+.ticket label {
+  flex: 1;
+  font: 600 1.55rem/1 var(--font-body);
+  text-align: center;
+  padding-block: .78rem;
+  border: 1px solid;
+}
+.ticket input:checked + label { color: white; background: #a03e16; border-color: transparent; }
+.ticket:has([data-sky-value="1"]:checked) :is(.gap,.response) { color: #116156; }
+.ticket [data-sky-value="1"]:checked + label { background: #116156; }
+.station input:focus-visible + label { outline: 2px solid; outline-offset: 3px; }
+.platform input:focus-visible + label { outline-color: white; }
+.ticket input:focus-visible + label { outline-color: var(--ink); }
+.station label:hover { text-decoration: underline; }
+@container study (max-width: 53rem) {
+  .station { display: block; padding: 1.4rem max(1rem,4cqi); }
+  .station header { margin-bottom: 1.4rem; }
+  .station header p { max-width: 50ch; }
+  .station .ticket { margin-top: 1.25rem; padding: 1rem; }
+  .reply p:first-child { font-size: clamp(1rem,5.2cqi,1.65rem); }
+  .reply { padding-block: .5rem 1rem; }
+  .platform p[lang="ja"] { font-size: clamp(1rem,4cqi,1.35rem); }
+  .platform label { font-size: .83rem; }
+}
+@media (forced-colors: active) {
+  .station input:checked + label { outline: 3px solid Highlight; }
+}

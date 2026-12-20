@@ -267,7 +267,7 @@ flowchart TD
 The eight objects are Watch, Read, Listen, Collect, Play, Move, Travel, and Rig.
 
 The three rooftop positions sit outside the eight object routes.
-`lib/play-side-projects.ts` maps 13 projects to 15 studies, six directory
+`lib/play-side-projects.ts` maps 13 projects to 15 studies, eight directory
 groups and five sets of three lights. `lib/play-project-copy.ts`
 reads the Play deck. `RoomProjects.tsx` handles selection and focus.
 `components/play/rooftops` renders one example in the room, at
@@ -275,15 +275,26 @@ reads the Play deck. `RoomProjects.tsx` handles selection and focus.
 `/play/projects` follows tower order. The static directory keeps its subject groups.
 The [agent reader](portfolio-context.md) exposes nine approved primary studies.
 The lazy `sky-signal.ts` maps choices to the room’s window lights.
-In `components/play/rooftops`, `PracticeTools.tsx` renders the NaviWatch,
-PedalPartner and Home Pi comparisons. Refinger 6 appears only on the standalone
-PedalPartner page. Reabd’s screening room shares one native player across five
+Each study owns its heading, introduction and controls. `RooftopStudy.tsx`
+keeps route navigation and the room signal shared across all 15 studies.
+`PracticeTools.tsx` shows Garmin simulator screens and a Home Pi demo.
+`Station.tsx` pairs subtitles with a Japanese exercise. `Guitar.tsx`
+uses separate audio fixtures for chord shapes and a rhythm tab.
+`FieldScenes.tsx` illustrates the Cedar Trace and Ridgeway models.
+`Commander.tsx` and `Tabletop.tsx` hold the miniature deck and two-player
+symbol game. `Vex.tsx` pairs pedal
+renders with the firmware screens. Its drag control uses 24 projections.
+Reabd’s screening room shares one native player across five
 films and preserves direct file links without JavaScript.
 Cloudflare sends static files in full, so only these five MP4 paths run
 through `worker/reabd-media.ts`. The Worker fetches the original file from
 `ASSETS` without visitor headers and streams the requested bytes. Posters
 and unrelated assets keep normal static delivery.
-Only the standalone PSP page imports the full archive through
+FlowBlock uses three offline planner results to compare the operator’s path
+with the camera’s. Its take review has a separate synthetic timing sample.
+Etch compares either lettering style to the same grayscale source.
+The PSP menu receives summary data and a static render of the original
+model. Only the standalone PSP page imports the filename-free catalog through
 `lib/server/play-archive.ts`. Room entry never fetches project media or calls
 a project service. See [My Room, 2001](my-room-2001.md) for sample provenance.
 

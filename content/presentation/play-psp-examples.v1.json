@@ -1,82 +1,26 @@
-[
-  [
+{
+  "listings": 3449,
+  "titles": 2147,
+  "regions": 28,
+  "multiTitleCount": 662,
+  "topRegions": [
     {
-      "title": "007 - From Russia with Love",
-      "filename": "007 - From Russia with Love (Europe, Australia) (En,Fr,De,Es,It).zip",
-      "region": [
-        "Europe",
-        "Australia"
-      ],
-      "listedAt": "31-Mar-2022 05:27",
-      "displayedSize": "564.1 MiB"
+      "name": "Japan",
+      "count": 1441
     },
     {
-      "title": "007 - From Russia with Love",
-      "filename": "007 - From Russia with Love (UK) (En,Fr,De,Es,It).zip",
-      "region": [
-        "UK"
-      ],
-      "listedAt": "31-Mar-2022 03:33",
-      "displayedSize": "564.1 MiB"
+      "name": "Europe",
+      "count": 794
     },
     {
-      "title": "007 - From Russia with Love",
-      "filename": "007 - From Russia with Love (USA).zip",
-      "region": [
-        "USA"
-      ],
-      "listedAt": "31-Mar-2022 04:11",
-      "displayedSize": "511.5 MiB"
+      "name": "USA",
+      "count": 703
     }
   ],
-  [
-    {
-      "title": "Lumines",
-      "filename": "Lumines (Japan) (PSP the Best).zip",
-      "region": [
-        "Japan"
-      ],
-      "listedAt": "27-Dec-2022 13:58",
-      "displayedSize": "163.0 MiB"
-    },
-    {
-      "title": "Lumines",
-      "filename": "Lumines (Japan, Korea).zip",
-      "region": [
-        "Japan",
-        "Korea"
-      ],
-      "listedAt": "24-Aug-2025 13:09",
-      "displayedSize": "142.7 MiB"
-    },
-    {
-      "title": "Lumines",
-      "filename": "Lumines (Korea).zip",
-      "region": [
-        "Korea"
-      ],
-      "listedAt": "16-Nov-2025 18:33",
-      "displayedSize": "142.4 MiB"
-    }
-  ],
-  [
-    {
-      "title": "Clannad",
-      "filename": "Clannad (Japan) (Disc 1).zip",
-      "region": [
-        "Japan"
-      ],
-      "listedAt": "04-May-2025 05:45",
-      "displayedSize": "1.3 GiB"
-    },
-    {
-      "title": "Clannad",
-      "filename": "Clannad (Japan) (Disc 2).zip",
-      "region": [
-        "Japan"
-      ],
-      "listedAt": "04-May-2025 05:45",
-      "displayedSize": "1.2 GiB"
-    }
-  ]
-]
+  "totalMiB": 2236262,
+  "medianMiB": 587.6,
+  "mostListed": {
+    "title": "FIFA 11",
+    "count": 19
+  }
+}

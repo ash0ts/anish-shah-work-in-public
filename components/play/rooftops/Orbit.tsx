@@ -1,58 +1,80 @@
 "use client";
 
-import { useId, useState } from "react";
+import { Fragment, useEffect, useId, useState, useSyncExternalStore } from "react";
 import sample from "@/content/presentation/play-orbit.v1.json";
 import { SITE_COPY } from "@/lib/copy";
+import { Bottle } from "./FlowBlock";
 import styles from "./Orbit.module.css";
 
 const copy = SITE_COPY.play;
-const { poses, table, cameraHeight, bottle } = sample;
-type Pose = (typeof poses)[number];
-const arc = poses.map(p => `${p.cameraX},${p.cameraZ}`).join(" ");
-const distanceMetres = poses.slice(1).reduce((total, p, i) =>
-  total + Math.hypot(p.cameraX - poses[i].cameraX, p.cameraZ - poses[i].cameraZ), 0);
-const frameHeight = (pose: Pose) => `${(100 * pose.height / 360).toFixed(1)}%`;
+const { plans, table, cameraHeight, bottle, cameraRadius, operatorRadius, margin } = sample;
+const [lamp, , gearCase] = sample.obstacles;
+const paths = [plans[2], plans[1], plans[0]];
+const sides = ["left", "center", "right"] as const;
+type Plan = (typeof plans)[number];
+type Pose = Plan["poses"][number];
+const last = paths[0].poses.length - 1;
+const keyPose = (plan: Plan) => plan.side === "right" ? last : last / 2;
 
-function FloorPlan({ pose, angle }: { pose: Pose; angle: number }) {
+// All plan geometry is in meters. The lens looks along the local −Z axis.
+// Each ring includes the equipment or body radius and the planner's margin.
+function FloorPlan({ plan, pose }: { plan: Plan; pose: Pose }) {
   const grid = useId();
-  const distance = Math.hypot(pose.cameraX, pose.cameraZ);
-  const halfView = distance * 18 / sample.focalLengthMm;
-  const camera = `translate(${pose.cameraX} ${pose.cameraZ}) rotate(${-angle * 180 / Math.PI})`;
+  const path = plan.poses.map(p => [p.cameraX, p.cameraZ].join(",")).join(" ");
+  const operator = plan.poses.map(p => [p.operatorX, p.operatorZ].join(",")).join(" ");
+  const aim = `rotate(${-pose.bearing})`;
+  const obstacle = plan.violations[0]?.obstacle;
+  const clear = "#d9ff8e", blocked = "#ff9473";
+  const show = (key: string) => key === obstacle ? blocked : "#c2d0ce";
   return (
-    <figure>
-      <figcaption>{copy["projects-orbit-plan"]}<span>{copy["projects-orbit-span"]} {distanceMetres.toFixed(2)} m</span></figcaption>
-      <svg viewBox="-2.06 -.77 4.84 3.95" role="img" aria-label={copy["projects-orbit-plan-alt"]}>
+    <figure className={styles.plan}>
+      <figcaption>
+        <span>{copy["projects-orbit-plan"]}</span>
+        <span>{copy["projects-orbit-map-note"]}</span>
+      </figcaption>
+      <svg viewBox="-3.58 -1.12 7.16 5.1" role="img" aria-label={copy["projects-orbit-plan-alt"]}>
         <defs>
           <pattern id={grid} width=".5" height=".5" patternUnits="userSpaceOnUse">
-            <path d="M.5 0H0V.5" stroke="#3e5161" strokeWidth=".016" fill="none" />
+            <path d="M0 .5V0H.5" fill="none" stroke="#414d4b" strokeWidth=".012" />
           </pattern>
         </defs>
-        <rect x="-2.06" y="-.77" width="4.84" height="3.95" fill="#101d31" />
-        <rect x="-2.06" y="-.77" width="4.84" height="3.95" fill={`url(#${grid})`} />
-        <g strokeWidth=".024" stroke="#a2b4c8" fill="#253955">
-          <rect x={-table.width / 2} y={-table.depth / 2} width={table.width} height={table.depth} />
-          <g transform="translate(2.3 .6) rotate(20)">
-            <rect x="-.25" y="-.25" width=".5" height=".5" />
-            <path d="M-.18.1 0 0V-.2M0 0 .18.1" />
-            <circle r=".06" fill="#ffbb70" />
-          </g>
+        <rect x="-3.58" y="-1.12" width="7.16" height="5.1" fill="#1b2729" />
+        <rect x="-3.58" y="-1.12" width="7.16" height="5.1" fill={`url(#${grid})`} />
+        <path d="M2.3 .6L-1.55 -1.11H-3.56V.8Z" fill="#f9c469" opacity=".12" />
+        <g transform={`translate(${pose.cameraX} ${pose.cameraZ}) ${aim}`}>
+          <path d={`M0 0L${-.75 * plan.radius} ${-plan.radius}h${1.5 * plan.radius}Z`} fill="#97ede8" opacity=".13" />
+          <path d={`M0 0V${-plan.radius}`} stroke="#93dad6" strokeWidth=".017" strokeDasharray=".06 .04" />
         </g>
-        <g transform={camera}>
-          <path d={`M0 0 ${-halfView} ${-distance}H${halfView}Z`} fill="var(--accent)" opacity=".12" />
-          <path d={`M0 0V${-distance}`} stroke="var(--accent)" strokeWidth=".02" />
+        <rect x={-table.width / 2} y={-table.depth / 2} width={table.width} height={table.depth}
+          fill="#99664b" stroke="#fcc695" strokeWidth=".024" rx=".06" />
+        <circle r=".134" fill="#0a3437" stroke="#ffe7ab" strokeWidth=".03" />
+        <circle r=".051" fill="#a3cdba" />
+        <g transform={`translate(${lamp.x} ${lamp.z}) rotate(${lamp.yawDeg})`} stroke={show(lamp.key)} strokeWidth=".034">
+          <rect x={-lamp.width / 2} y={-lamp.depth / 2} width={lamp.width} height={lamp.depth} rx=".05" fill="#172025" />
+          <path d="M-.36 -.26L0 0L-.36 .26ZM0 0H.15" fill="#f6c268" />
+          <path d="M.06 -.12L.19 -.17V.17L.06 .12Z" fill={show(lamp.key)} />
         </g>
-        <circle r={bottle.width / 2} fill="#fd9966" stroke="#ffe5aa" strokeWidth=".025" />
-        <polyline points={arc} fill="none" stroke="#d5faff" strokeDasharray=".042 .055" strokeWidth=".04" />
-        {poses.map((p, i) => i % 10 === 0 && (
-          <circle key={i} cx={p.cameraX} cy={p.cameraZ} r=".055" fill="var(--accent)" />
-        ))}
-        <g transform={camera}>
-          <rect x="-.11" y="-.18" width=".22" height=".17" fill="var(--accent)" />
-          <rect x="-.19" y="-.09" width=".38" height=".19" rx=".035" fill="var(--accent)" stroke="#091526" strokeWidth=".025" />
-          <rect x="-.12" y="-.035" width=".17" height=".07" fill="#091526" />
-          <circle cx=".115" r=".028" fill="#091526" />
+        <g transform={`translate(${gearCase.x} ${gearCase.z})`} stroke={show(gearCase.key)} strokeWidth=".03" fill="#151b20">
+          <rect x={-gearCase.width / 2} y={-gearCase.depth / 2} width={gearCase.width} height={gearCase.depth} rx=".035" />
+          <path d="M-.1 -.225V.225M.1 -.225V.225M-.07 .225V.29H.07V.225" />
         </g>
-        <circle cx={pose.operatorX} cy={pose.operatorZ} r=".18" fill="#101d31" stroke="var(--accent)" strokeWidth=".032" />
+        <polyline points={operator} fill="none" stroke={plan.valid ? clear : blocked} strokeWidth=".04" strokeDasharray=".09 .08" />
+        <polyline points={path} fill="none" stroke="#afeeff" strokeWidth=".045" />
+        <g transform={`translate(${pose.operatorX} ${pose.operatorZ}) ${aim}`}>
+          <circle r={operatorRadius + margin} fill={pose.operatorHit ? "#992e18ac" : "#243637ac"} stroke={pose.operatorHit ? blocked : clear} strokeWidth=".035" />
+          <rect x="-.24" y="-.08" height=".16" width=".48" rx=".08" fill={pose.operatorHit ? blocked : clear} />
+          <circle r=".135" fill="#e9c7a6" stroke="#172025" strokeWidth=".035" />
+        </g>
+        <g transform={`translate(${pose.cameraX} ${pose.cameraZ}) ${aim}`}>
+          <circle r={cameraRadius + margin} fill={pose.cameraHit ? blocked : "#afeeff"} />
+          <path d="M-.13 -.05H.13V.09H-.13ZM-.06 -.06V-.14H.06V-.06Z" fill="#152126" />
+        </g>
+        <g textAnchor="middle" fontSize=".22" fontWeight="600" stroke="#192426" strokeWidth=".075" paintOrder="stroke" fill="#fff5db">
+          <text y="-.55">{copy["projects-orbit-bottle"]}</text>
+          <text x={lamp.x} y="-.12" fill={show(lamp.key)}>{copy["projects-orbit-lamp"]}</text>
+          <text y="3.55" fill={show(gearCase.key)}>{copy["projects-orbit-case"]}</text>
+          <text x={pose.operatorX + (pose.operatorX < 0 ? .68 : -.68)} y={pose.operatorZ + .15}>{copy["projects-orbit-operator"]}</text>
+        </g>
       </svg>
     </figure>
   );
@@ -81,106 +103,138 @@ function tableFaces(pose: Pose, angle: number) {
   };
 }
 
-function Lens({ pose, angle }: { pose: Pose; angle: number }) {
+function Lens({ pose }: { pose: Pose }) {
+  const angle = pose.bearing * Math.PI / 180;
   const id = useId();
   const { centerX, centerY, width, height } = pose;
   const faces = tableFaces(pose, angle);
   return (
-    <figure>
-      <figcaption>{copy["projects-orbit-view"]}<span>{copy["projects-orbit-lens"]}</span></figcaption>
+    <figure className={styles.lens}>
+      <figcaption>
+        <span>{copy["projects-orbit-sketch"]}</span>
+        <b>{Number(pose.seconds.toFixed(2))} s</b>
+      </figcaption>
       <svg viewBox="0 0 640 360" role="img" aria-label={copy["projects-orbit-view-alt"]}>
         <defs>
-          <linearGradient id={id + "wall"} x2="1" y2=".32">
-            <stop stopColor="#28213a" /><stop offset=".65" stopColor="#bd6949" /><stop offset="1" stopColor="#ffc684" />
+          <linearGradient id={id + "wall"} x2=".95" y2=".3">
+            <stop stopColor="#231b2e" /><stop offset=".41" stopColor="#9a4333" />
+            <stop offset=".84" stopColor="#de885c" /><stop offset="1" stopColor="#fcbb78" />
           </linearGradient>
           <linearGradient id={id + "stone"} x2=".95" y2=".25">
-            <stop stopColor="#6e4140" /><stop offset=".5" stopColor="#d2875d" /><stop offset="1" stopColor="#ffe0a8" />
+            <stop stopColor="#643035" /><stop offset=".5" stopColor="#db8d5f" /><stop offset="1" stopColor="#ffe6ad" />
           </linearGradient>
-          <linearGradient id={id + "glaze"}>
-            <stop stopColor="#1a3f52" /><stop offset=".1" stopColor="#0a233c" />
-            <stop offset=".45" stopColor="#09455a" /><stop offset=".8" stopColor="#309694" />
-            <stop offset=".95" stopColor="#98c9ad" /><stop offset="1" stopColor="#337268" />
+          <linearGradient id={id + "beam"} x2=".8" y2="1">
+            <stop stopColor="#ffb966" stopOpacity=".24" /><stop offset="1" stopColor="#ffe8b3" stopOpacity=".82" />
           </linearGradient>
-          <radialGradient id={id + "shade"}>
-            <stop stopColor="#21152b" stopOpacity=".83" /><stop offset="1" stopColor="#271829" stopOpacity="0" />
+          <radialGradient id={id + "vignette"} r=".7">
+            <stop offset=".5" stopColor="#0d0c1c" stopOpacity="0" /><stop offset="1" stopColor="#0d0c1c" stopOpacity=".57" />
           </radialGradient>
         </defs>
         <rect width="640" height="360" fill={`url(#${id}wall)`} />
-        <g transform={`translate(${230 * Math.sin(angle)} 0) skewX(-42)`} fill="#ffe5ae" opacity=".25">
-          <rect x="190" y="-10" width="224" height="380" />
-          <rect x="441" y="-10" width="178" height="380" />
-          <rect x="646" y="-10" width="194" height="380" />
+        <g transform={`translate(${370 * Math.sin(angle)} 0) skewX(-37)`} fill={`url(#${id}beam)`}>
+          <rect x="230" y="-10" width="210" height="380" />
+          <rect x="461" y="-10" width="210" height="380" />
+          <rect x="692" y="-10" width="210" height="380" />
         </g>
         <polygon points={faces.edge} fill={angle < 0 ? "#3f2930" : "#a85739"} />
         <polygon points={faces.front} fill="#613437" />
         <polygon points={faces.top} fill={`url(#${id}stone)`} stroke="#ffeac6" strokeWidth="2" />
-        <g transform={`translate(${centerX} ${centerY}) scale(${height / 160})`}>
-          <ellipse cx="-52" cy="73" rx="119" ry="13" fill={`url(#${id}shade)`} />
-          <ellipse cy="75" rx="55" ry="11" fill={`url(#${id}shade)`} />
-          <path d="M-15-77H15V-54C15-40 42-43 42-16V71C42 83-42 83-42 71V-16C-42-43-15-40-15-54Z" fill={`url(#${id}glaze)`} />
-          <ellipse cy="-77" rx="15" ry="3" fill="#143645" stroke="#91c0a2" strokeWidth="2" />
-          <path d="M12-75V-55C12-36 36-44 36-15V60" stroke="#e8fff3" strokeWidth="2" opacity=".65" fill="none" />
-          <path d="M-39-21V60" stroke="#d1e2dc" opacity=".36" />
-          <g transform={`translate(${-42 * Math.sin(angle)} 19) scale(${Math.cos(angle)} 1)`}>
-            <rect x="-21" y="-29" width="42" height="57" fill="#f5e4b9" />
-            <circle cy="-9" r="10" fill="#ee6235" />
-            <path d="M-21 7Q-8-6 2 2T21 2V18H-21Z" fill="#164457" />
-            <path d="M-21 12Q-8 0 2 8T21 8M-21 16Q-8 4 2 12T21 12" stroke="#ffdb95" fill="none" />
-          </g>
-        </g>
-        <path d="M20 48V20H48M592 20H620V48M620 312V340H592M48 340H20V312" stroke="#fff3d6" strokeWidth="3" fill="none" />
-        <rect x={centerX - width / 2} y={centerY - height / 2} width={width} height={height} strokeDasharray="7 5" strokeWidth="2" stroke="#fff3d6" fill="none" />
+        <rect width="640" height="360" fill={`url(#${id}vignette)`} />
+        <Bottle angle={angle} x={centerX} y={centerY} width={height * .525} height={height} />
+        <path d="M20 48V20H48M592 20H620V48M620 312V340H592M48 340H20V312" stroke="#fff3d6" strokeWidth="2" fill="none" />
+        <rect className={styles.box} x={centerX - width / 2} y={centerY - height / 2} width={width} height={height}
+          strokeDasharray="7 5" strokeWidth="2"
+          stroke="#fffbf1" fill="none" />
       </svg>
     </figure>
   );
 }
 
-export function Orbit() {
-  const [index, setIndex] = useState(0);
-  const pose = poses[index];
-  const angle = Math.atan2(pose.cameraX, pose.cameraZ);
-  const id = useId();
+function Stage({ side, index }: { side: number; index: number }) {
+  const plan = paths[side];
+  const pose = plan.poses[index];
   return (
-    <div className={styles.orbit}>
-      <div className={styles.stage}>
-        <FloorPlan pose={pose} angle={angle} />
-        <Lens pose={pose} angle={angle} />
+    <div className={styles.stage} data-clear={plan.valid}>
+      <FloorPlan plan={plan} pose={pose} />
+      <Lens pose={pose} />
+      <div className={styles.verdict} role="status">
+        <strong>{copy[plan.valid ? "projects-orbit-open" : "projects-orbit-block"]}</strong>
+        <span>{copy[`projects-orbit-result-${sides[side]}`]}</span>
       </div>
-      <div className={styles.transport}>
-        <label htmlFor={id}>{copy["projects-orbit-time"]} <b aria-hidden="true">{pose.seconds.toFixed(1)} s</b></label>
-        <span>{copy["projects-orbit-height"]} <b>{frameHeight(pose)}</b></span>
-        <input type="range" data-orbit-scrub="" data-sky-value={index} id={id}
-          min={0} max={poses.length - 1} step={1} value={index}
-          aria-valuetext={`${pose.seconds.toFixed(1)} s · ${copy["projects-orbit-height"]} ${frameHeight(pose)}`}
-          onChange={event => {
-            // The containing room reads this value during the same event.
-            event.currentTarget.dataset.skyValue = event.currentTarget.value;
-            setIndex(event.currentTarget.valueAsNumber);
-          }} />
-      </div>
-      <details>
-        <summary>{copy["projects-orbit-positions"]}</summary>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{copy["projects-orbit-elapsed"]}</th>
-              <th scope="col">{copy["projects-orbit-x"]}</th>
-              <th scope="col">{copy["projects-orbit-z"]}</th>
-              <th scope="col">{copy["projects-orbit-height"]}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {poses.map((p, i) => (
-              <tr key={i} data-current={i === index || undefined}>
-                <th scope="row">{p.seconds.toFixed(1)}</th>
-                <td>{p.cameraX.toFixed(2)}</td>
-                <td>{p.cameraZ.toFixed(2)}</td>
-                <td>{frameHeight(p)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
     </div>
+  );
+}
+
+const noSubscription = () => () => {};
+
+export function Orbit() {
+  const [side, setSide] = useState(1);
+  // Show the most revealing pose until the user plays or scrubs the move.
+  const [cursor, setCursor] = useState<number | null>(null);
+  const index = cursor ?? keyPose(paths[side]);
+  const [start, setStart] = useState<number | null>(null);
+  const ready = useSyncExternalStore(noSubscription, () => true, () => false);
+  const { poses } = paths[side];
+  const id = useId();
+
+  // One complete five-second move, only when asked. The scrubber also
+  // works without playback, including when motion reduction is enabled.
+  useEffect(() => {
+    if (start === null) return;
+    const origin = performance.now() - poses[start].seconds * 1000;
+    let current = start;
+    let timer: number;
+    function advance() {
+      const elapsed = (performance.now() - origin) / 1000;
+      while (current < last && poses[current + 1].seconds <= elapsed) current++;
+      setCursor(current);
+      if (current === last) setStart(null);
+      else timer = window.setTimeout(advance, Math.ceil((poses[current + 1].seconds - elapsed) * 1000));
+    }
+    const hide = () => { if (document.hidden) setStart(null); };
+    advance();
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", hide);
+    };
+  }, [start, poses]);
+
+  return (
+    <>
+      <p className={styles.brief}>{copy["projects-orbit-intro"]}</p>
+      <fieldset className={styles.routes} aria-label={copy["projects-orbit-side"]}>
+        {sides.map((name, i) => (
+          <Fragment key={name}>
+            <input type="radio" name="orbit-side" id={id + name} data-sky-value={name}
+              checked={side === i} onChange={() => {
+                setStart(null);
+                setSide(i);
+                setCursor(null);
+              }} />
+            <label htmlFor={id + name}>{copy[`projects-orbit-${name}`]}</label>
+            {!ready && <Stage side={i} index={keyPose(paths[i])} />}
+          </Fragment>
+        ))}
+        {ready && <Stage side={side} index={index} />}
+      </fieldset>
+      {ready && (
+        <div className={styles.transport}>
+          <button className={styles.play} type="button" onClick={() => setStart(start === null ? (cursor === last ? 0 : cursor ?? 0) : null)}>
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path fill="currentColor" d={start !== null ? "M2 0H5V14H2ZM9 0H12V14H9Z" : "M1 0L14 7L1 14Z"} />
+            </svg>
+            {copy[start !== null ? "projects-orbit-pause" : "projects-orbit-play"]}
+          </button>
+          <input type="range" data-orbit-scrub="" data-sky-value={index} aria-label={copy["projects-orbit-time"]}
+            min={0} max={last} step={1} value={index} aria-valuetext={`${poses[index].seconds} s`}
+            onChange={event => {
+              setStart(null);
+              event.currentTarget.dataset.skyValue = event.currentTarget.value;
+              setCursor(event.currentTarget.valueAsNumber);
+            }} />
+        </div>
+      )}
+    </>
   );
 }

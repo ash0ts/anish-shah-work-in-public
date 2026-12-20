@@ -41,3 +41,28 @@
   .plate { transition: transform .3s cubic-bezier(.2,.8,.25,1),box-shadow .3s ease; }
   .prints a:is(:focus-visible,:hover) .plate { transform: translateY(-4px) rotate(-.55deg); box-shadow: 0 .65rem 1.15rem #36220d29; }
 }
+
+.prints [id="pedal-partner"] .plate { background: radial-gradient(ellipse at 50% 30%, #494650, #15151b 83%); }
+.prints [id="sunrise"] .plate { background: #fffaec; }
+.prints :is([id="pedal-partner"], [id="sunrise"]) .plate img { object-fit: contain; }
+.prints [id="psp-listings"] .plate { background: linear-gradient(152deg, #213669 40%, #5aaacf 55%, #1e5393 80%); }
+.prints [id="psp-listings"] .plate img { object-fit: contain; padding: .6rem; }
+.plate figure { margin: 0; width: 100%; height: 100%; }
+.prints [id="naviwatch"] .plate {
+  background: url(/assets/play/projects/navi/watch.svg) no-repeat center / auto 94%,
+    radial-gradient(ellipse at 50% 40%, #456d5c, #11261f);
+}
+.prints [id="naviwatch"] .plate img {
+  margin-inline: auto;
+  height: 65.17%;
+  width: auto;
+  aspect-ratio: 1;
+  position: relative;
+  top: 17.415%;
+  border-radius: 50%;
+}
+.prints [id="home-pi"] .plate { background: #fdfaf1; }
+.prints [id="home-pi"] .plate img { object-fit: contain; }
+.prints [id="cedar-trace"] .plate { background: linear-gradient(36deg,#eae8cb,#ceebe0); }
+.prints [id="ridgeway"] .plate { background: #154737; }
+.prints [id="hero-hold"] .plate { background: linear-gradient(122deg,#244046,#9ab392 56%,#f9e4ac 56%); }

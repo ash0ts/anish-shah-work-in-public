@@ -25,7 +25,8 @@ export function ProjectLinks({ className }: { className: string }) {
           <strong>{group.name}</strong>
           {group.studies.map(study => {
             const { id, studies, light } = projectForStudy(study)!;
-            const name = study === studies[0] ? copy[`side-project-${id}-name`] : studyCopy(study).control;
+            const name = id === "flowblock" ? (study === "orbit" ? copy["projects-flow"] : copy["projects-hold"]) :
+              study === studies[0] ? copy[`side-project-${id}-name`] : studyCopy(study).control;
             return <a key={study} href={studyHref(study)} title={studyCopy(study).title}>
               <span style={{ color: light }} aria-hidden="true">✦</span>{name}
             </a>;
