@@ -508,6 +508,25 @@ async function resolveProjectedPocketRoomPoint(page, stage, expectedId, point) {
   throw new Error(`${expectedId} did not resolve near its projected hit target.`);
 }
 
+// Keep pointer-policy tests independent of SwiftShader stalls. The dedicated
+// slow-frame test below uses the real clock and checks the directory fallback.
+async function usePocketGestureClock(context) {
+  await context.addInitScript(() => {
+    const nativeNow = performance.now.bind(performance);
+    let lastReal = nativeNow();
+    let virtualNow = lastReal;
+    Object.defineProperty(performance, "now", {
+      configurable: true,
+      value: () => {
+        const currentReal = nativeNow();
+        virtualNow += Math.min(16, Math.max(0, currentReal - lastReal));
+        lastReal = currentReal;
+        return virtualNow;
+      },
+    });
+  });
+}
+
 async function dispatchTouch(client, type, points = []) {
   await client.send("Input.dispatchTouchEvent", {
     type,
@@ -617,6 +636,7 @@ test("a Pocket pinch zooms the scene and cannot activate either prop", async ({ 
   test.skip(browserName !== "chromium", "Multi-touch uses a Chromium CDP touch session.");
   const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 } });
   try {
+    await usePocketGestureClock(context);
     const page = await context.newPage();
     await page.goto("/play?fixture=ready");
     const room = await expectRoomReady(page);
@@ -2012,20 +2032,7 @@ test.describe("My Room 2001 browser quality", () => {
       hasTouch: true,
       viewport: { width: 390, height: 844 },
     });
-    await context.addInitScript(() => {
-      const nativeNow = performance.now.bind(performance);
-      let lastReal = nativeNow();
-      let virtualNow = lastReal;
-      Object.defineProperty(performance, "now", {
-        configurable: true,
-        value: () => {
-          const currentReal = nativeNow();
-          virtualNow += Math.min(16, Math.max(0, currentReal - lastReal));
-          lastReal = currentReal;
-          return virtualNow;
-        },
-      });
-    });
+    await usePocketGestureClock(context);
 
     const page = await context.newPage();
     await page.goto("/play", { waitUntil: "networkidle" });
@@ -2078,23 +2085,7 @@ test.describe("My Room 2001 browser quality", () => {
       hasTouch: true,
       viewport: { width: 390, height: 844 },
     });
-    await context.addInitScript(() => {
-      // This case isolates pointer policy from the separately tested
-      // performance downgrade. SwiftShader can report synthetic >33ms deltas
-      // during repeated route transitions even when gesture handling is sound.
-      const nativeNow = performance.now.bind(performance);
-      let lastReal = nativeNow();
-      let virtualNow = lastReal;
-      Object.defineProperty(performance, "now", {
-        configurable: true,
-        value: () => {
-          const currentReal = nativeNow();
-          virtualNow += Math.min(16, Math.max(0, currentReal - lastReal));
-          lastReal = currentReal;
-          return virtualNow;
-        },
-      });
-    });
+    await usePocketGestureClock(context);
     const page = await context.newPage();
     await page.goto("/play", { waitUntil: "networkidle" });
     await openRoomIfNeeded(page);
