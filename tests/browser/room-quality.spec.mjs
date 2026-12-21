@@ -1282,10 +1282,17 @@ test.describe("My Room 2001 browser quality", () => {
             await sign.locator('[for="namecode-circle"]').click();
             await sign.locator('[data-action="miss"]').click();
             await expect(sign.locator('[data-step="miss"]')).toBeVisible();
+            const reset = sign.locator('button[type="reset"]');
+            await expect(reset).toBeFocused();
+            // Also exercise native Escape when a control loses focus.
+            if (!touch) await reset.blur();
+            await expect(room.locator("dialog[open]")).toBeVisible();
           }
           await page.keyboard.press("Escape");
+          await expect(room.locator("dialog[open]")).toHaveCount(0);
           await expect(light).toBeFocused();
           await expect(light).toHaveAttribute("data-visited", "true");
+          await expectPlayOverview(page);
         }
         for (const id of ["tools", "featured", "sound", "games", "fieldwork", "tools", "featured"]) {
           await tuneTower(room, id);

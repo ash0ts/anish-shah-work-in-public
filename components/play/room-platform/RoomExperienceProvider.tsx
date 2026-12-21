@@ -481,9 +481,10 @@ export function RoomExperienceProvider({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      // A nested dialog owns its Escape before the room's window listener.
-      // Closing both would unmount its return-focus target.
       if (event.defaultPrevented || event.key !== "Escape") return;
+      // Hiding a focused control can send Escape straight to the document.
+      // Leave the browser's cancel event to the open dialog in that case.
+      if (document.querySelector("dialog[open]")) return;
       if (routeObject(pathname)) {
         event.preventDefault();
         returnToRoom();

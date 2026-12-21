@@ -107,6 +107,10 @@ export function RooftopStudy({ project, current, change, onSignal, standalone = 
         const input = event.target;
         if (!(input instanceof HTMLInputElement) || !input.dataset.skyValue) return;
         const { skyValue, skyOff } = input.dataset;
+        if (current === "namecode" && input.type === "checkbox" && input.checked) {
+          // Confirming a guess hides the checkbox. Keep focus inside the game.
+          input.form?.querySelector<HTMLButtonElement>('button[type="reset"]')?.focus();
+        }
         const deck = input.closest("[data-lantern-deck]");
         if (deck) {
           const state = Number(!!deck.querySelector("#lantern-support:checked")) + 2 * Number(!!deck.querySelector("#lantern-watch:checked"));
