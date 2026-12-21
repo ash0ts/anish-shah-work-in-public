@@ -504,6 +504,20 @@ test("the primary navigation signal lens follows the active route", async ({
     .toBe(initialHeaderHeight);
 });
 
+test("the Work highlight stays within the header before the next resize frame", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/work/wandb-mcp-server");
+  const navigation = page.locator("[data-primary-navigation]");
+  await expect.poll(() => signalLensAlignment(navigation)).toBeLessThanOrEqual(1);
+  // Resize before the next animation frame can update the desktop coordinates.
+  await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(320);
+  const layout = await pageOverflow(page);
+  expect(layout.documentWidth).toBeLessThanOrEqual(321);
+  expect(layout.offenders).toEqual([]);
+});
+
 test("reduced motion positions the primary navigation lens without a transition", async ({
   page,
 }) => {

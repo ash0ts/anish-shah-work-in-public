@@ -65,7 +65,9 @@ export function PrimaryNavigation({
     if (!indicator) return;
     const { opacity, width, x } = motionState.current;
     indicator.style.opacity = String(opacity);
-    indicator.style.transform = `translate3d(${x}px, 0, 0)`;
+    // The header can shrink before the resize callback measures the links.
+    // Bound the old position to the current navigation width during that gap.
+    indicator.style.left = `min(${x}px, 100% - ${width}px)`;
     indicator.style.width = `${width}px`;
   }, []);
 
