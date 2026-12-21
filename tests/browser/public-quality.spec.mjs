@@ -731,6 +731,9 @@ test("mobile Work keeps primary filter actions readable at 320px", async ({
   expect(submitStyle.whiteSpace).toBe("nowrap");
 
   const selected = page.locator('[data-work-year="2026"]');
+  // The server marks the year as pressed before the first frame reveals
+  // and centers the mobile controls. Measure the visible rail.
+  await expect(selected).toBeVisible();
   await expect(selected).toHaveAttribute("aria-pressed", "true");
   const selectedVisibility = await selected.evaluate((button) => {
     const rail = button.closest("[data-year-rail]");
