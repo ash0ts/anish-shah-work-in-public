@@ -55,7 +55,7 @@
 }
 .directory { min-width: 0; padding: 1.25rem; background: #0b1421; }
 .directory h2 { margin: 0 0 .75rem; font-size: 1rem; }
-.directory ol { display: grid; gap: .4rem; list-style: none; padding: 0; margin: 0; }
+.directory ol { display: grid; grid-auto-rows: 1fr; gap: .4rem; list-style: none; padding: 0; margin: 0; }
 .directory li { display: grid; min-width: 0; }
 .directory a {
   --room-card-surface: #101a29;
