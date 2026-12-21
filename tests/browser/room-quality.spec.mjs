@@ -710,17 +710,22 @@ test.describe("Play startup and illustrated chooser", () => {
     await expect(cards.locator('svg[aria-hidden="true"][focusable="false"]')).toHaveCount(8);
     const paths = await cards.evaluateAll(links => links.map(link => link.getAttribute("href")));
     expect(paths).toEqual(objects.map(({ id }) => `/play/${id}?fixture=ready`));
-    for (const width of [320, 390, 768, 1024, 1440, 1920]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
-      const boxes = await cards.evaluateAll(links => links.map(link => {
+    async function checkDirectoryLayout(view, width, height = 900) {
+      await view.setViewportSize({ width, height });
+      const links = view.locator("[data-room-overview] a[data-room-object-link]");
+      const boxes = await links.evaluateAll(nodes => nodes.map(link => {
         const { left, width, height } = link.getBoundingClientRect();
         return { left, width, height, fits: link.scrollWidth <= link.clientWidth + 1 };
       }));
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px document`).toBeLessThanOrEqual(width + 1);
+      expect(boxes).toHaveLength(8);
+      expect(await view.evaluate(() => document.documentElement.scrollWidth), `${width}px document`).toBeLessThanOrEqual(width + 1);
       expect(new Set(boxes.map(box => Math.round(box.left))).size).toBe(width > 360 && width <= 900 ? 2 : 1);
       expect(boxes.every(box => box.fits && box.height >= 44 && Math.abs(box.width - boxes[0].width) < 1)).toBe(true);
-      expect(Math.max(...boxes.map(box => box.height))).toBeLessThanOrEqual(Math.min(...boxes.map(box => box.height)) + 24);
+      const heights = boxes.map(box => box.height);
+      expect(Math.max(...heights) - Math.min(...heights), `${width}px card heights`).toBeLessThan(1);
+    }
+    for (const width of [320, 360, 361, 375, 390, 768, 900, 901, 1024, 1440, 1920]) {
+      await checkDirectoryLayout(page, width);
     }
     const rigLink = cards.last();
     await rigLink.focus();
@@ -734,8 +739,11 @@ test.describe("Play startup and illustrated chooser", () => {
 
     const native = await browser.newContext({ javaScriptEnabled: false, hasTouch: true, viewport: { width: 390, height: 844 } });
     try {
+      await native.route("**/*.woff2", route => route.abort());
       const phone = await native.newPage();
       await phone.goto("/play?fixture=ready");
+      // 375px also models the usable width of a 390px window with a classic scrollbar.
+      for (const width of [361, 375, 390]) await checkDirectoryLayout(phone, width, 844);
       await expect(phone.locator("[data-room-entry-status]")).toHaveText("Every object opens without 3D.");
       await expect(phone.locator("[data-room-overview] svg[aria-hidden=true]")).toHaveCount(8);
       await expect(phone.locator("[data-room-project-links] a")).toHaveCount(15);
