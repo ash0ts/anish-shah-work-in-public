@@ -272,7 +272,9 @@ groups and five sets of three lights. `lib/play-project-copy.ts`
 reads the Play deck. `RoomProjects.tsx` handles selection and focus.
 `components/play/rooftops` renders one example in the room, at
 `/play/projects/<study>`, or through an existing directory bookmark.
-`/play/projects` follows tower order. The static directory keeps its subject groups.
+`/play/projects` starts with the tower’s first three lights. `lib/play-project-order.ts`
+sorts the rest by the last substantive demo change, using tower order for ties.
+The static directory keeps its subject groups.
 The [agent reader](portfolio-context.md) exposes nine approved primary studies.
 The lazy `sky-signal.ts` maps choices to the room’s window lights.
 Each study owns its heading, introduction and controls. `RooftopStudy.tsx`

@@ -66,13 +66,13 @@ function rooftop(study: StudyId) {
   return { ...project, study, object };
 }
 
-// One pass of the dial visits every study once. The annotated directory
-// above keeps its independent subject groupings for search and plain HTML.
+// The opening three lights also pin the first row of the project index.
+// Keep each set on three distinct room objects, regardless of update dates.
 export const FREQUENCIES = [
+  { id: "tools", signs: (["pedal-partner", "naviwatch", "home-pi"] as const).map(rooftop) },
   { id: "featured", signs: (["three-keys", "sunrise", "orbit"] as const).map(rooftop) },
   { id: "sound", signs: (["drop-d", "chord-positions", "at-the-station"] as const).map(rooftop) },
   { id: "games", signs: (["lantern-crew", "psp-listings", "namecode"] as const).map(rooftop) },
   { id: "fieldwork", signs: (["cedar-trace", "ridgeway", "hero-hold"] as const).map(rooftop) },
-  { id: "tools", signs: (["naviwatch", "pedal-partner", "home-pi"] as const).map(rooftop) },
 ] as const;
 export const SKYLINE_ORDER = FREQUENCIES.flatMap(({ signs }) => signs.map(sign => sign.study));

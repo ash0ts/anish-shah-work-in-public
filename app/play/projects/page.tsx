@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { SITE_COPY } from "@/lib/copy";
 import { studyCopy } from "@/lib/play-project-copy";
-import { SKYLINE_ORDER, studyHref, type StudyId } from "@/lib/play-side-projects";
+import { projectIndexOrder } from "@/lib/play-project-order";
+import { studyHref, type StudyId } from "@/lib/play-side-projects";
 import { publicPageMetadata } from "@/lib/seo";
 import { filmAsset, films } from "@/components/play/rooftops/Reabd.films";
 import { Neighborhood, Highway } from "@/components/play/rooftops/FieldScenes";
@@ -49,7 +50,7 @@ export default function ProjectsPage() {
         <p>{copy["projects-intro"]}</p>
       </header>
       <ol className={styles.prints}>
-        {SKYLINE_ORDER.map((study, index) => {
+        {projectIndexOrder().map((study, index) => {
           const { title, tool } = studyCopy(study);
           return (
             <li key={study}>

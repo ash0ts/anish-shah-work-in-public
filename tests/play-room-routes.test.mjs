@@ -661,19 +661,39 @@ test("Travel trip pages expose bounded semantic page-size controls", async () =>
   assert.doesNotMatch(route, /parseInt/);
 });
 
+test("the project index pins the opening lights and orders other studies by their latest demo change", async () => {
+  const { projectIndexOrder, STUDY_UPDATED_ON } = await import("../lib/play-project-order.ts");
+  const { SKYLINE_ORDER } = await import("../lib/play-side-projects.ts");
+  assert.deepEqual(Object.keys(STUDY_UPDATED_ON).sort(), [...SKYLINE_ORDER].sort());
+  for (const day of Object.values(STUDY_UPDATED_ON)) {
+    assert.equal(new Date(day).toISOString().slice(0, 10), day);
+  }
+  const dates = Object.fromEntries(SKYLINE_ORDER.map(id => [id, "2026-01-01"]));
+  assert.deepEqual(projectIndexOrder(dates), SKYLINE_ORDER);
+  const ranked = projectIndexOrder({
+    ...dates, naviwatch: "2026-04-01", namecode: "2026-03-01",
+    ridgeway: "2026-03-01", "hero-hold": "2026-02-01",
+  });
+  assert.deepEqual(ranked.slice(0, 7), [
+    "pedal-partner", "naviwatch", "home-pi", "namecode", "ridgeway", "hero-hold", "three-keys",
+  ]);
+  assert.deepEqual([...ranked].sort(), [...SKYLINE_ORDER].sort());
+  assert.deepEqual(projectIndexOrder(dates), SKYLINE_ORDER);
+});
+
 test("rooftop examples use clean allowlisted paths outside the eight room objects", async () => {
   assert.equal(roomObjectContract("projects"), null);
   const { projectForStudy, resolveStudy, studyHref, SIDE_PROJECTS, PROJECT_GROUPS, FREQUENCIES, SKYLINE_ORDER } = await import("../lib/play-side-projects.ts");
   const { routeObject } = await import("../components/play/room-platform/room-history.ts");
   const page = await source("components/play/rooftops/RooftopStudy.tsx");
   const ids = SIDE_PROJECTS.flatMap(project => project.studies);
-  assert.deepEqual(FREQUENCIES.map(group => group.id), ["featured", "sound", "games", "fieldwork", "tools"]);
+  assert.deepEqual(FREQUENCIES.map(group => group.id), ["tools", "featured", "sound", "games", "fieldwork"]);
   assert.deepEqual(SKYLINE_ORDER, [
+    "pedal-partner", "naviwatch", "home-pi",
     "three-keys", "sunrise", "orbit",
     "drop-d", "chord-positions", "at-the-station",
     "lantern-crew", "psp-listings", "namecode",
     "cedar-trace", "ridgeway", "hero-hold",
-    "naviwatch", "pedal-partner", "home-pi",
   ]);
   assert.deepEqual(PROJECT_GROUPS.at(-1), { id: "tools", studies: ["naviwatch", "home-pi"] });
   assert.deepEqual(PROJECT_GROUPS.find(group => group.id === "sound")?.studies,

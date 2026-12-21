@@ -13,8 +13,8 @@ async function expectPlayOverview(page, options = {}) {
 }
 
 const practiceTools = [
-  { id: "naviwatch", name: "NaviWatch", action: "navi-cue" },
   { id: "pedal-partner", name: "PedalPartner", action: "vex-screen" },
+  { id: "naviwatch", name: "NaviWatch", action: "navi-cue" },
   { id: "home-pi", name: "Home Pi", action: "pi-missed", before: /08:15.*No alert/, after: /08:00.*15 minutes/ },
 ];
 
@@ -1260,6 +1260,8 @@ test.describe("My Room 2001 browser quality", () => {
         await expect(details.locator("[data-open-sign]")).toHaveCount(3);
         await expect(room.locator("[data-frequency]")).toHaveCount(0);
         await expect(room.locator('a[href="/play/projects"]')).toBeVisible();
+        await expect(room).toHaveAttribute("data-skyline", "tools");
+        await tuneTower(room, "featured");
         const namedSign = details.locator('[data-open-sign="reabd"]');
         await namedSign.click();
         await expect(details.locator('dialog[open] [data-study="three-keys"]')).toBeVisible();
@@ -1345,15 +1347,15 @@ test.describe("My Room 2001 browser quality", () => {
     });
 
     test(`After Dark lets all three tools signal the skyline at ${width}px`, async ({ browser }) => {
-      // Four full tower changes and three rendered room transitions on software WebGL.
+      // Exercise the opening lights and each full room transition on software WebGL.
       test.setTimeout(60_000);
       const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch });
       try {
         await page.goto("/play");
         const room = await expectRoomReady(page);
         await room.getByRole("button", { name: "Side projects", exact: true }).click();
-        for (const id of ["sound", "games", "fieldwork", "tools"]) await tuneTower(room, id);
-        await expect(room.locator("[data-tune-tower]")).toContainText("5/5");
+        await expect(room).toHaveAttribute("data-skyline", "tools");
+        await expect(room.locator("[data-tune-tower]")).toContainText("1/5");
         for (const [slot, tool] of practiceTools.entries()) {
           const button = room.locator(`[data-open-sign="${tool.id}"]`);
           const light = room.locator(`[data-roof-slot="${slot}"]`);

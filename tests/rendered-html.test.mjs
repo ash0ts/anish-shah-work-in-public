@@ -5,7 +5,8 @@ import { open, readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import test, { after, before } from "node:test";
 import { fileURLToPath } from "node:url";
-import { SIDE_PROJECTS, PROJECT_GROUPS, SKYLINE_ORDER } from "../lib/play-side-projects.ts";
+import { SIDE_PROJECTS, PROJECT_GROUPS } from "../lib/play-side-projects.ts";
+import { projectIndexOrder } from "../lib/play-project-order.ts";
 import { films, filmAsset } from "../components/play/rooftops/Reabd.films.ts";
 import publicBundle from "../content/public/anish-content.public.v1.json" with {
   type: "json",
@@ -374,7 +375,9 @@ test("Play links to canonical standalone examples and still honors directory boo
   const paths = PROJECT_GROUPS.flatMap(({ studies }) => studies.map(id => `/play/projects/${id}`));
   const index = documentMarkup(await renderHtml("/play/projects"));
   assert.match(index, /rel="canonical" href="https:\/\/anish-shah-is\.online\/play\/projects"/u);
-  assert.deepEqual([...index.matchAll(/href="(\/play\/projects\/[^"]+)"/gu)].map(match => match[1]), SKYLINE_ORDER.map(id => `/play/projects/${id}`));
+  const links = [...index.matchAll(/href="(\/play\/projects\/[^"]+)"/gu)].map(match => match[1]);
+  assert.deepEqual(links.slice(0, 3), ["/play/projects/pedal-partner", "/play/projects/naviwatch", "/play/projects/home-pi"]);
+  assert.deepEqual(links, projectIndexOrder().map(id => `/play/projects/${id}`));
   assert.equal(index.match(/<small>FlowBlock<\/small>/gu)?.length, 2);
   for (const id of ["cedar-trace", "ridgeway", "hero-hold"]) assert.ok(index.includes(`id="${id}"`));
   assert.doesNotMatch(index, /data-room-static-stage|<canvas\b|data-study=|<video\b|\.mp4/u);
