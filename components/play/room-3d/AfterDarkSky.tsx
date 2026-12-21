@@ -10,6 +10,7 @@ import { rooftopCity, type SkylineStartup } from "./after-dark-city";
 import { fragmentShader, vertexShader } from "./after-dark-mist";
 import { ROOM_CAMERA_FRAMING, ROOM_FISHEYE_LENS, type RoomViewProjection } from "./room-camera-framing";
 
+const TUNE_MS = 740;
 
 function noiseTexture() {
   let seed = 238;
@@ -80,8 +81,21 @@ export function AfterDarkSky({ projection, startup }: { projection: RoomViewProj
     });
     material.uniformsNeedUpdate = true;
     invalidate();
-    if (!outgoing.current) tuned();
+    // Navigation must recover even when the demand renderer stops drawing.
+    // This effect owns the outgoing texture until the wave ends or a resize
+    // replaces it. A superseded wave must never unlock the next one.
+    const previous = outgoing.current;
+    const timer = previous && window.setTimeout(() => {
+      material.uniforms.radio.value.setZ(-1);
+      material.uniforms.previousTown.value = skyline.texture;
+      previous.dispose();
+      outgoing.current = null;
+      tuned();
+      invalidate();
+    }, TUNE_MS);
+    if (!previous) tuned();
     return () => {
+      if (timer !== null) window.clearTimeout(timer);
       if (startup?.current) {
         startup.current.return();
         startup.current = null;
@@ -124,17 +138,9 @@ export function AfterDarkSky({ projection, startup }: { projection: RoomViewProj
     const radio: Vector4 = u.radio.value;
     radio.setW(approach(radio.w, mastHovered ? 1 : 0, 12));
     if (outgoing.current) {
-      const t = (performance.now() - start.current) / 740;
-      if (t >= 1) {
-        radio.setZ(-1);
-        Object.assign(u.previousTown, { value: u.town.value });
-        outgoing.current.dispose();
-        outgoing.current = null;
-        tuned();
-      } else {
-        radio.setZ(t);
-        invalidate();
-      }
+      const t = Math.min(1, (performance.now() - start.current) / TUNE_MS);
+      radio.setZ(t);
+      if (t < 1) invalidate();
     }
     for (let i = 0; i < levels.length; i++) {
       const lit = i < visited.length && (target === "all" || target === i);

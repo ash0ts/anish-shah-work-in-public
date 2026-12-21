@@ -313,8 +313,9 @@ Room entry fetches no study media. Audio requires a play action.
 
 `after-dark-city.ts` draws the orthographic skyline when the layout or signs
 change, then releases the temporary meshes and multisampled framebuffer.
-During a retune, the old texture lasts only for the 740 ms wave from the
-tower. A resize or unmount also releases it.
+During a retune, a 740 ms timer releases the old texture and restores the
+project controls even if the renderer stops drawing frames. A resize or
+unmount cancels the timer and releases the texture.
 
 `sky-signal.ts` maps example controls to a 12 by 6 grid. The dialog and the
 building windows display the same pattern. The shader uses the inverse

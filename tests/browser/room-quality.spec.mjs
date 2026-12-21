@@ -1236,6 +1236,26 @@ test.describe("My Room 2001 browser quality", () => {
   });
 
 
+  test("After Dark releases the project controls even when animation frames stop", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/play");
+    const room = await expectRoomReady(page);
+    await room.getByRole("button", { name: "Side projects", exact: true }).click();
+    const tower = room.locator("[data-tune-tower]");
+    await tower.focus();
+    // Leave timers and keyboard events running while the WebGL frame loop is stalled.
+    await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
+    await page.keyboard.press("Enter");
+    await expect(room).toHaveAttribute("data-skyline", "featured");
+    await expect(room).not.toHaveAttribute("data-tuning", "true");
+    await expect(tower).toBeEnabled();
+    const sign = room.locator('[data-open-sign="reabd"]');
+    await expect(sign).toBeEnabled();
+    await sign.focus();
+    await page.keyboard.press("Enter");
+    await expect(room.locator('dialog[open] [data-study="three-keys"]')).toHaveCount(1);
+  });
+
   for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
     test(`After Dark keeps every frequency separate from the eight collections at ${width}px`, async ({ browser }) => {
       test.setTimeout(110_000);
