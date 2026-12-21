@@ -712,6 +712,9 @@ test.describe("Play startup and illustrated chooser", () => {
     expect(paths).toEqual(objects.map(({ id }) => `/play/${id}?fixture=ready`));
     async function checkDirectoryLayout(view, width, height = 900) {
       await view.setViewportSize({ width, height });
+      await expect.poll(() => view.evaluate(() => window.innerWidth)).toBe(width);
+      // The no-script context never invokes animation frame callbacks.
+      if (view === page) await nextAnimationFrame(view);
       const links = view.locator("[data-room-overview] a[data-room-object-link]");
       const boxes = await links.evaluateAll(nodes => nodes.map(link => {
         const { left, width, height } = link.getBoundingClientRect();
