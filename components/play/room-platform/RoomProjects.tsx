@@ -168,23 +168,36 @@ class StudyBoundary extends Component<{ children: ReactNode; id: StudyId }, { fa
   }
 }
 
+const FLIGHT_MS = 420;
+const RETURN_SPEED = 2.3;
+
 function OpenSign({ slot, controls }: { slot: number; controls: Controls }) {
   const { signs, close: finish, setCue, lighting: { cue } } = controls;
   const project = signs[slot];
   const respond = (signal: SkySignal) => setCue({ ...signal, slot });
   const dialog = useRef<HTMLDialogElement>(null);
   const flight = useRef<Animation | null>(null);
+  const returnTimer = useRef<number | null>(null);
   const [current, change] = useState<StudyId>(project.study);
   const close = () => {
+    if (returnTimer.current !== null) return;
     const motion = flight.current;
     if (!motion || matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches) {
       finish();
       return;
     }
-    if (motion.playbackRate < 0) return;
-    // Even an interrupted opening folds back along the same path.
-    motion.onfinish = finish;
-    motion.playbackRate = -2.3;
+    // An interrupted opening can reverse early. A stalled animation timeline
+    // must not hold focus in the dialog past the full return duration.
+    const complete = () => {
+      if (returnTimer.current === null) return;
+      window.clearTimeout(returnTimer.current);
+      returnTimer.current = null;
+      motion.onfinish = null;
+      finish();
+    };
+    returnTimer.current = window.setTimeout(complete, Math.ceil(FLIGHT_MS / RETURN_SPEED));
+    motion.onfinish = complete;
+    motion.playbackRate = -RETURN_SPEED;
     motion.play();
   };
   useLayoutEffect(() => {
@@ -200,10 +213,15 @@ function OpenSign({ slot, controls }: { slot: number; controls: Controls }) {
       flight.current = node.animate([
         { opacity: .3, transform: `translate(${x}px,${y}px) scale(.16)`, clipPath: "inset(36% 22% round 1rem)" },
         { opacity: 1, transform: "translate(0,0) scale(1)", clipPath: "inset(0 round .4rem)" },
-      ], { duration: 420, easing: "cubic-bezier(.21,.83,.22,1)" });
+      ], { duration: FLIGHT_MS, easing: "cubic-bezier(.21,.83,.22,1)" });
     }
     return () => {
-      flight.current?.cancel();
+      if (returnTimer.current !== null) window.clearTimeout(returnTimer.current);
+      returnTimer.current = null;
+      if (flight.current) {
+        flight.current.onfinish = null;
+        flight.current.cancel();
+      }
       flight.current = null;
       node.close();
     };

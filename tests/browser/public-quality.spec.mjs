@@ -52,7 +52,18 @@ test("clearer signals and project notes retain keyboard, source and history acce
     await page.setViewportSize({width,height:900});
     expect((await pageOverflow(page)).documentWidth).toBeLessThanOrEqual(width + 1);
   }
-  await page.emulateMedia({forcedColors:"active",reducedMotion:"reduce"});
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+  // Chromium can switch the background before repainting the disclosure labels.
+  // Verify both labels adopted the system text color before the full Axe scan.
+  const labels = page.locator(
+    'section:is([aria-labelledby="appearances-title"], [aria-labelledby="related-context-title"]) > details > summary > span',
+  );
+  await expect(labels).toHaveCount(2);
+  await expect.poll(() => labels.evaluateAll(nodes =>
+    matchMedia("(forced-colors: active)").matches &&
+    nodes.length === 2 && nodes.every(node =>
+      getComputedStyle(node).color === getComputedStyle(node.closest("section")).color),
+  )).toBe(true);
   expect((await new AxeBuilder({page}).include("main").analyze()).violations).toEqual([]);
   await page.goto("/sources#metric:project:wandb-mcp-server:lifetime-identities:2026-10-22");
   const old = page.locator('[id="metric:project:wandb-mcp-server:lifetime-identities:2026-10-22"]');
@@ -504,6 +515,20 @@ test("the primary navigation signal lens follows the active route", async ({
     .toBe(initialHeaderHeight);
 });
 
+test("the Work highlight stays within the header before the next resize frame", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/work/wandb-mcp-server");
+  const navigation = page.locator("[data-primary-navigation]");
+  await expect.poll(() => signalLensAlignment(navigation)).toBeLessThanOrEqual(1);
+  // Resize before the next animation frame can update the desktop coordinates.
+  await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(320);
+  const layout = await pageOverflow(page);
+  expect(layout.documentWidth).toBeLessThanOrEqual(321);
+  expect(layout.offenders).toEqual([]);
+});
+
 test("reduced motion positions the primary navigation lens without a transition", async ({
   page,
 }) => {
@@ -717,6 +742,9 @@ test("mobile Work keeps primary filter actions readable at 320px", async ({
   expect(submitStyle.whiteSpace).toBe("nowrap");
 
   const selected = page.locator('[data-work-year="2026"]');
+  // The server marks the year as pressed before the first frame reveals
+  // and centers the mobile controls. Measure the visible rail.
+  await expect(selected).toBeVisible();
   await expect(selected).toHaveAttribute("aria-pressed", "true");
   const selectedVisibility = await selected.evaluate((button) => {
     const rail = button.closest("[data-year-rail]");

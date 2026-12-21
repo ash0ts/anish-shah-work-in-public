@@ -185,16 +185,23 @@ the original poster with the music-corner illustration and semantic link.
 ### After Dark
 
 **Side projects** reveals the three lights outside the room. **Next** and the
-tower advance one set. **All projects** opens the illustrated index in this
-same order. The eight object routes keep their actions.
+tower advance one set. **All projects** opens the illustrated index with
+the same three favorites first. The eight object routes keep their actions.
 
 | Tower position | Left, lower and right lights |
 | --- | --- |
-| 1 | Reabd, Etch and FlowBlock’s Orbit |
-| 2 | Toraneko, TabToPitch and Nihongo Partner with Quizumi |
-| 3 | Commander, Myrient and Boxjack |
-| 4 | Cedar Trace, Ridgeway and FlowBlock’s take review |
-| 5 | NaviWatch, PedalPartner and Home Pi |
+| 1 | PedalPartner, NaviWatch and Home Pi |
+| 2 | Reabd, Etch and FlowBlock’s Orbit |
+| 3 | Toraneko, TabToPitch and Nihongo Partner with Quizumi |
+| 4 | Commander, Myrient and Boxjack |
+| 5 | Cedar Trace, Ridgeway and FlowBlock’s take review |
+
+The index ranks the remaining studies by the last substantive change to the
+demonstration on this site. Update its `STUDY_UPDATED_ON` entry in
+`lib/play-project-order.ts` when the example or interaction changes. Use
+the calendar date of that change. Dependency updates and routine rebuilds
+leave the order alone. Same-day changes follow tower order. The tower keeps
+its fixed sets so each light in a set responds to a different room object.
 
 `lib/play-side-projects.ts` maps 13 projects to 15 studies. The tower cycles
 through five sets of three lights. The directory groups studies by eight subjects,
@@ -306,8 +313,13 @@ Room entry fetches no study media. Audio requires a play action.
 
 `after-dark-city.ts` draws the orthographic skyline when the layout or signs
 change, then releases the temporary meshes and multisampled framebuffer.
-During a retune, the old texture lasts only for the 740 ms wave from the
-tower. A resize or unmount also releases it.
+During a retune, a 740 ms timer releases the old texture and restores the
+project controls even if the renderer stops drawing frames. A resize or
+unmount cancels the timer and releases the texture.
+
+Closing a project reverses the opening animation. The dialog releases focus
+when the animation ends or after the full return duration (183 ms), whichever
+comes first. Reduced motion and forced colors skip the animation.
 
 `sky-signal.ts` maps example controls to a 12 by 6 grid. The dialog and the
 building windows display the same pattern. The shader uses the inverse

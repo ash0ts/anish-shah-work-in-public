@@ -24,7 +24,9 @@ request path, durable store, or progressive-enhancement boundary changes.
 - `app/play/**`: My Room overview plus eight semantic object routes.
 - `lib/play-side-projects.ts` maps 13 projects to 15 studies outside the eight
   object routes. The directory has eight subject groups. `app/play/projects/page.tsx`
-  follows tower order in five sets of three. `lib/play-project-copy.ts` reads
+  pins the tower’s first three lights. Update `STUDY_UPDATED_ON` in
+  `lib/play-project-order.ts` for substantive demo changes. Other cards sort
+  newest first with ties in tower order. `lib/play-project-copy.ts` reads
   the Play deck. `components/play/room-platform/RoomProjects.tsx` owns the
   controls and dialog. `components/play/room-3d/rooftop-layout.ts` aligns the
   tower and three active lights with keyboard targets.
