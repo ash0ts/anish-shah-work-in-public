@@ -422,13 +422,22 @@ async function findAllInteractiveRoomPoints(page) {
   const points = new Map();
   const projected = await projectedRoomPoints(page);
   await primeRoomPointerSearch(page, bounds);
-  const deadline = Date.now() + ROOM_POINTER_SEARCH_DEADLINE_MS;
 
+  // Every object gets a real two-frame probe, even when software rendering
+  // takes several seconds per hit. Only the extra search is time-bounded.
+  for (const { id } of objects) {
+    const { x, y } = projected.get(id);
+    const hit = await stableRoomHit(page, stage, { x, y });
+    // A nearer prop can cover the target. Keep the ID reported by the raycast.
+    if (hit && !points.has(hit.id)) points.set(hit.id, hit);
+  }
+
+  const deadline = Date.now() + ROOM_POINTER_SEARCH_DEADLINE_MS;
   for (const { id } of objects) {
     if (points.has(id)) continue;
     const hint = projected.get(id);
     for (const point of [
-      ...ROOM_ANCHOR_OFFSETS.map(([x, y]) => ({ x: hint.x + x * bounds.width, y: hint.y + y * bounds.height })),
+      ...ROOM_ANCHOR_OFFSETS.slice(1).map(([x, y]) => ({ x: hint.x + x * bounds.width, y: hint.y + y * bounds.height })),
       ...likelyRoomPoints(bounds, id),
     ]) {
       if (Date.now() >= deadline) break;
