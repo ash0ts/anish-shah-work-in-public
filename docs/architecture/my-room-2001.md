@@ -317,6 +317,10 @@ During a retune, a 740 ms timer releases the old texture and restores the
 project controls even if the renderer stops drawing frames. A resize or
 unmount cancels the timer and releases the texture.
 
+Closing a project reverses the opening animation. The dialog releases focus
+when the animation ends or after the full return duration (183 ms), whichever
+comes first. Reduced motion and forced colors skip the animation.
+
 `sky-signal.ts` maps example controls to a 12 by 6 grid. The dialog and the
 building windows display the same pattern. The shader uses the inverse
 projection of the front panes. For roofs cut off by the frame, the upper-left

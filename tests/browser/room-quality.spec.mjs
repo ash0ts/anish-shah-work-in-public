@@ -1236,6 +1236,33 @@ test.describe("My Room 2001 browser quality", () => {
   });
 
 
+  test("After Dark returns focus on Escape when the dialog animation stalls", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/play");
+    const room = await expectRoomReady(page);
+    await room.getByRole("button", { name: "Side projects", exact: true }).click();
+    await tuneTower(room, "featured");
+    const orbit = room.locator('[data-open-sign="orbit"]');
+    // Pause the animation timeline, leaving real input and timers active.
+    const client = await page.context().newCDPSession(page);
+    await client.send("Animation.enable");
+    await client.send("Animation.setPlaybackRate", { playbackRate: 0 });
+    try {
+      await orbit.press("Enter");
+      const dialog = room.locator("dialog[open]");
+      const scrub = dialog.locator("input[data-orbit-scrub]");
+      await scrub.press("End");
+      await expect(scrub).toHaveAttribute("data-sky-value", "40");
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(orbit).toBeFocused();
+      await expectPlayOverview(page);
+    } finally {
+      await client.send("Animation.setPlaybackRate", { playbackRate: 1 });
+      await client.detach();
+    }
+  });
+
   test("After Dark releases the project controls even when animation frames stop", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/play");
