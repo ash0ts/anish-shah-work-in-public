@@ -388,15 +388,20 @@ export function RoomExperienceProvider({
   }, [directory, invalidateRuntime, overview]);
 
   const failRoom = useCallback((reason: RoomFailureReason) => {
-    const focusedControl = document.activeElement?.closest("[data-room-runtime]") ? document.activeElement : null;
+    const active = document.activeElement;
+    const focusedControl = active?.closest("[data-room-runtime]") ? active : null;
     const wasInteractive = runtimeWasReady.current;
+    // Readiness precedes the first entry focus by a frame. Recover that gap
+    // only on the room overview, preserving focus on navigation or object pages.
+    const entryFocusMissing = wasInteractive && isCurrentRoomEntry() &&
+      (!active || active === document.body);
     invalidateRuntime();
     dispatch({ type: "fallback", reason });
     if (wasInteractive || reason === "pocket-performance-budget") {
       announce(`The interactive room is unavailable. The ${enabledObjectIds.length} object links remain available.`);
     }
-    if (focusedControl) {
-      const id = focusedControl.getAttribute("data-room-object-control");
+    if (focusedControl || entryFocusMissing) {
+      const id = focusedControl?.getAttribute("data-room-object-control");
       const target = isRoomObjectId(id) ? id : lastInvoker.current ?? "watch";
       focusAfterPaint(`[data-room-overview] [data-room-object-link="${target}"]`);
     }

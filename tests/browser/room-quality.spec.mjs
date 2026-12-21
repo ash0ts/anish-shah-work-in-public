@@ -1547,6 +1547,34 @@ test.describe("My Room 2001 browser quality", () => {
     await expectRoomReady(page);
   });
 
+  test("WebGL context loss recovers missing entry focus without taking it from the header", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/play");
+    const room = await expectRoomReady(page);
+    const loseContext = async (beforeEntryFocus) => {
+      await page.locator("canvas").evaluate((canvas, clearFocus) => {
+        if (clearFocus) {
+          document.activeElement.blur();
+          if (document.activeElement !== document.body) throw new Error("Expected pending entry focus");
+        }
+        canvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
+      }, beforeEntryFocus);
+      await expect(room).toHaveCount(0);
+      await expect(page.locator('[data-room-startup-failure="webgl-context-lost"]')).toBeVisible();
+    };
+
+    // The room can be ready one frame before the entry button takes focus.
+    await room.locator("[data-room-runtime-entry-focus]").focus();
+    await loseContext(true);
+    await expect(page.locator('[data-room-overview] [data-room-object-link="watch"]')).toBeFocused();
+    await page.getByRole("link", { name: "Retry 3D room", exact: true }).click();
+    await expectRoomReady(page);
+    const work = page.locator('[data-primary-navigation] [data-navigation-key="work"]');
+    await work.focus();
+    await loseContext(false);
+    await expect(work).toBeFocused();
+  });
+
   test("WebGL context loss restores the static semantic room until an explicit retry", async ({
     page,
   }) => {
