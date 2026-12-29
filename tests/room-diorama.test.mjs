@@ -13,7 +13,7 @@ import {
   ROOM_HOVER_DWELL_MS, roomFamiliarPose, roomPropProgress, roomPropResponse, roomPropTarget, settleRoomPose,
 } from "../components/play/room-3d/room-prop-response.ts";
 import { interiorGeometry } from "../components/play/room-3d/after-dark-interior-geometry.ts";
-import { routeObject, markRoomHistoryEntry, clearRoomHistoryEntry, historyRoomObject, historyRoomDepth, historyRoomPath, roomReturnDepth } from "../components/play/room-platform/room-history.ts";
+import { routeObject, markRoomHistoryEntry, clearRoomHistoryEntry, historyRoomObject, historyRoomDepth, historyRoomPath, roomReturnDepth, supersedingNavigation } from "../components/play/room-platform/room-history.ts";
 
 test("the optimized first-party asset matches its hash, registry, and actual mesh budgets", async () => {
   const manifest = JSON.parse(await readFile(new URL("../components/play/room-3d/diorama.generated.json", import.meta.url)));
@@ -249,6 +249,14 @@ test("room history recognizes only closed routes and preserves router-owned stat
     assert.equal(historyRoomObject(), null);
     assert.equal(historyRoomDepth(), null);
   } finally { globalThis.window = previous; }
+});
+
+test("a newer selection replaces the older screen's history entry, never the room's", () => {
+  assert.equal(supersedingNavigation("/play/watch", "watch"), "replace");
+  assert.equal(supersedingNavigation("/play/travel/trips/tokyo", "travel"), "replace");
+  // The older screen was drawn after the newer request started, so the URL
+  // is still the room's.
+  assert.equal(supersedingNavigation("/play", "watch"), "push");
 });
 
 test("an immediate nested-route return resolves fresh history without double-counting", () => {

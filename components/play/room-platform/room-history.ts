@@ -41,6 +41,15 @@ export function roomReturnDepth(
     ? depth + 1 : depth;
 }
 
+/**
+ * Once a newer selection starts, the router can still draw an older route
+ * without giving it an entry. Replacing then would erase the room's own entry,
+ * and Back would leave the site.
+ */
+export function supersedingNavigation(pathname: string, older: RoomObjectId): "push" | "replace" {
+  return routeObject(pathname) === older ? "replace" : "push";
+}
+
 export function markRoomHistoryEntry(id: RoomObjectId, depth = 1) {
   const currentState =
     window.history.state && typeof window.history.state === "object"
