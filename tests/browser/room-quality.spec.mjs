@@ -1283,6 +1283,19 @@ test.describe("My Room 2001 browser quality", () => {
     await expect(room.locator('dialog[open] [data-study="three-keys"]')).toHaveCount(1);
   });
 
+  test("After Dark accepts a click on the skyline even when animation frames stop", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/play");
+    const room = await expectRoomReady(page);
+    await room.getByRole("button", { name: "Side projects", exact: true }).click();
+    await expect(room).toHaveAttribute("data-skyline", "tools");
+    const tower = await room.locator('[data-roof-slot="3"]').boundingBox();
+    await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
+    await page.mouse.click(tower.x + tower.width / 2, tower.y + tower.height * .35);
+    await expect(room).toHaveAttribute("data-skyline", "featured");
+    await expect(room).not.toHaveAttribute("data-tuning", "true");
+  });
+
   for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
     test(`After Dark keeps every frequency separate from the eight collections at ${width}px`, async ({ browser }) => {
       test.setTimeout(110_000);

@@ -9,6 +9,7 @@ import {
   useRef,
 } from "react";
 
+import { onNextFrame } from "../room-platform/next-frame";
 import type { RoomObjectId } from "../room-platform/room-types";
 import { zoomFromPinch } from "../room-platform/room-view";
 import { isRoomObjectId } from "../room-platform/room-registry";
@@ -166,8 +167,7 @@ export function RoomInteractionController({
   useLayoutEffect(() => { currentView.current = { rotation, zoom }; }, [rotation, zoom]);
   const previousPathname = useRef(pathname);
   const hoverFrame = useRef<number | null>(null);
-  const selectionFrame = useRef<number | null>(null);
-  const selectionTimer = useRef<number | null>(null);
+  const cancelSelection = useRef<(() => void) | null>(null);
   const hoverRay = useRef(new Ray());
 
   const cancelHoverFrame = useCallback(() => {
@@ -177,14 +177,8 @@ export function RoomInteractionController({
   }, []);
 
   const cancelPendingSelection = useCallback(() => {
-    if (selectionFrame.current !== null) {
-      cancelAnimationFrame(selectionFrame.current);
-      selectionFrame.current = null;
-    }
-    if (selectionTimer.current !== null) {
-      window.clearTimeout(selectionTimer.current);
-      selectionTimer.current = null;
-    }
+    cancelSelection.current?.();
+    cancelSelection.current = null;
   }, []);
 
   const dwell = useRef<{ object: RoomObjectId; timer: number } | null>(null);
@@ -491,8 +485,7 @@ export function RoomInteractionController({
       // environment cancellation wins, then re-check the live projection
       // before navigating.
       const activate = () => {
-        selectionFrame.current = null;
-        selectionTimer.current = null;
+        cancelSelection.current = null;
         if (
           document.visibilityState !== "visible" ||
           currentView.current !== selectionView ||
@@ -509,9 +502,10 @@ export function RoomInteractionController({
         // pointer cancellation caused by resize/orientation changes before a
         // tap can navigate. It remains well below the room acknowledgement
         // animation and is imperceptible during ordinary selection.
-        selectionTimer.current = window.setTimeout(activate, 64);
+        const timer = window.setTimeout(activate, 64);
+        cancelSelection.current = () => window.clearTimeout(timer);
       } else {
-        selectionFrame.current = requestAnimationFrame(activate);
+        cancelSelection.current = onNextFrame(activate);
       }
     }
   };
