@@ -117,7 +117,7 @@ its lettering and surface texture across frames. The renderer
 links the skyline shaders against the same offscreen target used for drawing,
 then uploads the signs before drawing the city once into a texture. A WebGL2
 fence lets that draw finish before scene uploads begin. An interrupted build
-releases the fence, temporary geometry and materials. Resizing and changing projects
+releases the fence, temporary geometry and textures. Resizing and changing projects
 keep the same layout and artwork.
 
 Pocket starts linking the atlas and rig shaders before its first full draw.
@@ -312,7 +312,9 @@ Room entry fetches no study media. Audio requires a play action.
   directional pad use native radio controls.
 
 `after-dark-city.ts` draws the orthographic skyline when the layout or signs
-change, then releases the temporary meshes and multisampled framebuffer.
+change, then releases the temporary meshes and multisampled framebuffer. Its two
+shaders stay linked while the room is open. Linking them for every change would
+hold the page until the GPU finished the frames already queued.
 During a retune, a 740 ms timer releases the old texture and restores the
 project controls even if the renderer stops drawing frames. A resize or
 unmount cancels the timer and releases the texture.

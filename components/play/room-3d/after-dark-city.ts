@@ -536,7 +536,9 @@ function* bakeCity(renderer: WebGLRenderer, mobile: boolean, layout: ReturnType<
       if (!(mesh instanceof Mesh) || !(mesh.material instanceof MeshBasicMaterial)) continue;
       mesh.geometry.dispose();
       mesh.material.map?.dispose();
-      mesh.material.dispose();
+      // Leave both shaders linked for the next skyline. Disposing the material
+      // would link them again, and that holds the page until the GPU finishes
+      // every frame already queued. They go when the room's renderer does.
     }
   }
 }

@@ -1296,6 +1296,28 @@ test.describe("My Room 2001 browser quality", () => {
     await expect(room).not.toHaveAttribute("data-tuning", "true");
   });
 
+  test("After Dark changes the skyline without compiling its shaders again", async ({ page }) => {
+    // Only the skyline's signs are drawn with an alpha test.
+    await page.addInitScript(() => {
+      const { prototype } = WebGL2RenderingContext;
+      const { shaderSource } = prototype;
+      window.signShaders = 0;
+      prototype.shaderSource = function (shader, source) {
+        if (source.includes("#define USE_ALPHATEST")) window.signShaders += 1;
+        return shaderSource.call(this, shader, source);
+      };
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/play");
+    const room = await expectRoomReady(page);
+    const compiled = await page.evaluate(() => window.signShaders);
+    expect(compiled).toBeGreaterThan(0);
+    await room.getByRole("button", { name: "Side projects", exact: true }).click();
+    await tuneTower(room, "featured");
+    await tuneTower(room, "sound");
+    expect(await page.evaluate(() => window.signShaders)).toBe(compiled);
+  });
+
   for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
     test(`After Dark keeps every frequency separate from the eight collections at ${width}px`, async ({ browser }) => {
       test.setTimeout(110_000);
