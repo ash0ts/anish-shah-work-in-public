@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:oc-fp-0076 -->
 
 ## display-title
-ML model evaluation and integration
+Evaluating and integrating ML models: MLOps Podcast #213
 
 ## short-title
-Evaluating ML models — Podcast #213
+Evaluating ML models: MLOps Podcast #213
 
 ## summary
-The conversation examined how teams evaluate and integrate ML models.
+A podcast conversation on how teams evaluate ML models and integrate them into products.
 
 ## role-summary
-Joined Morgan McGuire as a podcast guest
+Podcast guest with Morgan McGuire

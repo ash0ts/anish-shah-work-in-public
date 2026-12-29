@@ -5,7 +5,6 @@ import { HomeTopicIcon } from "@/components/HomeVisualIcons";
 import { aboutCareerPhases } from "@/lib/about-career";
 import { aboutSpeakerProfileFrom } from "@/lib/about-speaker";
 import { SITE_COPY } from "@/lib/copy";
-import { visibleDiscoveryLinks } from "@/lib/work-discovery";
 import { requestCspNonce } from "@/lib/server/csp";
 import { getPublicContentView } from "@/lib/server/public-content";
 import {
@@ -97,106 +96,59 @@ export default async function AboutPage() {
         </div>
         <div className={styles.profileCopy}>
           <p>{SITE_COPY.about.body}</p>
-          <p>{SITE_COPY.about["current-focus"]}</p>
-          <div className={styles.actions}>
-            <Link className={styles.primaryAction} href="/work" prefetch={false}>
-              {SITE_COPY.about["work-cta"]}
-              <span aria-hidden="true">↗</span>
-            </Link>
-            {visibleDiscoveryLinks(bundle, "about").map(({ href, title }) => (
-              <Link key={href} href={href} prefetch={false}>{title}</Link>
-            ))}
-          </div>
+          <Link className={styles.primaryAction} href="/work" prefetch={false}>
+            {SITE_COPY.about["work-cta"]}
+            <span aria-hidden="true">↗</span>
+          </Link>
         </div>
       </header>
 
-      <section className={styles.career} aria-labelledby="career-title">
-        <header className={styles.careerHeading}>
-          <h2 id="career-title">{SITE_COPY.about["career-heading"]}</h2>
-        </header>
-        <ol className={styles.chronology}>
-          {phases.map((phase) => (
-            <li className={styles.phase} key={phase.id}>
-              <p className={styles.period}>{phase.period}</p>
-              <span
-                aria-hidden="true"
-                className={styles.employerMark}
-                data-artwork={phase.mark.asset ? "true" : undefined}
-              >
-                {phase.mark.asset ? (
-                  <Image
-                    alt=""
-                    height={phase.mark.asset.height}
-                    loading="lazy"
-                    sizes="144px"
-                    src={phase.mark.asset.assetPath}
-                    unoptimized
-                    width={phase.mark.asset.width}
-                  />
-                ) : (
-                  phase.mark.label
-                )}
-              </span>
-              <div className={styles.phaseCopy}>
-                <h3>{phase.organization}</h3>
-                <p className={styles.track}>{phase.track}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-
       {speakerProfile.topics.length > 0 ? (
-        <section className={styles.speaker} aria-labelledby="speaker-title">
-          <header className={styles.speakerHeading}>
-            <h2 className={styles.eyebrow} id="speaker-title">
-              {SITE_COPY.about["speaker-eyebrow"]}
-            </h2>
+        <section className={styles.teaching} aria-labelledby="speaker-title">
+          <header className={styles.sectionHeading}>
+            <h2 id="speaker-title">{SITE_COPY.about["teaching-heading"]}</h2>
+            <p>{SITE_COPY.about["teaching-summary"]}</p>
           </header>
 
-          <div className={styles.speakerProfile}>
-            <details className={styles.speakerDisclosure} id="speaker-profile">
-              <summary>{SITE_COPY.about["speaker-heading"]}</summary>
-              <div className={styles.speakerSelection}>
-              <div className={styles.speakerBio}>
-                {speakerBioParagraphs.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </div>
+          <ul className={styles.topicList}>
+            {speakerProfile.topics.map((topic) => (
+              <li key={topic.id}>
+                <Link
+                  className={styles.topicLink}
+                  href={topic.href}
+                  prefetch={false}
+                >
+                  <HomeTopicIcon
+                    className={styles.topicIcon}
+                    topicId={topic.id}
+                  />
+                  <span className={styles.topicCopy}>
+                    <span className={styles.topicLabel}>{topic.label}</span>
+                    <span className={styles.topicDescription}>
+                      {topic.description}
+                    </span>
+                  </span>
+                  <span aria-hidden="true" className={styles.topicArrow}>
+                    ↗
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
 
-              <div className={styles.speakerTopics}>
-                <h3>{SITE_COPY.about["speaker-topics-heading"]}</h3>
-                <ul className={styles.topicList}>
-                  {speakerProfile.topics.map((topic) => (
-                    <li key={topic.id}>
-                      <Link
-                        className={styles.topicLink}
-                        href={topic.href}
-                        prefetch={false}
-                      >
-                        <HomeTopicIcon
-                          className={styles.topicIcon}
-                          topicId={topic.id}
-                        />
-                        <span className={styles.topicCopy}>
-                          <span className={styles.topicLabel}>
-                            {topic.label}
-                          </span>
-                          <span className={styles.topicDescription}>
-                            {topic.description}
-                          </span>
-                        </span>
-                        <span aria-hidden="true" className={styles.topicArrow}>
-                          ↗
-                        </span>
-                      </Link>
-                    </li>
+          <div className={styles.speaker}>
+            <p className={styles.eyebrow}>
+              {SITE_COPY.about["speaker-eyebrow"]}
+            </p>
+            <div className={styles.speakerProfile}>
+              <details className={styles.speakerDisclosure} id="speaker-profile">
+                <summary>{SITE_COPY.about["speaker-heading"]}</summary>
+                <div className={styles.speakerBio}>
+                  {speakerBioParagraphs.map((paragraph) => (
+                    <p key={paragraph}>{paragraph}</p>
                   ))}
-                </ul>
-              </div>
-
-              </div>
-            </details>
+                </div>
+              </details>
               <div className={styles.speakerActions}>
                 <AboutSpeakerCopyButton
                   className={styles.copyButton}
@@ -234,9 +186,47 @@ export default async function AboutPage() {
                   </a>
                 ) : null}
               </div>
+            </div>
           </div>
         </section>
       ) : null}
+
+      <section className={styles.career} aria-labelledby="career-title">
+        <header className={styles.sectionHeading}>
+          <h2 id="career-title">{SITE_COPY.about["career-heading"]}</h2>
+          <p>{SITE_COPY.about["career-summary"]}</p>
+        </header>
+        <ol className={styles.chronology}>
+          {phases.map((phase) => (
+            <li className={styles.phase} key={phase.id}>
+              <p className={styles.period}>{phase.period}</p>
+              <span
+                aria-hidden="true"
+                className={styles.employerMark}
+                data-artwork={phase.mark.asset ? "true" : undefined}
+              >
+                {phase.mark.asset ? (
+                  <Image
+                    alt=""
+                    height={phase.mark.asset.height}
+                    loading="lazy"
+                    sizes="144px"
+                    src={phase.mark.asset.assetPath}
+                    unoptimized
+                    width={phase.mark.asset.width}
+                  />
+                ) : (
+                  phase.mark.label
+                )}
+              </span>
+              <div className={styles.phaseCopy}>
+                <h3>{phase.organization}</h3>
+                <p className={styles.track}>{phase.track}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
     </main>
   );
 }

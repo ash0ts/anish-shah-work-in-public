@@ -35,7 +35,8 @@ test("the speaker manifest is closed to the reviewed bucket and topics", () => {
     topicIds: [
       "agent-systems",
       "evaluation-observability",
-      "education-community",
+      "foundation-models",
+      "ml-systems-infrastructure",
     ],
   });
 
@@ -62,37 +63,44 @@ test("the speaker profile resolves reviewed labels and filtered Work links", () 
     topics: [
       {
         id: "agent-systems",
-        label: "Agent systems & tool interfaces",
+        label: "AI agents",
         description:
-          "Building tool interfaces and recoverable conversations, with examples from MCP and ARIA.",
-        href: "/work?bucket=talks-programs&topic=agent-systems#work-index",
+          "Tools, MCP, multi-step workflows, and the ways agents fail.",
+        href: "/work?topic=agent-systems#work-index",
       },
       {
         id: "evaluation-observability",
-        label: "Evaluation & observability",
+        label: "Evaluation & tracing",
         description:
-          "Tracing failures, testing judges, and checking what an agent evaluation can establish.",
-        href:
-          "/work?bucket=talks-programs&topic=evaluation-observability#work-index",
+          "Test sets, LLM judges, human review, and traces that show why a run failed.",
+        href: "/work?topic=evaluation-observability#work-index",
       },
       {
-        id: "education-community",
-        label: "Technical education & workshops",
+        id: "foundation-models",
+        label: "LLMs & fine-tuning",
         description:
-          "Hands-on labs in reward shortcuts, fine-tuning, and traced experiment loops.",
-        href:
-          "/work?bucket=talks-programs&topic=education-community#work-index",
+          "Prompting, retrieval, and fine-tuning open and hosted models.",
+        href: "/work?topic=foundation-models#work-index",
+      },
+      {
+        id: "ml-systems-infrastructure",
+        label: "MLOps",
+        description:
+          "Experiment tracking, reproducible training, model management, and deployment.",
+        href: "/work?topic=ml-systems-infrastructure#work-index",
       },
     ],
   });
 });
 
-test("speaker topics disappear when their supporting Work is not public", () => {
+const teachingBuckets = new Set(["courses-learning", "talks-programs"]);
+
+test("teaching topics disappear when their supporting Work is not public", () => {
   const supportingAgentIds = new Set(
     workArchiveRecordsFrom(publicBundle)
       .filter(
         (record) =>
-          record.bucket === "talks-programs" &&
+          teachingBuckets.has(record.bucket) &&
           workFacetsForRecord(record).theme.includes("agent-systems"),
       )
       .map((record) => record.id),
@@ -113,10 +121,10 @@ test("speaker topics disappear when their supporting Work is not public", () => 
   );
 });
 
-test("the speaker profile closes when no reviewed topic remains public", () => {
+test("the teaching topics close when no course, talk, or program remains public", () => {
   const hiddenBundle = structuredClone(publicBundle);
   hiddenBundle.workGroups = hiddenBundle.workGroups.map((group) =>
-    group.bucket === speakerProfileManifest.bucketId
+    teachingBuckets.has(group.bucket)
       ? { ...group, publicationState: "hidden" }
       : group,
   );

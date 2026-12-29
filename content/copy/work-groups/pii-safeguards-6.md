@@ -1,19 +1,16 @@
 <!-- copy-record: group:standalone:ar-fp-0171 -->
 
 ## display-title
-PII detection safeguards
+PII and banned-word guardrails
 
 ## short-title
-PII safeguards contribution
+PII and banned-word guardrails
 
 ## summary
-PII detection safeguards are proposed through a pull request.
+Guardrails that catch personal information and banned words in LLM applications.
 
 ## role-summary
-Pull-request contributor
-
-## work-done-1
-Proposed PII detection safeguards in a pull request.
+Open-source contributor
 
 ## skill-1
 PII detection

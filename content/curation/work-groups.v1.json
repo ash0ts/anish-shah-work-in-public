@@ -62,23 +62,6 @@
       "rationale": "The reviewed supplemental repository is an eligible public work despite its supplemental source basis."
     },
     {
-      "id": "group:products:lightning-fabric",
-      "slug": "pytorch-lightning-fabric-integration",
-      "title": "PyTorch Lightning Fabric integration",
-      "shortTitle": "W&B × Lightning Fabric",
-      "summary": "A set of W&B logger and checkpointing contributions for PyTorch Lightning and Fabric.",
-      "roleSummary": "Contributor",
-      "bucket": "products-open-source",
-      "featuredOrder": 3,
-      "primaryEntityId": "entity:wk-0002",
-      "memberEntityIds": [
-        "entity:wk-0002"
-      ],
-      "contextEntityIds": [],
-      "decision": "standalone",
-      "rationale": "Three reviewed pull requests are already represented by one canonical integration entity."
-    },
-    {
       "id": "group:standalone:wk-fp-0160",
       "slug": "groq-webinar-codegen-testing",
       "title": "Groq code-generation testing demo",
@@ -114,23 +97,6 @@
       "rationale": "The pull-request number remains form metadata rather than the public WorkGroup title."
     },
     {
-      "id": "group:standalone:ar-fp-0178",
-      "slug": "open-interpreter-390",
-      "title": "Open Interpreter integration",
-      "shortTitle": "Open Interpreter",
-      "summary": "A public integration contribution to Open Interpreter.",
-      "roleSummary": "Contributor",
-      "bucket": "products-open-source",
-      "featuredOrder": null,
-      "primaryEntityId": "entity:ar-fp-0178",
-      "memberEntityIds": [
-        "entity:ar-fp-0178"
-      ],
-      "contextEntityIds": [],
-      "decision": "standalone",
-      "rationale": "The pull-request number remains form metadata rather than the public WorkGroup title."
-    },
-    {
       "id": "group:standalone:ar-fp-0183",
       "slug": "google-cloud-generative-ai-1807",
       "title": "Google Cloud Generative AI contribution",
@@ -146,59 +112,6 @@
       "contextEntityIds": [],
       "decision": "standalone",
       "rationale": "The pull-request number remains form metadata rather than the public WorkGroup title."
-    },
-    {
-      "id": "group:standalone:wk-0004",
-      "slug": "nvidia-data-flywheel-blueprint",
-      "title": "NVIDIA Data Flywheel Blueprint",
-      "shortTitle": "Data Flywheel Blueprint",
-      "summary": "A public NVIDIA and W&B blueprint contribution represented by its upstream implementation.",
-      "roleSummary": "Contributor",
-      "bucket": "products-open-source",
-      "featuredOrder": null,
-      "primaryEntityId": "entity:wk-0004",
-      "memberEntityIds": [
-        "entity:wk-0004"
-      ],
-      "contextEntityIds": [],
-      "decision": "standalone",
-      "rationale": "The WorkGroup title describes the blueprint while the pull-request number remains nested form metadata."
-    },
-    {
-      "id": "group:products:diffusers-wandb",
-      "slug": "diffusers-wandb-integrations",
-      "title": "Diffusers W&B integrations",
-      "shortTitle": "Diffusers integrations",
-      "summary": "A related pair of public contributions integrating W&B with Diffusers.",
-      "roleSummary": "Contributor",
-      "bucket": "products-open-source",
-      "featuredOrder": null,
-      "primaryEntityId": "entity:ar-fp-0174",
-      "memberEntityIds": [
-        "entity:ar-fp-0174",
-        "entity:ar-fp-0175"
-      ],
-      "contextEntityIds": [],
-      "decision": "same_story",
-      "rationale": "The two pull requests are contributions to the same named integration family."
-    },
-    {
-      "id": "group:products:openai-cookbook",
-      "slug": "openai-cookbook-contributions",
-      "title": "OpenAI Cookbook contributions",
-      "shortTitle": "OpenAI Cookbook",
-      "summary": "A related pair of public contributions to the OpenAI Cookbook.",
-      "roleSummary": "Contributor",
-      "bucket": "products-open-source",
-      "featuredOrder": null,
-      "primaryEntityId": "entity:ar-fp-0176",
-      "memberEntityIds": [
-        "entity:ar-fp-0176",
-        "entity:ar-fp-0177"
-      ],
-      "contextEntityIds": [],
-      "decision": "same_story",
-      "rationale": "The two pull requests are adjacent contributions to the same public project."
     },
     {
       "id": "group:products:gpt-engineer",
@@ -226,7 +139,7 @@
       "summary": "Public W&B integration contributions across LangChain, with the release-note citation retained as context.",
       "roleSummary": "Contributor",
       "bucket": "products-open-source",
-      "featuredOrder": null,
+      "featuredOrder": 3,
       "primaryEntityId": "entity:ar-fp-0172",
       "memberEntityIds": [
         "entity:ar-fp-0172",

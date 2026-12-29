@@ -30,7 +30,7 @@ const entitiesById = new Map(
 
 test("public WorkGroups compress the archive into four stable buckets", () => {
   assert.equal(publicBundle.schemaVersion, "1.2");
-  assert.equal(publicBundle.workGroups.length, 113);
+  assert.equal(publicBundle.workGroups.length, 108);
   assert.deepEqual(
     Object.fromEntries(
       [
@@ -45,7 +45,7 @@ test("public WorkGroups compress the archive into four stable buckets", () => {
       ]),
     ),
     {
-      "products-open-source": 18,
+      "products-open-source": 13,
       "courses-learning": 11,
       "writing-research": 27,
       "talks-programs": 57,
@@ -63,7 +63,7 @@ test("every eligible entity belongs to exactly one WorkGroup", () => {
       entity.publicationState === "public" &&
       entity.countability === "unique_work",
   );
-  assert.equal(eligible.length, 156);
+  assert.equal(eligible.length, 149);
   const memberships = new Map();
   for (const group of publicBundle.workGroups) {
     assert(group.memberEntityIds.includes(group.primaryEntityId), group.id);
@@ -140,14 +140,6 @@ test("reviewed multi-entity WorkGroups use the exact curated memberships", () =>
       "entity:wk-fp-0126",
       "entity:wk-fp-0127",
     ],
-    "group:products:diffusers-wandb": [
-      "entity:ar-fp-0174",
-      "entity:ar-fp-0175",
-    ],
-    "group:products:openai-cookbook": [
-      "entity:ar-fp-0176",
-      "entity:ar-fp-0177",
-    ],
     "group:products:gpt-engineer": [
       "entity:ar-fp-0179",
       "entity:ar-fp-0180",
@@ -160,14 +152,6 @@ test("reviewed multi-entity WorkGroups use the exact curated memberships", () =>
   for (const [groupId, entityIds] of Object.entries(expected)) {
     assert.deepEqual(groupsById.get(groupId)?.memberEntityIds, entityIds, groupId);
   }
-  assert.deepEqual(
-    groupsById.get("group:products:lightning-fabric")?.memberEntityIds,
-    ["entity:wk-0002"],
-  );
-  assert.equal(
-    entitiesById.get("entity:wk-0002")?.itemIds.length,
-    3,
-  );
 });
 
 test("program siblings and references remain context, not duplicate works", () => {
@@ -221,7 +205,7 @@ test("featured groups are ranked only within their bucket", () => {
     "products-open-source": [
       "group:products:wandb-mcp",
       "group:products:evalforge",
-      "group:products:lightning-fabric",
+      "group:products:langchain-integrations",
     ],
     "courses-learning": [
       "group:courses:ai-curriculum",

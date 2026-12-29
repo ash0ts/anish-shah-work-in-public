@@ -604,7 +604,7 @@ A library inside a PSP
 A snapshot of Myrient’s PSP catalog from March 30, 2026. Only the catalog is here.
 
 ## projects-psp-result
-A record of what was listed on March 30, 2026. The games themselves aren’t here.
+Search by title or region, or sort by date and size.
 
 ## projects-psp-search
 Search titles, discs or dates
@@ -1027,7 +1027,7 @@ Guitar rig — pedals, presets and the build log
 Explore Anish Shah’s pedal collection, two-deck Schmidt Array build plan, G3S presets and OP-1 field recording setup.
 
 ## rig-source-note
-The collection follows my own notes, gear photos, purchase confirmations and revision 07 build plan. Unconfirmed purchases stay marked as planned.
+Taken from my notes, gear photos, purchase confirmations and the revision 07 build plan. Unconfirmed purchases are marked Planned.
 
 ## rig-back-label
 Back to room
@@ -1069,7 +1069,7 @@ In this sound
 Bypassed
 
 ## rig-plan-fit-body
-Positions follow the revision 07 plan. Enclosure sizes are a mix of published and provisional measurements; the builder checks plugs, clearances and cable lengths.
+Positions follow the revision 07 plan. Some enclosure sizes are provisional, so the builder checks plugs, clearances and cable lengths.
 
 ## rig-bank-label
 G3S bank
@@ -1135,7 +1135,7 @@ OPUS USB is for its editor and firmware, not USB audio. Computer recording uses 
 Gear inventory
 
 ## rig-inventory-body
-Owned pedals, ordered hardware and the remaining build plan. A planned position on the board does not mean a purchase is complete.
+Owned pedals, ordered hardware and what’s still planned.
 
 ## rig-owned-label
 Owned
@@ -1232,9 +1232,6 @@ Missing catalog entries
 
 ## rig-dataset-label
 Public gear record
-
-## rig-private-body
-Serials, receipts and purchase details belong in a separate private inventory.
 
 ## rig-note-fgn-dark-odyssey
 My FGN six-string with Fishman Fluence Modern pickups installed. I call it the Dark Odyssey; the exact model code is still to be checked. The pickups are part of this guitar.
@@ -1581,13 +1578,11 @@ OPUS feeds the OP-1 line input. Start recording on the OP-1.
 ## rig-route-portable-note
 EP-35 is optional. Start at low volume; the board still needs mains power.
 
-
 ## rig-note-te-ep127
 Owned foot controller for the EP-35. It can pair wirelessly for amp controls. It stays outside the G3S audio loops; it is a controller, not an audio effect in the guitar chain.
 
 ## rig-scene-ep127-body
 The dotted EP-127 link is wireless control of the EP-35, not an audio cable. Its amp controls are separate from the G3S guitar and OP-1 bank.
-
 
 ## rig-scene-unused-control-body
 The guitar + tape bank is selected. Its OP-1 commands are unused in this Orange-only route; choose To tape to see that control path.

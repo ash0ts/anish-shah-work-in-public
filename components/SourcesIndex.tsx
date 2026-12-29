@@ -84,12 +84,9 @@ export function SourcesIndex({
       id="bibliography"
     >
       <div className={styles.heading}>
-        <div>
-          <p className={styles.eyebrow}>{SITE_COPY.sources["bibliography-eyebrow"]}</p>
-          <h2 id="source-index-title" tabIndex={-1}>
-            {entries.length} sources.
-          </h2>
-        </div>
+        <h2 id="source-index-title" tabIndex={-1}>
+          {entries.length} sources.
+        </h2>
         <form
           action="/sources#bibliography"
           className={styles.filters}

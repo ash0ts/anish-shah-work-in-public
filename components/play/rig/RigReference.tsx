@@ -81,7 +81,7 @@ export function RigReference({ manifest, programs, rig, view, scene }: Props) {
     <details className={styles.disclosure} data-supporting-disclosure>
       <summary id="rig-downloads">{copy("rig-downloads-label")}</summary>
       <div className={styles.referenceBody}>
-        <p>{copy("rig-source-note")} {copy("rig-private-body")}</p>
+        <p>{copy("rig-source-note")}</p>
         <p>{copy("rig-equipboard-body")}</p>
         <div className={styles.referenceLinks}>
           <a href="/data/gear.v1.json" download>{copy("rig-json-label")} ↓</a>

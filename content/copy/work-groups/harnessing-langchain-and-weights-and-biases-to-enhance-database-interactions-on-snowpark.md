@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:wk-fp-0057 -->
 
 ## display-title
-Database interactions with LangChain on Snowpark
+Working with databases through LangChain on Snowpark
 
 ## short-title
-Snowpark database workflows
+LangChain on Snowpark
 
 ## summary
-LangChain and W&B supported database-interaction workflows on Snowpark.
+A guide to working with databases on Snowpark using LangChain and W&B.
 
 ## role-summary
-Wrote the guide
+Guide author

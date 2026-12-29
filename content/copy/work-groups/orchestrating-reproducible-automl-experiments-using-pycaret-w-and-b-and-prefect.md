@@ -7,7 +7,7 @@ Reproducible AutoML with PyCaret, W&B, and Prefect
 Reproducible AutoML
 
 ## summary
-PyCaret, W&B, and Prefect coordinate reproducible AutoML experiments.
+An ODSC East session on making AutoML experiments reproducible with PyCaret, W&B, and Prefect.
 
 ## role-summary
 Listed session speaker

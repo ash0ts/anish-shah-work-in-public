@@ -91,8 +91,8 @@ accessibility review:
 These fields may be edited, but the owner must verify every factual implication
 before approval:
 
-- profile headline, summary, and current-focus language;
-- About biography, speaker bio, and speaker topics;
+- profile headline and summary;
+- About introduction, teaching summary, career summary, speaker bio, and topics;
 - WorkGroup display title, short title, summary, and role summary;
 - Optional Work detail fields: `work-done-1` through `work-done-3`,
   `impact-1` through `impact-2`, and `skill-1` through `skill-5`;
@@ -116,6 +116,10 @@ live in Sources, where earlier observations remain available in disclosures.
 Owner-reported figures remain labelled as such; do not invent definitions or
 reporting windows to make them sound more precise.
 
+About works as a general résumé: what Anish does now, what he teaches, then
+where he has worked. Name subjects there, not individual products, releases, or
+the latest project. Those belong in Work, where every project has its own page.
+
 The About chronology is not a copy-deck surface. Its periods, organization
 names, trajectory labels, and brand references live in the reviewed
 `content/presentation/career.v1.json` manifest. Propose chronology changes as
@@ -129,16 +133,16 @@ person so an event organizer can copy it without rewriting pronouns. Keep it
 fact-checked, grounded in the public Work archive, and useful as a standalone
 organizer bio. Short paragraphs are allowed when they improve scanning.
 
-The three speaker-topic labels and descriptions are also fact-check fields. They describe
-demonstrated subject areas and link into the existing Talks/Programs Work
-filters; they cannot create a credential, talk count, award, or new claim. The
+The four speaker-topic labels and descriptions are also fact-check fields. They
+name subjects Anish has taught and link to the matching Work topic, courses
+included; they cannot create a credential, talk count, award, or new claim. The
 speaker eyebrow, topics heading, and CTA labels are editorial. The LinkedIn
 destination is resolved from the sanitized public profile and is not editable
 copy.
 
 | Review class | About fields |
 | --- | --- |
-| Fact-check | `speaker-bio`, the three `speaker-topic-*` labels, and their three `speaker-topic-*-description` fields |
+| Fact-check | `speaker-bio`, the four `speaker-topic-*` labels, and their four `speaker-topic-*-description` fields |
 | Editorial | `speaker-heading`, `speaker-eyebrow`, `speaker-topics-heading`, `speaker-copy-cta`, `speaker-work-cta`, `speaker-linkedin-cta` |
 
 The owner-only Studio copy report lists this page path, its route scope, and

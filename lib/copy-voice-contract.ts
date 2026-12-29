@@ -77,7 +77,7 @@ function profileForField(surface: string, key: string): CopyVoiceProfile {
   if (surface === "about" && key.startsWith("speaker-topic-") && key.endsWith("-description")) {
     return "speaker-topic-description";
   }
-  if (surface === "about" && (key === "body" || key === "current-focus")) {
+  if (surface === "about" && key === "body") {
     return "about-narrative";
   }
   if (surface === "work-group") {

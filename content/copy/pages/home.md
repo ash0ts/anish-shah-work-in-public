@@ -1,43 +1,34 @@
 <!-- copy-page: home -->
 
 ## seo-title
-Agent systems that hold up after the demo
+AI agents, evaluation, and teaching
 
 ## seo-description
-Agent tooling, evaluation systems, open source, and courses developed at Weights & Biases.
+Courses, talks, and tools on AI agents, evaluation, fine-tuning, and MLOps, by Anish Shah at Weights & Biases.
 
 ## identity-eyebrow
-Applied AI · New York · 2021—Now
+Applied AI at Weights & Biases · New York
 
 ## profile-headline
-I build the systems that make AI agents useful after the demo.
+I build AI systems and teach people to build their own.
 
 ## profile-summary
-Building tools, investigating agent behavior, and sharing the lessons through courses and talks.
+Courses, talks, open-source tools, and research on AI agents, evaluation, fine-tuning, and MLOps.
 
 ## primary-cta
 See the work
 
-## selected-eyebrow
-Work types
-
 ## selected-heading
-How the work takes shape.
-
-## impact-eyebrow
-Selected signals
+Work by type
 
 ## impact-heading
-Three signals. One method.
-
-## impact-summary
-Independent measures; no shared scale.
+The numbers so far.
 
 ## impact-source-cta
 Source & definition
 
 ## impact-method-label
-Method
+Sources
 
 ## impact-supporting-provenance
 Owner-reported

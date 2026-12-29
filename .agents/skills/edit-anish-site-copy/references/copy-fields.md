@@ -4,7 +4,7 @@
 
 - `content/copy/pages/site.md`: navigation, footer, global labels, and shared metadata wording.
 - `content/copy/pages/home.md`: homepage framing, signal/overview headings, calls to action, and homepage metadata. The signal values, short signal explanations, icons, and bucket/illustration mapping are protected elsewhere.
-- `content/copy/pages/about.md`: concise biography, copyable speaker-profile prose, calls to action, and About metadata. The separate career manifest owns chronology periods, organizations, and trajectory labels.
+- `content/copy/pages/about.md`: introduction, teaching summary and topics, copyable speaker-profile prose, calls to action, and About metadata. The separate career manifest owns chronology periods, organizations, and trajectory labels.
 - `content/copy/pages/work.md`: Work archive introduction, search wording, and metadata.
 - `content/copy/pages/play.md`: room overview, object descriptions, Room controls, guitar rig framing, Travel doorway/atlas framing, and Play metadata.
 - `content/copy/pages/simulation.md`: dormant Simulation introduction, CTA, nonfactual encounter flavor, instructions, and metadata. Editing it does not enable the route.
@@ -21,10 +21,12 @@ About's speaker fields divide cleanly by review class:
 - Fact-check: `speaker-bio`,
   `speaker-topic-agent-systems`,
   `speaker-topic-agent-systems-description`,
-  `speaker-topic-evaluation-observability`, and
+  `speaker-topic-evaluation-observability`,
   `speaker-topic-evaluation-observability-description`,
-  `speaker-topic-education-community`, and
-  `speaker-topic-education-community-description`.
+  `speaker-topic-foundation-models`,
+  `speaker-topic-foundation-models-description`,
+  `speaker-topic-ml-systems-infrastructure`, and
+  `speaker-topic-ml-systems-infrastructure-description`.
 - Editorial: `speaker-heading`, `speaker-eyebrow`, `speaker-topics-heading`,
   `speaker-copy-cta`, `speaker-work-cta`, and `speaker-linkedin-cta`.
 
@@ -35,7 +37,7 @@ The topic destination IDs and LinkedIn URL are not copy fields.
 These usually accept direct copy review:
 
 - Page framing and section introductions.
-- Current-focus prose and CTA wording.
+- CTA wording.
 - Room/object flavor text.
 - Search placeholders and non-behavioral visible labels.
 - 404, navigation, footer, SEO title, and social description wording.

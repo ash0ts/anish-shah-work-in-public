@@ -12,17 +12,6 @@
   align-items: end;
 }
 
-.eyebrow {
-  margin: 0 0 0.75rem;
-  color: var(--muted, #667084);
-  font-family: var(--font-mono, "IBM Plex Mono", monospace);
-  font-size: 0.75rem;
-  font-weight: 560;
-  letter-spacing: 0.08em;
-  line-height: 1.4;
-  text-transform: uppercase;
-}
-
 .heading h2 {
   max-width: 18ch;
   margin: 0;

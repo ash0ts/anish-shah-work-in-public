@@ -121,12 +121,9 @@ export function WorkOrganizationContext({
       className={styles.context}
     >
       <header className={styles.contextHeader}>
-        <div>
-          <p>{SITE_COPY.work["organizations-context-eyebrow"]}</p>
-          <h2 id="work-context-organizations-title">
-            {SITE_COPY.work["organizations-context-title"]}
-          </h2>
-        </div>
+        <h2 id="work-context-organizations-title">
+          {SITE_COPY.work["organizations-context-title"]}
+        </h2>
       </header>
 
       {marks.length ? (

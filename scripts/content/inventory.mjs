@@ -156,6 +156,25 @@ export function makeSupplementalItems(curation) {
   });
 }
 
+/**
+ * Leaves out source rows the owner has taken off the site. The immutable CSV
+ * keeps the row, so its ID is never reused, but nothing is generated from it.
+ */
+export function withoutWithdrawnItems(items, withdrawnItems) {
+  const inventoryIds = new Set(items.map((item) => item.id));
+  const withdrawnIds = new Set();
+  for (const { itemId, reviewedAt, reason } of withdrawnItems) {
+    if (!inventoryIds.has(itemId) || withdrawnIds.has(itemId)) {
+      throw new Error(`Withdrawn item is unknown or repeated: ${itemId}`);
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/u.test(reviewedAt) || !reason?.trim()) {
+      throw new Error(`Withdrawn item lacks a review date or reason: ${itemId}`);
+    }
+    withdrawnIds.add(itemId);
+  }
+  return items.filter((item) => !withdrawnIds.has(item.id));
+}
+
 export function assertUniqueItemSlugs(items) {
   const bySlug = countBy(items, (item) => item.slug);
   for (const item of items) {
@@ -256,7 +275,8 @@ export function buildPublicEvidence(items, capturedAt, supplemental = [], metric
   return [...evidenceByUrl.values()].sort((left, right) => left.id.localeCompare(right.id));
 }
 
-export function buildOrganizations(rows, curation) {
+export function buildOrganizations(rows, curation, items) {
+  const publishedIds = new Set(items.flatMap((item) => item.organizationIds));
   const names = [
     ...new Set([
       ...rows.map((row) => row.organization).filter(Boolean),
@@ -265,7 +285,9 @@ export function buildOrganizations(rows, curation) {
       ...curation.supplementalItems.flatMap((entry) => entry.additionalOrganizations ?? []),
     ]),
   ].sort((left, right) => left.localeCompare(right));
-  return names.map((name) => ({ id: makeOrganizationId(name), name }));
+  return names
+    .map((name) => ({ id: makeOrganizationId(name), name }))
+    .filter(({ id }) => publishedIds.has(id));
 }
 
 function sameTitle(left, right) {

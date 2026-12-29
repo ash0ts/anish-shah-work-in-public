@@ -1,34 +1,28 @@
 <!-- copy-record: group:products:wandb-mcp -->
 
 ## display-title
-W&B MCP Server for experiments and traces
+W&B MCP Server
 
 ## short-title
 W&B MCP Server
 
 ## summary
-Agent access to experiments and traces, with hosted deployment support, compatibility fixes, and usage instrumentation.
+A Model Context Protocol server that lets AI agents query experiments and traces stored in W&B.
 
 ## role-summary
-Deployment, reliability, and telemetry contributor; launch-article coauthor
+Engineering contributor and launch article coauthor
 
 ## detail-note
-Contributions span Multi Tenant Cloud and Dedicated support, configuration, telemetry, compatibility, and releases. Repairs include analytics output disrupting Claude Desktop connections and incomplete run-history results. Usage measures describe the service, not growth caused by one contributor.
+Usage figures describe the whole service, not growth from one contributor.
 
 ## work-done-1
-Added Multi Tenant Cloud and Dedicated deployment support.
+Added support for W&B’s Multi Tenant Cloud and Dedicated deployments.
 
 ## work-done-2
-Implemented configuration, compatibility, and telemetry fixes.
+Fixed broken Claude Desktop connections and incomplete run histories.
 
 ## work-done-3
-Contributed server releases and Helm deployment controls.
-
-## impact-1
-Fixed analytics output that broke Claude Desktop connections.
-
-## impact-2
-Repaired incomplete run-history results.
+Worked on telemetry, server releases, and Helm deployment controls.
 
 ## skill-1
 MCP

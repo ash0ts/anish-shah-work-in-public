@@ -8,7 +8,6 @@ import {
 import { hasPublicQuery, publicPageMetadata } from "@/lib/seo";
 import styles from "./sources.module.css";
 import { SITE_COPY } from "@/lib/copy";
-import { visibleDiscoveryLinks } from "@/lib/work-discovery";
 import { splitMetricHistory } from "@/lib/metric-history";
 import { SupportingDisclosureBehavior } from "@/components/SupportingDisclosureBehavior";
 import type { EvidenceSource, PublicImpactMetric } from "@/types/content";
@@ -48,11 +47,10 @@ function MetricCard({ metric, evidenceById }: {
 const sourcesDescription = SITE_COPY.sources["seo-description"];
 
 const metricThemeDescriptions = {
-  learning: "Enrollment and launch measures for three AI courses.",
+  learning: "Enrollments and launch results for three AI courses.",
   product: SITE_COPY.sources["product-measures-description"],
-  programs:
-    "Reach and supported-pipeline measures for public programs.",
-  archive: "Counts derived from published project records.",
+  programs: "Reach and supported pipeline for public programs.",
+  archive: "Counts from the projects on this site.",
 } as const;
 
 type SourceSearchParams = Record<
@@ -167,9 +165,7 @@ export default async function SourcesPage({
         <p className={styles.eyebrow}>{SITE_COPY.sources["intro-eyebrow"]}</p>
         <h1>{SITE_COPY.sources["intro-title"]}</h1>
         <p>{SITE_COPY.sources["intro-fallback"]}</p>
-        <small>
-          {metrics.length} public measures · updated {lastUpdated}
-        </small>
+        <small>Updated {lastUpdated}</small>
       </header>
 
       <section
@@ -178,13 +174,7 @@ export default async function SourcesPage({
         aria-labelledby="claims-title"
       >
         <header>
-          <p className={styles.eyebrow}>{SITE_COPY.sources["claims-eyebrow"]}</p>
-          <h2 id="claims-title">{metrics.length} claims, each with its limit.</h2>
-          <div className={styles.metricEvidence}>
-            {visibleDiscoveryLinks(bundle, "sources").map(({ href, title }) => (
-              <Link key={href} href={href} prefetch={false}>{title}</Link>
-            ))}
-          </div>
+          <h2 id="claims-title">{metrics.length} numbers.</h2>
         </header>
         <div className={styles.themeGroups}>
           {groupedMetrics.map((theme) => {
@@ -213,8 +203,7 @@ export default async function SourcesPage({
           <h2 id="rules-title">{SITE_COPY.sources["rules-title"]}</h2>
           <p>
             {bundle.sourceSummary.publicItems} source records support{" "}
-            {bundle.workGroups.length} projects and series. Related records remain
-            searchable without being counted twice.
+            {bundle.workGroups.length} projects and series.
           </p>
         </header>
         <ol>

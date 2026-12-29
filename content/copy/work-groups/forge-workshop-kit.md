@@ -7,13 +7,13 @@ Forge Workshop Kit
 Forge Workshop Kit
 
 ## summary
-Six Python workshop previews take learners from a first result to a tested change on the same cases.
+Six hands-on Python workshops on testing and improving AI models and agents with CoreWeave Forge.
 
 ## role-summary
 Curriculum developer
 
 ## detail-note
-The kit is a technical preview. The Pending, Inc. exercise also appears in the NJ AI Hub challenge.
+The kit is a technical preview. One exercise was also used in the NJ AI Hub challenge.
 
 ## work-done-1
 Built exercises around refunds, solar forecasts, ticket routing, circuit boards, coding agents and bookings.

@@ -1,14 +1,14 @@
 {
   "schemaVersion": "1.2",
-  "contentVersion": "27bdbfbf0416db2e",
-  "generatedAt": "2026-12-18T00:00:00.000Z",
+  "contentVersion": "ec8120e0e8df366c",
+  "generatedAt": "2026-12-28T00:00:00.000Z",
   "sourceSummary": {
     "footprintRows": 184,
     "impactRows": 95,
-    "supplementalArtifacts": 75,
-    "publicItems": 259,
+    "supplementalArtifacts": 74,
+    "publicItems": 250,
     "approvedMetricCount": 19,
-    "footprintBackedUniqueWorks": 99,
+    "footprintBackedUniqueWorks": 92,
     "supplementalUniqueWorks": 57
   },
   "profile": {
@@ -161,10 +161,6 @@
       "name": "Hugging Face"
     },
     {
-      "id": "org:hugging-face-github",
-      "name": "Hugging Face / GitHub"
-    },
-    {
       "id": "org:human-feedback-foundation",
       "name": "Human Feedback Foundation"
     },
@@ -179,10 +175,6 @@
     {
       "id": "org:langchain-github",
       "name": "LangChain / GitHub"
-    },
-    {
-      "id": "org:lightning-ai-github",
-      "name": "Lightning AI / GitHub"
     },
     {
       "id": "org:linkedin",
@@ -285,10 +277,6 @@
       "name": "NVIDIA"
     },
     {
-      "id": "org:nvidia-github",
-      "name": "NVIDIA / GitHub"
-    },
-    {
       "id": "org:nvidia-gtc",
       "name": "NVIDIA GTC"
     },
@@ -323,10 +311,6 @@
     {
       "id": "org:odsc-east",
       "name": "ODSC East"
-    },
-    {
-      "id": "org:open-interpreter-github",
-      "name": "Open Interpreter / GitHub"
     },
     {
       "id": "org:openai-github",
@@ -9221,246 +9205,6 @@
       "entityRole": "primary"
     },
     {
-      "id": "item:fp-0174",
-      "legacyIds": [
-        "open_source_pr:undated:diffusers-w-and-b-integration-1209"
-      ],
-      "slug": "diffusers-w-and-b-integration-1209",
-      "slugAliases": [],
-      "type": "open_source_pr",
-      "title": "Diffusers W&B integration #1209",
-      "displayTitle": "Diffusers W&B integration #1209",
-      "shortTitle": "Diffusers W&B integration #1209",
-      "date": {
-        "start": "2022-11-09",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "additionalDates": [],
-      "year": 2022,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:hugging-face-github"
-      ],
-      "location": {
-        "label": "",
-        "kind": "unknown"
-      },
-      "status": "public pull request",
-      "urls": [
-        {
-          "kind": "primary",
-          "url": "https://github.com/huggingface/diffusers/pull/1209"
-        }
-      ],
-      "summary": "Selected ecosystem integration",
-      "topics": [
-        "open-source"
-      ],
-      "durationSeconds": null,
-      "publicationState": "public",
-      "verificationState": "verified",
-      "evidenceIds": [
-        "evidence:web:02407c474ffe1232"
-      ],
-      "featured": false,
-      "canonicalEntityId": "entity:ar-fp-0174",
-      "entityRole": "primary"
-    },
-    {
-      "id": "item:fp-0175",
-      "legacyIds": [
-        "open_source_pr:undated:diffusers-w-and-b-integration-1245"
-      ],
-      "slug": "diffusers-w-and-b-integration-1245",
-      "slugAliases": [],
-      "type": "open_source_pr",
-      "title": "Diffusers W&B integration #1245",
-      "displayTitle": "Diffusers W&B integration #1245",
-      "shortTitle": "Diffusers W&B integration #1245",
-      "date": {
-        "start": "2022-11-10",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "additionalDates": [],
-      "year": 2022,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:hugging-face-github"
-      ],
-      "location": {
-        "label": "",
-        "kind": "unknown"
-      },
-      "status": "public pull request",
-      "urls": [
-        {
-          "kind": "primary",
-          "url": "https://github.com/huggingface/diffusers/pull/1245"
-        }
-      ],
-      "summary": "Selected ecosystem integration",
-      "topics": [
-        "open-source"
-      ],
-      "durationSeconds": null,
-      "publicationState": "public",
-      "verificationState": "verified",
-      "evidenceIds": [
-        "evidence:web:a8ef8255a876d594"
-      ],
-      "featured": false,
-      "canonicalEntityId": "entity:ar-fp-0175",
-      "entityRole": "primary"
-    },
-    {
-      "id": "item:fp-0176",
-      "legacyIds": [
-        "open_source_pr:undated:openai-cookbook-419"
-      ],
-      "slug": "openai-cookbook-419",
-      "slugAliases": [],
-      "type": "open_source_pr",
-      "title": "OpenAI Cookbook #419",
-      "displayTitle": "OpenAI Cookbook #419",
-      "shortTitle": "OpenAI Cookbook #419",
-      "date": {
-        "start": "2023-05-12",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "additionalDates": [],
-      "year": 2023,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:openai-github"
-      ],
-      "location": {
-        "label": "",
-        "kind": "unknown"
-      },
-      "status": "public pull request",
-      "urls": [
-        {
-          "kind": "primary",
-          "url": "https://github.com/openai/openai-cookbook/pull/419"
-        }
-      ],
-      "summary": "Selected ecosystem integration",
-      "topics": [
-        "open-source"
-      ],
-      "durationSeconds": null,
-      "publicationState": "public",
-      "verificationState": "verified",
-      "evidenceIds": [
-        "evidence:web:d4c73bf71a6612fb"
-      ],
-      "featured": false,
-      "canonicalEntityId": "entity:ar-fp-0176",
-      "entityRole": "primary"
-    },
-    {
-      "id": "item:fp-0177",
-      "legacyIds": [
-        "open_source_pr:undated:openai-cookbook-420"
-      ],
-      "slug": "openai-cookbook-420",
-      "slugAliases": [],
-      "type": "open_source_pr",
-      "title": "OpenAI Cookbook #420",
-      "displayTitle": "OpenAI Cookbook #420",
-      "shortTitle": "OpenAI Cookbook #420",
-      "date": {
-        "start": "2023-05-12",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "additionalDates": [],
-      "year": 2023,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:openai-github"
-      ],
-      "location": {
-        "label": "",
-        "kind": "unknown"
-      },
-      "status": "public pull request",
-      "urls": [
-        {
-          "kind": "primary",
-          "url": "https://github.com/openai/openai-cookbook/pull/420"
-        }
-      ],
-      "summary": "Selected ecosystem integration",
-      "topics": [
-        "open-source"
-      ],
-      "durationSeconds": null,
-      "publicationState": "public",
-      "verificationState": "verified",
-      "evidenceIds": [
-        "evidence:web:645a2e2b9c6eae57"
-      ],
-      "featured": false,
-      "canonicalEntityId": "entity:ar-fp-0177",
-      "entityRole": "primary"
-    },
-    {
-      "id": "item:fp-0178",
-      "legacyIds": [
-        "open_source_pr:undated:open-interpreter-390"
-      ],
-      "slug": "open-interpreter-390",
-      "slugAliases": [],
-      "type": "open_source_pr",
-      "title": "Open Interpreter #390",
-      "displayTitle": "Open Interpreter #390",
-      "shortTitle": "Open Interpreter #390",
-      "date": {
-        "start": "2023-09-15",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "additionalDates": [],
-      "year": 2023,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:open-interpreter-github"
-      ],
-      "location": {
-        "label": "",
-        "kind": "unknown"
-      },
-      "status": "public pull request",
-      "urls": [
-        {
-          "kind": "primary",
-          "url": "https://github.com/openinterpreter/openinterpreter/pull/390"
-        }
-      ],
-      "summary": "Selected ecosystem integration",
-      "topics": [
-        "open-source"
-      ],
-      "durationSeconds": null,
-      "publicationState": "public",
-      "verificationState": "verified",
-      "evidenceIds": [
-        "evidence:web:dbe2ef945ea70218"
-      ],
-      "featured": false,
-      "canonicalEntityId": "entity:ar-fp-0178",
-      "entityRole": "primary"
-    },
-    {
       "id": "item:fp-0179",
       "legacyIds": [
         "open_source_pr:undated:gpt-engineer-701"
@@ -9557,102 +9301,6 @@
       "entityRole": "primary"
     },
     {
-      "id": "item:fp-0181",
-      "legacyIds": [
-        "open_source_pr:undated:pytorch-lightning-19077"
-      ],
-      "slug": "pytorch-lightning-19077",
-      "slugAliases": [],
-      "type": "open_source_pr",
-      "title": "PyTorch Lightning #19077",
-      "displayTitle": "Add the W&B Fabric Logger to PyTorch Lightning",
-      "shortTitle": "PyTorch Lightning #19077",
-      "date": {
-        "start": null,
-        "end": null,
-        "precision": "unknown",
-        "basis": "unknown"
-      },
-      "additionalDates": [],
-      "year": null,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:lightning-ai-github"
-      ],
-      "location": {
-        "label": "",
-        "kind": "unknown"
-      },
-      "status": "public pull request",
-      "urls": [
-        {
-          "kind": "primary",
-          "url": "https://github.com/Lightning-AI/pytorch-lightning/pull/19077"
-        }
-      ],
-      "summary": "Selected ecosystem integration",
-      "topics": [
-        "open-source"
-      ],
-      "durationSeconds": null,
-      "publicationState": "public",
-      "verificationState": "verified",
-      "evidenceIds": [
-        "evidence:web:ec7049f88f30d04a"
-      ],
-      "featured": false,
-      "canonicalEntityId": "entity:wk-0002",
-      "entityRole": "primary"
-    },
-    {
-      "id": "item:fp-0182",
-      "legacyIds": [
-        "open_source_pr:undated:pytorch-lightning-19288"
-      ],
-      "slug": "pytorch-lightning-19288",
-      "slugAliases": [],
-      "type": "open_source_pr",
-      "title": "PyTorch Lightning #19288",
-      "displayTitle": "Add checkpoint logging controls to WandbLogger",
-      "shortTitle": "PyTorch Lightning #19288",
-      "date": {
-        "start": null,
-        "end": null,
-        "precision": "unknown",
-        "basis": "unknown"
-      },
-      "additionalDates": [],
-      "year": null,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:lightning-ai-github"
-      ],
-      "location": {
-        "label": "",
-        "kind": "unknown"
-      },
-      "status": "public pull request",
-      "urls": [
-        {
-          "kind": "primary",
-          "url": "https://github.com/Lightning-AI/pytorch-lightning/pull/19288"
-        }
-      ],
-      "summary": "Selected ecosystem integration",
-      "topics": [
-        "open-source"
-      ],
-      "durationSeconds": null,
-      "publicationState": "public",
-      "verificationState": "verified",
-      "evidenceIds": [
-        "evidence:web:fdf74b9213214137"
-      ],
-      "featured": false,
-      "canonicalEntityId": "entity:wk-0002",
-      "entityRole": "component"
-    },
-    {
       "id": "item:fp-0183",
       "legacyIds": [
         "open_source_pr:undated:google-cloud-generative-ai-1807"
@@ -9700,105 +9348,6 @@
       "featured": false,
       "canonicalEntityId": "entity:ar-fp-0183",
       "entityRole": "primary"
-    },
-    {
-      "id": "item:fp-0184",
-      "legacyIds": [
-        "open_source_pr:undated:nvidia-data-flywheel-11"
-      ],
-      "slug": "nvidia-data-flywheel-11",
-      "slugAliases": [],
-      "type": "open_source_pr",
-      "title": "NVIDIA data-flywheel #11",
-      "displayTitle": "NVIDIA data-flywheel #11",
-      "shortTitle": "NVIDIA data-flywheel #11",
-      "date": {
-        "start": "2025-06-03",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "additionalDates": [],
-      "year": 2025,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:nvidia-github"
-      ],
-      "location": {
-        "label": "",
-        "kind": "unknown"
-      },
-      "status": "public pull request",
-      "urls": [
-        {
-          "kind": "primary",
-          "url": "https://github.com/NVIDIA-AI-Blueprints/data-flywheel/pull/11"
-        }
-      ],
-      "summary": "Selected ecosystem integration",
-      "topics": [
-        "open-source"
-      ],
-      "durationSeconds": null,
-      "publicationState": "public",
-      "verificationState": "verified",
-      "evidenceIds": [
-        "evidence:web:6b98ac996748897f"
-      ],
-      "featured": false,
-      "canonicalEntityId": "entity:wk-0004",
-      "entityRole": "primary"
-    },
-    {
-      "id": "item:md-0001",
-      "legacyIds": [
-        "open_source_pr:2024-01-16:pytorch-lightning-19297"
-      ],
-      "slug": "pytorch-lightning-wandblogger-checkpoint-improvements-19297",
-      "slugAliases": [
-        "pytorch-lightning-19297"
-      ],
-      "type": "open_source_pr",
-      "title": "PyTorch Lightning #19297",
-      "displayTitle": "Improve WandbLogger checkpoint functionality",
-      "shortTitle": "PyTorch Lightning #19297",
-      "date": {
-        "start": "2024-01-16",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "additionalDates": [],
-      "year": 2024,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:lightning-ai-github"
-      ],
-      "location": {
-        "label": "GitHub",
-        "kind": "platform"
-      },
-      "status": "public pull request",
-      "urls": [
-        {
-          "kind": "primary",
-          "url": "https://github.com/Lightning-AI/pytorch-lightning/pull/19297"
-        }
-      ],
-      "summary": "Public engineering artifact linked from the supplied impact report; authored by ash0ts.",
-      "topics": [
-        "mlops",
-        "open-source"
-      ],
-      "durationSeconds": null,
-      "publicationState": "public",
-      "verificationState": "verified",
-      "evidenceIds": [
-        "evidence:web:6a5133ebdab88c80"
-      ],
-      "featured": false,
-      "canonicalEntityId": "entity:wk-0002",
-      "entityRole": "component"
     },
     {
       "id": "item:md-0002",
@@ -14604,201 +14153,6 @@
       "verificationState": "verified"
     },
     {
-      "id": "entity:ar-fp-0174",
-      "slug": "diffusers-w-and-b-integration-1209",
-      "slugAliases": [],
-      "kind": "artifact",
-      "title": "Diffusers W&B integration #1209",
-      "displayTitle": "Diffusers W&B integration #1209",
-      "shortTitle": "Diffusers W&B integration #1209",
-      "summary": "Selected ecosystem integration",
-      "practice": "build",
-      "representativeDate": {
-        "start": "2022-11-09",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "year": 2022,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:hugging-face-github"
-      ],
-      "topics": [
-        "open-source"
-      ],
-      "primaryItemId": "item:fp-0174",
-      "itemIds": [
-        "item:fp-0174"
-      ],
-      "parentEntityIds": [],
-      "countability": "unique_work",
-      "sourceBasis": "footprint",
-      "childCounts": {
-        "items": 1,
-        "occurrences": 0,
-        "artifacts": 1
-      },
-      "publicationState": "public",
-      "verificationState": "verified"
-    },
-    {
-      "id": "entity:ar-fp-0175",
-      "slug": "diffusers-w-and-b-integration-1245",
-      "slugAliases": [],
-      "kind": "artifact",
-      "title": "Diffusers W&B integration #1245",
-      "displayTitle": "Diffusers W&B integration #1245",
-      "shortTitle": "Diffusers W&B integration #1245",
-      "summary": "Selected ecosystem integration",
-      "practice": "build",
-      "representativeDate": {
-        "start": "2022-11-10",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "year": 2022,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:hugging-face-github"
-      ],
-      "topics": [
-        "open-source"
-      ],
-      "primaryItemId": "item:fp-0175",
-      "itemIds": [
-        "item:fp-0175"
-      ],
-      "parentEntityIds": [],
-      "countability": "unique_work",
-      "sourceBasis": "footprint",
-      "childCounts": {
-        "items": 1,
-        "occurrences": 0,
-        "artifacts": 1
-      },
-      "publicationState": "public",
-      "verificationState": "verified"
-    },
-    {
-      "id": "entity:ar-fp-0176",
-      "slug": "openai-cookbook-419",
-      "slugAliases": [],
-      "kind": "artifact",
-      "title": "OpenAI Cookbook #419",
-      "displayTitle": "OpenAI Cookbook #419",
-      "shortTitle": "OpenAI Cookbook #419",
-      "summary": "Selected ecosystem integration",
-      "practice": "build",
-      "representativeDate": {
-        "start": "2023-05-12",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "year": 2023,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:openai-github"
-      ],
-      "topics": [
-        "open-source"
-      ],
-      "primaryItemId": "item:fp-0176",
-      "itemIds": [
-        "item:fp-0176"
-      ],
-      "parentEntityIds": [],
-      "countability": "unique_work",
-      "sourceBasis": "footprint",
-      "childCounts": {
-        "items": 1,
-        "occurrences": 0,
-        "artifacts": 1
-      },
-      "publicationState": "public",
-      "verificationState": "verified"
-    },
-    {
-      "id": "entity:ar-fp-0177",
-      "slug": "openai-cookbook-420",
-      "slugAliases": [],
-      "kind": "artifact",
-      "title": "OpenAI Cookbook #420",
-      "displayTitle": "OpenAI Cookbook #420",
-      "shortTitle": "OpenAI Cookbook #420",
-      "summary": "Selected ecosystem integration",
-      "practice": "build",
-      "representativeDate": {
-        "start": "2023-05-12",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "year": 2023,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:openai-github"
-      ],
-      "topics": [
-        "open-source"
-      ],
-      "primaryItemId": "item:fp-0177",
-      "itemIds": [
-        "item:fp-0177"
-      ],
-      "parentEntityIds": [],
-      "countability": "unique_work",
-      "sourceBasis": "footprint",
-      "childCounts": {
-        "items": 1,
-        "occurrences": 0,
-        "artifacts": 1
-      },
-      "publicationState": "public",
-      "verificationState": "verified"
-    },
-    {
-      "id": "entity:ar-fp-0178",
-      "slug": "open-interpreter-390",
-      "slugAliases": [],
-      "kind": "artifact",
-      "title": "Open Interpreter #390",
-      "displayTitle": "Open Interpreter #390",
-      "shortTitle": "Open Interpreter #390",
-      "summary": "Selected ecosystem integration",
-      "practice": "build",
-      "representativeDate": {
-        "start": "2023-09-15",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "year": 2023,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:open-interpreter-github"
-      ],
-      "topics": [
-        "open-source"
-      ],
-      "primaryItemId": "item:fp-0178",
-      "itemIds": [
-        "item:fp-0178"
-      ],
-      "parentEntityIds": [],
-      "countability": "unique_work",
-      "sourceBasis": "footprint",
-      "childCounts": {
-        "items": 1,
-        "occurrences": 0,
-        "artifacts": 1
-      },
-      "publicationState": "public",
-      "verificationState": "verified"
-    },
-    {
       "id": "entity:ar-fp-0179",
       "slug": "gpt-engineer-701",
       "slugAliases": [],
@@ -18953,53 +18307,6 @@
       "verificationState": "verified"
     },
     {
-      "id": "entity:wk-0002",
-      "slug": "pytorch-lightning-fabric-integration",
-      "slugAliases": [
-        "pytorch-lightning-19077",
-        "pytorch-lightning-19288",
-        "pytorch-lightning-19297",
-        "pytorch-lightning-wandblogger-checkpoint-improvements-19297"
-      ],
-      "kind": "work",
-      "title": "PyTorch Lightning #19077",
-      "displayTitle": "PyTorch Lightning Fabric integration",
-      "shortTitle": "W&B × Lightning Fabric",
-      "summary": "A public set of W&B logger and checkpointing contributions for PyTorch Lightning and Fabric.",
-      "practice": "build",
-      "representativeDate": {
-        "start": "2024-01-16",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "year": 2024,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:lightning-ai-github"
-      ],
-      "topics": [
-        "mlops",
-        "open-source"
-      ],
-      "primaryItemId": "item:fp-0181",
-      "itemIds": [
-        "item:fp-0181",
-        "item:fp-0182",
-        "item:md-0001"
-      ],
-      "parentEntityIds": [],
-      "countability": "unique_work",
-      "sourceBasis": "mixed",
-      "childCounts": {
-        "items": 3,
-        "occurrences": 0,
-        "artifacts": 3
-      },
-      "publicationState": "public",
-      "verificationState": "verified"
-    },
-    {
       "id": "entity:wk-0003",
       "slug": "evalforge",
       "slugAliases": [],
@@ -19031,47 +18338,6 @@
       "parentEntityIds": [],
       "countability": "unique_work",
       "sourceBasis": "supplemental",
-      "childCounts": {
-        "items": 1,
-        "occurrences": 0,
-        "artifacts": 1
-      },
-      "publicationState": "public",
-      "verificationState": "verified"
-    },
-    {
-      "id": "entity:wk-0004",
-      "slug": "nvidia-data-flywheel-blueprint",
-      "slugAliases": [
-        "nvidia-data-flywheel-11"
-      ],
-      "kind": "work",
-      "title": "NVIDIA data-flywheel #11",
-      "displayTitle": "NVIDIA Data Flywheel Blueprint",
-      "shortTitle": "Data Flywheel",
-      "summary": "A public NVIDIA and W&B blueprint contribution represented in the source inventory by the upstream pull request.",
-      "practice": "build",
-      "representativeDate": {
-        "start": "2025-06-03",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "year": 2025,
-      "role": "Contributor",
-      "organizationIds": [
-        "org:nvidia-github"
-      ],
-      "topics": [
-        "open-source"
-      ],
-      "primaryItemId": "item:fp-0184",
-      "itemIds": [
-        "item:fp-0184"
-      ],
-      "parentEntityIds": [],
-      "countability": "unique_work",
-      "sourceBasis": "footprint",
       "childCounts": {
         "items": 1,
         "occurrences": 0,
@@ -21468,44 +20734,43 @@
       "verificationState": "verified"
     },
     {
-      "id": "group:products:lightning-fabric",
-      "slug": "pytorch-lightning-fabric-integration",
+      "id": "group:products:langchain-integrations",
+      "slug": "langchain-wandb-integrations",
       "slugAliases": [
-        "pytorch-lightning-19077",
-        "pytorch-lightning-19288",
-        "pytorch-lightning-19297",
-        "pytorch-lightning-wandblogger-checkpoint-improvements-19297"
+        "langchain-9771",
+        "langchain-w-and-b-integration-1357"
       ],
-      "title": "PyTorch Lightning Fabric integration",
-      "shortTitle": "W&B × Lightning Fabric",
-      "summary": "A set of W&B logger and checkpointing contributions for PyTorch Lightning and Fabric.",
+      "title": "LangChain W&B integrations",
+      "shortTitle": "LangChain integrations",
+      "summary": "Public W&B integration contributions across LangChain, with the release-note citation retained as context.",
       "roleSummary": "Contributor",
       "bucket": "products-open-source",
       "featuredOrder": 3,
-      "primaryEntityId": "entity:wk-0002",
+      "primaryEntityId": "entity:ar-fp-0172",
       "memberEntityIds": [
-        "entity:wk-0002"
+        "entity:ar-fp-0172",
+        "entity:ar-fp-0173"
       ],
       "programEntityIds": [],
-      "contextEntityIds": [],
+      "contextEntityIds": [
+        "entity:ar-fp-0103"
+      ],
       "itemIds": [
-        "item:fp-0181",
-        "item:fp-0182",
-        "item:md-0001"
+        "item:fp-0172",
+        "item:fp-0173"
       ],
       "period": {
-        "start": "2024-01-16",
+        "start": "2023-08-26",
         "end": null,
-        "precision": "day",
-        "basis": "publication_date"
+        "precision": "unknown",
+        "basis": "unknown"
       },
-      "yearStart": 2024,
-      "yearEnd": 2024,
+      "yearStart": 2023,
+      "yearEnd": 2023,
       "organizationIds": [
-        "org:lightning-ai-github"
+        "org:langchain-github"
       ],
       "topics": [
-        "mlops",
         "open-source"
       ],
       "formats": [
@@ -21745,47 +21010,6 @@
       "verificationState": "corroborated"
     },
     {
-      "id": "group:standalone:wk-0004",
-      "slug": "nvidia-data-flywheel-blueprint",
-      "slugAliases": [
-        "nvidia-data-flywheel-11"
-      ],
-      "title": "NVIDIA Data Flywheel Blueprint",
-      "shortTitle": "Data Flywheel Blueprint",
-      "summary": "A public NVIDIA and W&B blueprint contribution represented by its upstream implementation.",
-      "roleSummary": "Contributor",
-      "bucket": "products-open-source",
-      "featuredOrder": null,
-      "primaryEntityId": "entity:wk-0004",
-      "memberEntityIds": [
-        "entity:wk-0004"
-      ],
-      "programEntityIds": [],
-      "contextEntityIds": [],
-      "itemIds": [
-        "item:fp-0184"
-      ],
-      "period": {
-        "start": "2025-06-03",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "yearStart": 2025,
-      "yearEnd": 2025,
-      "organizationIds": [
-        "org:nvidia-github"
-      ],
-      "topics": [
-        "open-source"
-      ],
-      "formats": [
-        "open_source_pr"
-      ],
-      "publicationState": "public",
-      "verificationState": "verified"
-    },
-    {
       "id": "group:standalone:ar-fp-0183",
       "slug": "google-cloud-generative-ai-1807",
       "slugAliases": [],
@@ -21957,91 +21181,6 @@
       "verificationState": "verified"
     },
     {
-      "id": "group:standalone:ar-fp-0178",
-      "slug": "open-interpreter-390",
-      "slugAliases": [],
-      "title": "Open Interpreter integration",
-      "shortTitle": "Open Interpreter",
-      "summary": "A public integration contribution to Open Interpreter.",
-      "roleSummary": "Contributor",
-      "bucket": "products-open-source",
-      "featuredOrder": null,
-      "primaryEntityId": "entity:ar-fp-0178",
-      "memberEntityIds": [
-        "entity:ar-fp-0178"
-      ],
-      "programEntityIds": [],
-      "contextEntityIds": [],
-      "itemIds": [
-        "item:fp-0178"
-      ],
-      "period": {
-        "start": "2023-09-15",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "yearStart": 2023,
-      "yearEnd": 2023,
-      "organizationIds": [
-        "org:open-interpreter-github"
-      ],
-      "topics": [
-        "open-source"
-      ],
-      "formats": [
-        "open_source_pr"
-      ],
-      "publicationState": "public",
-      "verificationState": "verified"
-    },
-    {
-      "id": "group:products:langchain-integrations",
-      "slug": "langchain-wandb-integrations",
-      "slugAliases": [
-        "langchain-9771",
-        "langchain-w-and-b-integration-1357"
-      ],
-      "title": "LangChain W&B integrations",
-      "shortTitle": "LangChain integrations",
-      "summary": "Public W&B integration contributions across LangChain, with the release-note citation retained as context.",
-      "roleSummary": "Contributor",
-      "bucket": "products-open-source",
-      "featuredOrder": null,
-      "primaryEntityId": "entity:ar-fp-0172",
-      "memberEntityIds": [
-        "entity:ar-fp-0172",
-        "entity:ar-fp-0173"
-      ],
-      "programEntityIds": [],
-      "contextEntityIds": [
-        "entity:ar-fp-0103"
-      ],
-      "itemIds": [
-        "item:fp-0172",
-        "item:fp-0173"
-      ],
-      "period": {
-        "start": "2023-08-26",
-        "end": null,
-        "precision": "unknown",
-        "basis": "unknown"
-      },
-      "yearStart": 2023,
-      "yearEnd": 2023,
-      "organizationIds": [
-        "org:langchain-github"
-      ],
-      "topics": [
-        "open-source"
-      ],
-      "formats": [
-        "open_source_pr"
-      ],
-      "publicationState": "public",
-      "verificationState": "verified"
-    },
-    {
       "id": "group:portfolio:wandb-sdk-autologging",
       "slug": "wandb-sdk-autologging",
       "slugAliases": [
@@ -22087,94 +21226,6 @@
       ],
       "publicationState": "public",
       "verificationState": "corroborated"
-    },
-    {
-      "id": "group:products:openai-cookbook",
-      "slug": "openai-cookbook-contributions",
-      "slugAliases": [
-        "openai-cookbook-419",
-        "openai-cookbook-420"
-      ],
-      "title": "OpenAI Cookbook contributions",
-      "shortTitle": "OpenAI Cookbook",
-      "summary": "A related pair of public contributions to the OpenAI Cookbook.",
-      "roleSummary": "Contributor",
-      "bucket": "products-open-source",
-      "featuredOrder": null,
-      "primaryEntityId": "entity:ar-fp-0176",
-      "memberEntityIds": [
-        "entity:ar-fp-0176",
-        "entity:ar-fp-0177"
-      ],
-      "programEntityIds": [],
-      "contextEntityIds": [],
-      "itemIds": [
-        "item:fp-0176",
-        "item:fp-0177"
-      ],
-      "period": {
-        "start": "2023-05-12",
-        "end": null,
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "yearStart": 2023,
-      "yearEnd": 2023,
-      "organizationIds": [
-        "org:openai-github"
-      ],
-      "topics": [
-        "open-source"
-      ],
-      "formats": [
-        "open_source_pr"
-      ],
-      "publicationState": "public",
-      "verificationState": "verified"
-    },
-    {
-      "id": "group:products:diffusers-wandb",
-      "slug": "diffusers-wandb-integrations",
-      "slugAliases": [
-        "diffusers-w-and-b-integration-1209",
-        "diffusers-w-and-b-integration-1245"
-      ],
-      "title": "Diffusers W&B integrations",
-      "shortTitle": "Diffusers integrations",
-      "summary": "A related pair of public contributions integrating W&B with Diffusers.",
-      "roleSummary": "Contributor",
-      "bucket": "products-open-source",
-      "featuredOrder": null,
-      "primaryEntityId": "entity:ar-fp-0174",
-      "memberEntityIds": [
-        "entity:ar-fp-0174",
-        "entity:ar-fp-0175"
-      ],
-      "programEntityIds": [],
-      "contextEntityIds": [],
-      "itemIds": [
-        "item:fp-0174",
-        "item:fp-0175"
-      ],
-      "period": {
-        "start": "2022-11-09",
-        "end": "2022-11-10",
-        "precision": "day",
-        "basis": "publication_date"
-      },
-      "yearStart": 2022,
-      "yearEnd": 2022,
-      "organizationIds": [
-        "org:hugging-face-github"
-      ],
-      "topics": [
-        "open-source"
-      ],
-      "formats": [
-        "open_source_pr"
-      ],
-      "publicationState": "public",
-      "verificationState": "verified"
     },
     {
       "id": "group:courses:ai-curriculum",
@@ -27051,16 +26102,6 @@
       "verificationState": "corroborated"
     },
     {
-      "id": "evidence:web:02407c474ffe1232",
-      "title": "Diffusers W&B integration #1209",
-      "kind": "repository",
-      "access": "public_web",
-      "url": "https://github.com/huggingface/diffusers/pull/1209",
-      "publisher": "github.com",
-      "capturedAt": "2026-07-30",
-      "verificationState": "verified"
-    },
-    {
       "id": "evidence:web:0399423cd5fd3cfc",
       "title": "Will Falcon / Lightning — Korean",
       "kind": "web_page",
@@ -27891,16 +26932,6 @@
       "verificationState": "verified"
     },
     {
-      "id": "evidence:web:645a2e2b9c6eae57",
-      "title": "OpenAI Cookbook #420",
-      "kind": "repository",
-      "access": "public_web",
-      "url": "https://github.com/openai/openai-cookbook/pull/420",
-      "publisher": "github.com",
-      "capturedAt": "2026-07-30",
-      "verificationState": "verified"
-    },
-    {
       "id": "evidence:web:671b3665f72f4172",
       "title": "Publishing TypeScript examples in the cookbook",
       "kind": "repository",
@@ -27957,26 +26988,6 @@
       "access": "public_web",
       "url": "https://luma.com/judge",
       "publisher": "luma.com",
-      "capturedAt": "2026-07-30",
-      "verificationState": "verified"
-    },
-    {
-      "id": "evidence:web:6a5133ebdab88c80",
-      "title": "PyTorch Lightning #19297",
-      "kind": "repository",
-      "access": "public_web",
-      "url": "https://github.com/Lightning-AI/pytorch-lightning/pull/19297",
-      "publisher": "github.com",
-      "capturedAt": "2026-07-30",
-      "verificationState": "verified"
-    },
-    {
-      "id": "evidence:web:6b98ac996748897f",
-      "title": "NVIDIA data-flywheel #11",
-      "kind": "repository",
-      "access": "public_web",
-      "url": "https://github.com/NVIDIA-AI-Blueprints/data-flywheel/pull/11",
-      "publisher": "github.com",
       "capturedAt": "2026-07-30",
       "verificationState": "verified"
     },
@@ -28581,16 +27592,6 @@
       "verificationState": "verified"
     },
     {
-      "id": "evidence:web:a8ef8255a876d594",
-      "title": "Diffusers W&B integration #1245",
-      "kind": "repository",
-      "access": "public_web",
-      "url": "https://github.com/huggingface/diffusers/pull/1245",
-      "publisher": "github.com",
-      "capturedAt": "2026-07-30",
-      "verificationState": "verified"
-    },
-    {
       "id": "evidence:web:ab19dedecaefea26",
       "title": "OpenAI Python v1 Migration Discussion",
       "kind": "repository",
@@ -29041,16 +28042,6 @@
       "verificationState": "verified"
     },
     {
-      "id": "evidence:web:d4c73bf71a6612fb",
-      "title": "OpenAI Cookbook #419",
-      "kind": "repository",
-      "access": "public_web",
-      "url": "https://github.com/openai/openai-cookbook/pull/419",
-      "publisher": "github.com",
-      "capturedAt": "2026-07-30",
-      "verificationState": "verified"
-    },
-    {
       "id": "evidence:web:d5218f85cc030faa",
       "title": "feat(operator-wandb): ship the MCP 0.4 chart contract",
       "kind": "repository",
@@ -29107,16 +28098,6 @@
       "access": "public_web",
       "url": "https://home.mlops.community/en/public/blogs/how-to-adapt-your-llm-for-question-answering-with-prompt-tuning-using-nvidia-nemo-and-weights-biases-2",
       "publisher": "home.mlops.community",
-      "capturedAt": "2026-07-30",
-      "verificationState": "verified"
-    },
-    {
-      "id": "evidence:web:dbe2ef945ea70218",
-      "title": "Open Interpreter #390",
-      "kind": "repository",
-      "access": "public_web",
-      "url": "https://github.com/openinterpreter/openinterpreter/pull/390",
-      "publisher": "github.com",
       "capturedAt": "2026-07-30",
       "verificationState": "verified"
     },
@@ -29251,16 +28232,6 @@
       "verificationState": "corroborated"
     },
     {
-      "id": "evidence:web:ec7049f88f30d04a",
-      "title": "PyTorch Lightning #19077",
-      "kind": "repository",
-      "access": "public_web",
-      "url": "https://github.com/Lightning-AI/pytorch-lightning/pull/19077",
-      "publisher": "github.com",
-      "capturedAt": "2026-07-30",
-      "verificationState": "verified"
-    },
-    {
       "id": "evidence:web:ececcd6f0934dec8",
       "title": "Building an LLM Judge with Weights & Biases",
       "kind": "video",
@@ -29389,16 +28360,6 @@
       "publisher": "opendatascience.com",
       "capturedAt": "2026-07-30",
       "verificationState": "corroborated"
-    },
-    {
-      "id": "evidence:web:fdf74b9213214137",
-      "title": "PyTorch Lightning #19288",
-      "kind": "repository",
-      "access": "public_web",
-      "url": "https://github.com/Lightning-AI/pytorch-lightning/pull/19288",
-      "publisher": "github.com",
-      "capturedAt": "2026-07-30",
-      "verificationState": "verified"
     },
     {
       "id": "evidence:web:fe4ae46399cf92ee",
@@ -29603,14 +28564,6 @@
       "rationale": "Secondary URL identifies the source."
     },
     {
-      "id": "relation:part_of:1b407a5c085bb55c",
-      "fromId": "item:md-0001",
-      "toId": "item:fp-0181",
-      "predicate": "part_of",
-      "confidence": "high",
-      "rationale": "The impact report groups these public PyTorch Lightning contributions under the W&B Fabric integration."
-    },
-    {
       "id": "relation:part_of:23a04122f22488cc",
       "fromId": "item:fp-0165",
       "toId": "item:fp-0066",
@@ -29657,14 +28610,6 @@
       "predicate": "part_of",
       "confidence": "high",
       "rationale": "The inventory identifies this pull request as a contribution to the named artifact."
-    },
-    {
-      "id": "relation:part_of:ebd03e335f3b1815",
-      "fromId": "item:fp-0182",
-      "toId": "item:fp-0181",
-      "predicate": "part_of",
-      "confidence": "high",
-      "rationale": "The supplied sources group these public PyTorch Lightning contributions under the W&B Fabric integration."
     },
     {
       "id": "relation:part_of:f269b7dd513e5287",
@@ -30291,18 +29236,9 @@
         "item:fp-0171",
         "item:fp-0172",
         "item:fp-0173",
-        "item:fp-0174",
-        "item:fp-0175",
-        "item:fp-0176",
-        "item:fp-0177",
-        "item:fp-0178",
         "item:fp-0179",
         "item:fp-0180",
-        "item:fp-0181",
-        "item:fp-0182",
         "item:fp-0183",
-        "item:fp-0184",
-        "item:md-0001",
         "item:md-0002",
         "item:up-0010",
         "item:up-0011",

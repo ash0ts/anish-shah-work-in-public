@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:oc-fp-0030 -->
 
 ## display-title
-Azure OpenAI model fine-tuning — BRK101
+Fine-tuning Azure OpenAI models at Microsoft Ignite
 
 ## short-title
-Fine-tuning Azure OpenAI models
+Fine-tuning Azure OpenAI at Microsoft Ignite
 
 ## summary
-The BRK101 conference session presented Azure OpenAI Service fine-tuning.
+Microsoft Ignite session BRK101 covered how to fine-tune Azure OpenAI models.
 
 ## role-summary
-Co-presented with Ami Patel and Steve Sweetman
+Co-presenter with Ami Patel and Steve Sweetman

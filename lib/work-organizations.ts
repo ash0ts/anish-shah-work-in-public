@@ -318,6 +318,40 @@ export function workOrganizationMarkIdsByGroupFrom(
   return idsByGroup;
 }
 
+// Sites that host or list the work. They were not partners in it.
+const hostingSites = new Set([
+  "Bilibili",
+  "Class Central",
+  "Devpost",
+  "Forem",
+  "GitHub",
+  "note.com",
+]);
+
+/**
+ * Source records join partners into one name, such as "Fully Connected / W&B".
+ * Project pages name each partner once and leave out sites that only host the
+ * work, unless a site is the only name on record. "OpenAI / GitHub" becomes
+ * "OpenAI on GitHub", so a pull request does not read as a partnership.
+ */
+export function partnerNamesFrom(names: readonly string[]): string[] {
+  const separate = [
+    ...new Set(
+      names
+        .flatMap((name) => name.replace(/ \/ GitHub$/, " on GitHub").split(/ [/+] /))
+        .map((name) =>
+          name
+            .replace(/^W&B\b/, "Weights & Biases")
+            .replace("MLOps.community", "MLOps Community"),
+        ),
+    ),
+  ];
+  const partners = separate.filter((name) => !hostingSites.has(name));
+  return (partners.length ? partners : separate).filter(
+    (name, _index, all) => !all.some((other) => name.startsWith(`${other} `)),
+  );
+}
+
 export function workOrganizationLabelForId(id: string): string | undefined {
   return workOrganizationManifest.marks.find((mark) => mark.id === id)?.name;
 }

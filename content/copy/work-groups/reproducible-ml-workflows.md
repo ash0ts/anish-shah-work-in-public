@@ -12,9 +12,6 @@ The NYC Deep Learning talk covered how to reproduce a machine learning experimen
 ## role-summary
 Meetup speaker
 
-## work-done-1
-Presented the January 6, 2022 session on reproducible workflows.
-
 ## skill-1
 Machine learning
 

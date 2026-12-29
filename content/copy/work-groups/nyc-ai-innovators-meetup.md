@@ -7,7 +7,7 @@ NYC AI Innovators meetup
 NYC AI Innovators
 
 ## summary
-An NYC community meetup combining AI discussion, speaking, and hosting.
+A New York community meetup on AI, held with Anyscale.
 
 ## role-summary
 Meetup speaker and host

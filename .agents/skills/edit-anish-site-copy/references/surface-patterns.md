@@ -25,26 +25,29 @@ and tests together instead of discarding the requested content.
 
 Preferred thesis pattern:
 
-> I build the systems that make AI agents useful after the demo.
+> I build AI systems and teach people to build their own.
 
-Treat that wording as fact-check copy, not an immutable slogan.
+Treat that wording as fact-check copy, not an immutable slogan. Home and About
+share it by owner choice, and the voice check lets only that pair repeat.
 
 ## About and speaker profile
 
-- Let the biography explain the progression from teaching and research through
-  production ML to agent systems. Do not repeat periods, employers, or
-  trajectory labels already supplied by the reviewed career manifest.
-- Present the approved bio and themes in a native, initially collapsed
-  **Read speaker profile** disclosure under **For event organizers**. Keep copy,
-  talks, and contact actions visible. The existing speaker anchor opens the
+- Keep three sections: an introduction, Teaching, and Experience. A stranger
+  should learn what Anish does and what he can teach without knowing any project.
+- Name subjects, not products, releases, or the latest project. Work holds those.
+  Do not repeat periods, employers, or trajectory labels already supplied by the
+  reviewed career manifest.
+- Keep the four teaching topics visible. Present the approved bio in a native,
+  initially collapsed **Read speaker profile** disclosure under **For event
+  organizers**. Keep copy, talks, and contact actions visible. The existing speaker anchor opens the
   disclosure; clipboard failure reveals selectable text without moving focus.
 - Keep the speaker bio in third person and ready to paste into an organizer's
   program. It may use short paragraphs and is the exception to the site's
   personal first-person voice.
-- Treat the speaker bio, three topic labels, and three topic descriptions as fact-check fields. They may
+- Treat the speaker bio, four topic labels, and four topic descriptions as fact-check fields. They may
   summarize demonstrated work but may not add a title, credential, appearance
   count, award, or booking claim.
-- Speaker topic links enter the existing Talks/Programs Work filters. Copy edits
+- Topic links open the matching Work topic, so courses appear with talks. Copy edits
   may change their visible labels only; the manifest owns the topic IDs and
   destinations.
 - Keep the eyebrow, topics heading, and CTA labels brief. The sanitized profile
@@ -76,8 +79,10 @@ Keep the page a lean canonical evidence leaf, in this order:
 3. Work type plus no more than three high-level topic links back to filtered Work.
 4. Up to three Work done bullets, two evidenced Impact bullets, and five
    demonstrated Skills / tools labels. Omit unsupported or empty sections.
-5. Dated metrics with exact Sources links; earlier observations stay collapsed.
-6. Collapsed additional artifacts, sources, and related context.
+5. Dated metrics with exact Sources links; earlier figures stay collapsed.
+6. Collapsed sources, then sessions and materials, then related work. List each
+   session once. Related work leaves out anything that has its own project page
+   unless it was picked by hand.
 
 Do not repeat the title or summary, render empty ornamental sections, or turn
 detail pages into category navigation. Give a single-artifact project one
@@ -87,9 +92,9 @@ primary artifact link rather than a duplicate artifact section.
 
 Prefer the visible title **What the numbers mean** and three sections:
 
-1. Claims.
-2. How I count.
-3. Sources.
+1. The numbers.
+2. Three counting rules.
+3. The sources.
 
 Keep counting rules neutral and short:
 

@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:oc-fp-0048 -->
 
 ## display-title
-Multi-agent workflow architecture with Google Cloud and W&B
+Architecting multi-agent workflows with Google Cloud and W&B
 
 ## short-title
-Google Cloud multi-agent workflows
+Architecting multi-agent workflows
 
 ## summary
-Multi-agent architecture with Google Cloud and W&B is taught in a joint session.
+A joint Google Cloud and W&B session on designing multi-agent workflows.
 
 ## role-summary
-Co-presented with Ivan Nardini
+Co-presenter with Ivan Nardini

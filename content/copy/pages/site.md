@@ -7,10 +7,10 @@ Anish Shah — Applied AI systems
 %s — Anish Shah
 
 ## root-description
-I build agent tooling, evaluation systems, open source, and courses at Weights & Biases.
+Courses, talks, open-source tools, and research from Anish Shah, who builds and teaches AI systems.
 
 ## social-description
-Agent systems, evaluation, open source, and courses—with sources attached.
+Courses, talks, and tools for building, testing, and running AI systems.
 
 ## header-wordmark
 Anish Shah

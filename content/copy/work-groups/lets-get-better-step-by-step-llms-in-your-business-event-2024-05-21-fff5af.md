@@ -19,4 +19,4 @@ Led the Perfecting Prompting section at Fully Connected in San Francisco on Apri
 Adapted the workshop for Microsoft Reactor on May 21.
 
 ## work-done-3
-Joined Alex Volkov for the virtual series, which covered prompting on June 5 and evaluation on June 12.
+Taught prompting on June 5 and evaluation on June 12 in an online series with Alex Volkov.

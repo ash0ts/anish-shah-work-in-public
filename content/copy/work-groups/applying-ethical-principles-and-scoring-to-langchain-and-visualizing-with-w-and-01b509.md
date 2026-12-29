@@ -4,16 +4,13 @@
 Scoring LangChain outputs against ethical principles
 
 ## short-title
-LangChain ethical scoring
+Scoring LangChain outputs on ethics
 
 ## summary
-LangChain outputs were scored against ethical principles and reviewed in W&B Prompts.
+How to rate LangChain outputs against a set of ethical principles and review the scores in W&B Prompts.
 
 ## role-summary
-Wrote the guide
-
-## work-done-1
-Wrote a guide to ethical scoring and output review.
+Guide author
 
 ## skill-1
 LangChain

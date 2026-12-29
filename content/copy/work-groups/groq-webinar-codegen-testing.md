@@ -1,10 +1,10 @@
 <!-- copy-record: group:standalone:wk-fp-0160 -->
 
 ## display-title
-Groq code-generation testing demo
+Testing AI-generated code with Groq
 
 ## short-title
-Testing code generation with Groq
+Testing AI-generated code with Groq
 
 ## summary
 The Conquering Hallucinations webinar used a coding demo to show how tests can catch errors in AI-generated code.

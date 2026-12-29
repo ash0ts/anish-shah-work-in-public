@@ -99,8 +99,10 @@ test("speaker copy keeps factual content in fact-check fields", async () => {
     "speaker-topic-agent-systems-description",
     "speaker-topic-evaluation-observability",
     "speaker-topic-evaluation-observability-description",
-    "speaker-topic-education-community",
-    "speaker-topic-education-community-description",
+    "speaker-topic-foundation-models",
+    "speaker-topic-foundation-models-description",
+    "speaker-topic-ml-systems-infrastructure",
+    "speaker-topic-ml-systems-infrastructure-description",
   ]) {
     assert.equal(definitions.get(key)?.risk, "fact_check", key);
     assert.equal(typeof deck.pages.about[key], "string", key);

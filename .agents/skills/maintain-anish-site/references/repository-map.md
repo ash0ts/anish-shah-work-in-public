@@ -16,7 +16,7 @@ request path, durable store, or progressive-enhancement boundary changes.
 ## Runtime Ownership
 
 - `app/`: Next/Vinext public routes and server-rendered foundations.
-- `app/about/**`: Git-owned biography and reusable speaker profile around a reviewed career chronology. The career and speaker manifests own IDs and destinations; the sanitized profile owns LinkedIn.
+- `app/about/**`: Git-owned introduction, four teaching topics with the reusable speaker profile, then a reviewed career chronology. The career and speaker manifests own IDs and destinations; the sanitized profile owns LinkedIn.
 - `app/card/**` renders the business card and public vCard. The site copy deck
   owns labels. Use `PUBLIC_SITE_ORIGIN` for sharing. Verify that a scan of the
   rendered `public/assets/card/portfolio.svg` opens the clean homepage on both
@@ -93,7 +93,7 @@ request path, durable store, or progressive-enhancement boundary changes.
   events. Keep eligibility and the event shape closed; no URLs, raw referrers,
   cookies, IDs, private pages, or preview writes. Aggregates and the default
   pause belong to `docs/operations/observability.md`.
-- `lib/work-discovery.ts`, `app/work/page.tsx`, and `app/sitemap.ts`: visible Work
+- `lib/work-discovery.ts`, `app/work/page.tsx`, and `app/sitemap.ts`: related Work
   links, bucket-only canonicals, and the canonical sitemap. Preserve search
   and filter noindex behavior, and use `docs/operations/search-discovery.md`.
 - `app/api/connectors/**`: public reads, exact OAuth callbacks, and retained compatibility redirects—not new owner mutations.
@@ -148,8 +148,8 @@ request path, durable store, or progressive-enhancement boundary changes.
   The manifest is attested and participates in `COPY_VERSION`, but remains
   outside the freelancer copy surface.
 - Career and Work-organization presentation manifests may map only to validated public IDs; they never add canonical facts or infer affiliation from organization names.
-- `content/presentation/speaker-profile.v1.json` binds the About speaker section
-  to one validated Talks/Programs bucket and three validated topic filters. It
+- `content/presentation/speaker-profile.v1.json` binds the About teaching section
+  to one validated Talks/Programs bucket and four validated topic filters. It
   does not own visible prose or create a new speaking claim.
 - `content/public/**`: generated, sanitized deployable artifacts; never hand-edit.
 - `content/copy/pages/**`: Git-owned page presentation prose.

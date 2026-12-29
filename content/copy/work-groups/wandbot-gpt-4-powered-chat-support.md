@@ -1,13 +1,13 @@
 <!-- copy-record: group:writing:wandbot -->
 
 ## display-title
-WandBot documentation assistant
+WandBot, a GPT-4 documentation assistant
 
 ## short-title
 WandBot
 
 ## summary
-W&B's GPT-4 documentation assistant is documented in a coauthored account.
+An article on WandBot, W&B’s GPT-4 chat assistant for documentation and support questions.
 
 ## role-summary
 Article coauthor

@@ -4,10 +4,10 @@
 Meta Llama 3 Hackathon
 
 ## short-title
-Llama 3 Hackathon
+Meta Llama 3 Hackathon
 
 ## summary
-Projects built with Meta Llama 3 were evaluated at the in-person hackathon.
+Teams spent a weekend building projects with Meta Llama 3.
 
 ## role-summary
 Hackathon judge

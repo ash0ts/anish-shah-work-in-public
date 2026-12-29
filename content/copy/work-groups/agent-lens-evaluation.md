@@ -7,19 +7,13 @@ Agent Lens: failure analysis and judge evaluation
 Agent Lens studies
 
 ## summary
-Controlled studies inspect failure clusters and compare judge behavior on a fixed agent workload.
+Two controlled studies, one of how CoreWeave Agent Lens groups agent failures and one comparing LLM judges.
 
 ## role-summary
 Study author
 
 ## detail-note
-One study traces a controlled synthetic workload into failure clusters. The other compares judges on one frozen agent workload. Thresholds and output formats differ; neither establishes general model superiority or a production deployment decision.
-
-## work-done-1
-Traced a controlled workload into failure clusters.
-
-## work-done-2
-Compared judges against a frozen agent workload.
+One study uses a synthetic workload and the other a single fixed workload, so neither ranks the models in general.
 
 ## skill-1
 Failure analysis

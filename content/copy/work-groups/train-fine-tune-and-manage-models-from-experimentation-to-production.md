@@ -4,10 +4,10 @@
 Training and managing models from experimentation to production
 
 ## short-title
-Models from training to production
+Models from experiment to production
 
 ## summary
-The workshop carries model training and fine-tuning into production management.
+How to take a model from first experiment to production, including fine-tuning and ongoing management.
 
 ## role-summary
-Quarter-day workshop instructor
+Workshop instructor

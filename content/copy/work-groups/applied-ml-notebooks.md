@@ -1,13 +1,13 @@
 <!-- copy-record: group:portfolio:applied-ml-notebooks -->
 
 ## display-title
-Applied machine learning notebooks for W&B
+Applied machine learning notebooks
 
 ## short-title
 Applied ML notebooks
 
 ## summary
-These W&B notebooks cover credit risk, musical instrument classification and image captioning.
+Notebooks on credit risk, musical instrument classification, and image captioning.
 
 ## role-summary
 Notebook contributor

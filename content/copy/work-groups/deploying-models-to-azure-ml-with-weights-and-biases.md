@@ -1,19 +1,16 @@
 <!-- copy-record: group:standalone:wk-fp-0096 -->
 
 ## display-title
-Model deployment to Azure ML with W&B
+Deploying models to Azure ML with W&B
 
 ## short-title
-Azure ML model deployment
+Deploying models to Azure ML
 
 ## summary
-The guide paired Azure Machine Learning model deployment with W&B.
+Steps for deploying models on Azure Machine Learning with W&B.
 
 ## role-summary
-Wrote the guide
-
-## work-done-1
-Wrote the guide to model deployment with Azure ML and W&B.
+Guide author
 
 ## skill-1
 Azure ML

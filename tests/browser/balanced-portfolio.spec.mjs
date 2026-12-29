@@ -65,7 +65,7 @@ test("Home, Work, and the speaker utility fit every reviewed width", async ({ pa
       if (route === "/about") {
         await expect(page.locator("#speaker-profile")).not.toHaveAttribute("open", "");
         await page.locator("#speaker-profile > summary").click();
-        await expect(page.getByText("Anish Shah builds agent infrastructure", { exact: false })).toBeVisible();
+        await expect(page.getByText("Anish Shah builds AI systems and teaches people", { exact: false })).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
       }
       if (process.env.BALANCED_CAPTURE === "1" && [390, 1440].includes(width)) {

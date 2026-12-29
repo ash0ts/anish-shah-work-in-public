@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:oc-fp-0020 -->
 
 ## display-title
-Multimodal LLM fine-tuning and evaluation
+Fine-tuning and evaluating multimodal LLMs
 
 ## short-title
-Evaluating multimodal LLMs
+Fine-tuning and evaluating multimodal LLMs
 
 ## summary
-Fine-tuning and evaluation workflows for multimodal language models.
+How to fine-tune language models that work with images and text, then evaluate them.
 
 ## role-summary
-Presented the meetup session
+Meetup speaker

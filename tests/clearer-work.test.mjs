@@ -9,9 +9,9 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const deck = await buildCopyDeck(root);
 const { splitMetricHistory, historicalMetricIds } = await tsImport("../lib/metric-history.ts", import.meta.url);
 
-test("all 113 presentations bound optional fact-checked notes", async () => {
+test("all 108 presentations bound optional fact-checked notes", async () => {
   const risks = new Map((await copyRiskManifest(root)).map((entry) => [entry.key, entry.risk]));
-  assert.equal(Object.keys(deck.workGroups).length, 113);
+  assert.equal(Object.keys(deck.workGroups).length, 108);
   for (const [id, copy] of Object.entries(deck.workGroups)) {
     for (const [key, maximum] of [["workDone", 3], ["impact", 2], ["skills", 5]]) {
       if (!copy[key]) continue;
@@ -24,7 +24,7 @@ test("all 113 presentations bound optional fact-checked notes", async () => {
     }
   }
   const mcp = deck.publicBundle.workGroups.find(({ slug }) => slug === "wandb-mcp-server");
-  assert.deepEqual(deck.workGroups[mcp.id].impact, ["Fixed analytics output that broke Claude Desktop connections.", "Repaired incomplete run-history results."]);
+  assert.ok(deck.workGroups[mcp.id].workDone.includes("Fixed broken Claude Desktop connections and incomplete run histories."));
 });
 
 test("presentation fields reject extra slots and executable content", () => {

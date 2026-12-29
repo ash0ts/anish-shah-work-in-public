@@ -16,7 +16,7 @@ const cohort = {
   "wandb-skills": "Reusable guides and a controller to evaluate coding agent skills",
   "wandb-ai-course-curriculum": "Structured lessons covering evaluation, fine-tuning and agent design",
   "evaluating-rag-applications": "A class about measuring retrieval-augmented generation",
-  "nvidia-data-flywheel-blueprint": "Use traces and feedback to improve served language models",
+  evalforge: "Turn human ratings into scoring criteria for model answers",
   "when-a-plausible-tab-is-wrong-toraneko-evidence-level-analysis": "Diagnose a likely-looking webpage choice against the exact evidence",
 };
 const bucket = ".wrangler";

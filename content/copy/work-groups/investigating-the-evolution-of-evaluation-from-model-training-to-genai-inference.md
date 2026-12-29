@@ -4,10 +4,10 @@
 Evaluation from model training to GenAI inference
 
 ## short-title
-Evaluation across the ML lifecycle
+Evaluation from training to inference
 
 ## summary
-Evaluation methods are compared from model training through GenAI inference.
+A talk on how evaluation changed from model training to GenAI inference.
 
 ## role-summary
-In-person session speaker
+Conference speaker

@@ -1,13 +1,13 @@
 <!-- copy-record: group:portfolio:spacy-projects-wandb -->
 
 ## display-title
-Supercharging spaCy Projects with W&B Ops
+MLOps for spaCy projects with W&B
 
 ## short-title
 MLOps for spaCy projects
 
 ## summary
-A named entity recognition project illustrates how to serve a model and keep its prediction endpoint current.
+How to serve a named entity recognition model and keep the deployed version up to date.
 
 ## role-summary
 Workshop presenter

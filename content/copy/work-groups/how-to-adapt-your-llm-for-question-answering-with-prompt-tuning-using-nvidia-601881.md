@@ -1,19 +1,16 @@
 <!-- copy-record: group:standalone:wk-fp-0060 -->
 
 ## display-title
-Question-answering adaptation with NVIDIA NeMo
+Adapting an LLM for question answering with NVIDIA NeMo
 
 ## short-title
-NeMo prompt tuning for QA
+Prompt tuning with NVIDIA NeMo
 
 ## summary
-NVIDIA NeMo prompt tuning and W&B tracked a question-answering adaptation workflow.
+How prompt tuning in NeMo prepares an LLM to answer questions, with runs tracked in W&B.
 
 ## role-summary
-Wrote the article and owns the supporting repository
-
-## work-done-1
-Authored the article and supporting question-answering repository.
+Article and example author
 
 ## skill-1
 NVIDIA NeMo

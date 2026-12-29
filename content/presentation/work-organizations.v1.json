@@ -123,18 +123,16 @@
     {
       "id": "nvidia",
       "name": "NVIDIA",
-      "group": "contributed-to",
-      "secondaryGroups": ["presented-with-or-at"],
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
       "sourceOrganizationIds": [
         "org:nvidia",
-        "org:nvidia-github",
         "org:nvidia-gtc",
         "org:nvidia-gtc-2024",
         "org:nvidia-gtc-w-and-b",
         "org:microsoft-nvidia-gtc"
       ],
       "workGroupIds": [
-        "group:standalone:wk-0004",
         "group:talks:llm-agent-fine-tuning",
         "group:standalone:oc-fp-0038",
         "group:talks:model-customization",
@@ -146,16 +144,10 @@
     {
       "id": "hugging-face",
       "name": "Hugging Face",
-      "group": "contributed-to",
-      "secondaryGroups": ["presented-with-or-at"],
-      "sourceOrganizationIds": [
-        "org:hugging-face",
-        "org:hugging-face-github"
-      ],
-      "workGroupIds": [
-        "group:products:diffusers-wandb",
-        "group:standalone:oc-fp-0069"
-      ],
+      "group": "presented-with-or-at",
+      "secondaryGroups": [],
+      "sourceOrganizationIds": ["org:hugging-face"],
+      "workGroupIds": ["group:standalone:oc-fp-0069"],
       "featuredOrder": 4,
       "brandAssetId": "hugging-face"
     },
@@ -170,26 +162,6 @@
       "brandAssetId": null
     },
     {
-      "id": "openai",
-      "name": "OpenAI",
-      "group": "contributed-to",
-      "secondaryGroups": [],
-      "sourceOrganizationIds": ["org:openai-github"],
-      "workGroupIds": ["group:products:openai-cookbook"],
-      "featuredOrder": 6,
-      "brandAssetId": null
-    },
-    {
-      "id": "lightning-ai",
-      "name": "Lightning AI",
-      "group": "contributed-to",
-      "secondaryGroups": [],
-      "sourceOrganizationIds": ["org:lightning-ai-github"],
-      "workGroupIds": ["group:products:lightning-fabric"],
-      "featuredOrder": 7,
-      "brandAssetId": null
-    },
-    {
       "id": "gpt-engineer",
       "name": "GPT Engineer",
       "group": "contributed-to",
@@ -197,16 +169,6 @@
       "sourceOrganizationIds": ["org:gpt-engineer-github"],
       "workGroupIds": ["group:products:gpt-engineer"],
       "featuredOrder": 8,
-      "brandAssetId": null
-    },
-    {
-      "id": "open-interpreter",
-      "name": "Open Interpreter",
-      "group": "contributed-to",
-      "secondaryGroups": [],
-      "sourceOrganizationIds": ["org:open-interpreter-github"],
-      "workGroupIds": ["group:standalone:ar-fp-0178"],
-      "featuredOrder": 9,
       "brandAssetId": null
     },
     {

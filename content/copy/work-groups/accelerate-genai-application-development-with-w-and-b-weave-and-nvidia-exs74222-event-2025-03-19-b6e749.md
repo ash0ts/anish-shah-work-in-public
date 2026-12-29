@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:oc-fp-0038 -->
 
 ## display-title
-GenAI application development with Weave and NVIDIA
+Building GenAI applications with Weave and NVIDIA
 
 ## short-title
-Weave and NVIDIA GenAI
+GenAI applications at NVIDIA GTC
 
 ## summary
-Weave and NVIDIA tooling support GenAI application development in a GTC session.
+An NVIDIA GTC session on building GenAI applications with W&B Weave and NVIDIA tools.
 
 ## role-summary
-Presented the GTC session
+GTC session presenter

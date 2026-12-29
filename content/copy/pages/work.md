@@ -10,7 +10,7 @@ Impact
 Skills / tools
 
 ## detail-history
-Earlier observations
+Earlier figures
 
 ## detail-program-context
 Program context
@@ -22,7 +22,7 @@ Source & definition
 Work
 
 ## seo-description
-Agent systems, courses, implementations, open-source contributions, talks, and workshops.
+Courses, workshops, talks, open-source software, and research on machine learning and AI agents, 2021 to now.
 
 ## masthead-eyebrow
 Work · 2021—now
@@ -31,13 +31,13 @@ Work · 2021—now
 Built, taught, tested.
 
 ## masthead-summary
-One project per record. Talks, code, and recordings stay attached.
+Courses, workshops, talks, software, and research on machine learning and AI agents.
 
 ## search-label
 Search projects
 
 ## search-placeholder
-MCP, evaluation, agents, LangChain
+Agents, RAG, fine-tuning, MLOps
 
 ## filter-submit
 Show projects
@@ -78,14 +78,11 @@ When
 ## detail-organization
 With
 
-## detail-included
-Part of this project
-
 ## detail-results
 Results
 
 ## detail-context
-Program context—not attributed to this project.
+Program totals, not results of this project.
 
 ## detail-sources
 Sources
@@ -96,20 +93,20 @@ Talks, recordings, and code
 ## detail-materials-private
 Materials not public
 
+## detail-sessions
+Sessions
+
 ## detail-status
 Status
 
 ## detail-related
 Related work
 
-## timeline-eyebrow
-Calendar
-
 ## timeline-title
 Work over time.
 
 ## timeline-summary
-Choose a cell to see projects. Color marks the work type; darker cells contain more projects.
+Pick a cell to see its projects. Darker cells have more.
 
 ## timeline-caption
 Projects by work type and year
@@ -126,9 +123,6 @@ Browse all
 ## organizations-noun-plural
 organizations
 
-## organizations-context-eyebrow
-Evidence in this view
-
 ## organizations-context-title
 Organizations in this view
 
@@ -137,12 +131,6 @@ organization in this view
 
 ## organizations-more-plural
 organizations in this view
-
-## organizations-remove-filter-prefix
-Remove
-
-## organizations-remove-filter-suffix
-organization filter
 
 ## organizations-legend-label
 Organization relationship legend
@@ -172,7 +160,7 @@ Software & tools
 Software & tools
 
 ## bucket-1-statement
-Agent interfaces, integrations, and evaluation tools for ML workflows.
+Integrations, evaluation tools, and agent software for machine learning teams.
 
 ## bucket-2-title
 Courses & labs
@@ -181,7 +169,7 @@ Courses & labs
 Courses & labs
 
 ## bucket-2-statement
-Courses and workshops on prompting, evaluation, fine-tuning, and agent design.
+Courses, guest lectures, and labs on prompting, evaluation, fine-tuning, and agents.
 
 ## bucket-3-title
 Research & writing
@@ -190,7 +178,7 @@ Research & writing
 Research & writing
 
 ## bucket-3-statement
-Articles and working implementations that make agent behavior, evaluation, and model systems easier to inspect.
+Guides, experiments, and reports on training, deploying, and evaluating models.
 
 ## bucket-4-title
 Talks & programs
@@ -199,4 +187,4 @@ Talks & programs
 Talks & programs
 
 ## bucket-4-statement
-Talks and live sessions on agent architecture, model adaptation, and evaluation.
+Conference talks, workshops, and meetups on agents, fine-tuning, evaluation, and MLOps.

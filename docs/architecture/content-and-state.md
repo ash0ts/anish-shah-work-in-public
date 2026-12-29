@@ -19,6 +19,10 @@ Never hand-edit the generated public JSON. Stable IDs, aliases, relations,
 WorkGroups, metric subjects, and evidence are canonical-data concerns, not copy
 deck or Studio concerns.
 
+Rows the owner takes off the site stay in the CSV and are listed with a date and
+reason under `withdrawnItems` in `content/curation/content-v1.1.json`. The
+generator then emits no item, evidence, organization, or project from them.
+
 Reviewed additions live in `content/curation/portfolio-updates.v1.json`.
 The versioned input carries an explicit review date, item date basis and status,
 optional public artifact URL, stable entity/group memberships, and dated metric

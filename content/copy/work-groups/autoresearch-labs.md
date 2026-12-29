@@ -7,19 +7,19 @@ AutoResearch labs
 AutoResearch labs
 
 ## summary
-Two curricula teach traced experiments and budgeted research loops with notebooks, validators, and facilitator guides.
+Two labs on tracing experiments and running research loops within a budget.
 
 ## role-summary
-Curriculum developer; materials not public
+Curriculum developer
 
 ## detail-note
-The two-lab curriculum merged in July. It includes notebooks, scoring validators, datasets, and facilitator guides. This entry records curriculum development, not verified personal delivery of a conference session.
+This entry covers curriculum development, not teaching a conference session.
 
 ## work-done-1
 Built notebooks for traced experiments and budgeted research loops.
 
 ## work-done-2
-Authored scoring validators, datasets, and facilitator guides.
+Wrote scoring validators, datasets, and facilitator guides.
 
 ## skill-1
 Curriculum design

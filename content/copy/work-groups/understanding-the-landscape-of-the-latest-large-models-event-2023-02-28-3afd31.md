@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:oc-fp-0004 -->
 
 ## display-title
-Large model families in 2023
+A survey of large models in 2023
 
 ## short-title
-Latest large models
+A survey of large models in 2023
 
 ## summary
-The conference talk surveys large model families documented in 2023.
+A conference talk on the large AI models available in early 2023.
 
 ## role-summary
 Conference speaker

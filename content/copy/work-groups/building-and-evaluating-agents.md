@@ -1,13 +1,13 @@
 <!-- copy-record: group:talks:building-evaluating-agents -->
 
 ## display-title
-Agent development with evaluation in the loop
+Building and evaluating agents
 
 ## short-title
-Agents with evaluation
+Building and evaluating agents
 
 ## summary
-Agent development workflows that keep evaluation in the implementation loop.
+How to keep evaluating an AI agent while you build it.
 
 ## role-summary
-Presented the conference session
+Conference speaker

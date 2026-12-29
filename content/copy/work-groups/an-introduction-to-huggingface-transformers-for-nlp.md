@@ -1,19 +1,16 @@
 <!-- copy-record: group:standalone:wk-fp-0052 -->
 
 ## display-title
-NLP workflows with Hugging Face Transformers
+Introduction to NLP with Hugging Face Transformers
 
 ## short-title
-Hugging Face NLP workflows
+NLP with Hugging Face Transformers
 
 ## summary
-Hugging Face Transformers support practical natural-language processing workflows.
+First steps in natural language processing with the Hugging Face Transformers library.
 
 ## role-summary
-Wrote the article
-
-## work-done-1
-Wrote the introduction to NLP workflows with Transformers.
+Article author
 
 ## skill-1
 Hugging Face Transformers

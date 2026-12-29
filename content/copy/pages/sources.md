@@ -4,7 +4,7 @@
 What the numbers mean
 
 ## seo-description
-Project counts, claim limits, and source links show what each number means and where it came from.
+Where the numbers on this site come from, when they were checked, and what they leave out.
 
 ## intro-eyebrow
 Evidence
@@ -13,7 +13,7 @@ Evidence
 What the numbers mean.
 
 ## intro-fallback
-Each claim keeps its source, date, attribution, and limit.
+Where each number comes from, when it was checked, and what it leaves out.
 
 ## rules-eyebrow
 Method
@@ -25,43 +25,37 @@ Three rules.
 Owner-reviewed contributions
 
 ## owner-reviewed-body
-Owner-reviewed entries describe curricula or internal tooling whose materials are not public; they are not independently inspectable source code. Status distinguishes developed material, merged implementation, and delivered work. Private records and repository links stay private.
+Some entries describe curricula or internal tools whose materials are not public, so readers can’t inspect them. The status says whether the work was developed, merged, or delivered.
 
 ## rule-1-title
 Count each project once
 
 ## rule-1-body
-Recordings, translations, mirrors, profiles, excerpts, and source pages do not inflate the total.
+Recordings, translations, reposts, and excerpts don’t add to the total.
 
 ## rule-3-title
 Separate contribution from causality
 
 ## rule-3-body
-Individual contribution, program reach, supported pipeline, and organization outcomes remain separate.
+What Anish did, what a program reached, and what an organization achieved are reported separately.
 
 ## rule-4-title
 Keep the limit beside the claim
 
 ## rule-4-body
-Each derived measure keeps its period, source, attribution, rounding, and caveat.
-
-## claims-eyebrow
-Numbers
+Each number shows its dates, source, and any rounding.
 
 ## history-label
-Earlier observations
+Earlier figures
 
 ## product-measures-description
-MCP usage measures and owner-reported figures.
+Usage of the W&B MCP Server.
 
 ## owner-metrics-title
 Owner-reported figures
 
 ## owner-metrics-body
-These figures record the owner's report, not an independent analytics check. Unspecified units and reporting windows stay unspecified. The report date records the review, not a measurement cutoff.
-
-## bibliography-eyebrow
-Sources
+These are figures Anish reported, not an independent analytics check. If the unit or time window isn’t known, the entry says so. The date is when the figure was reviewed, not when counting stopped.
 
 ## bibliography-search-label
 Find a source

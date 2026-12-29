@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:oc-fp-0028 -->
 
 ## display-title
-HEMM: holistic evaluation for multimodal models
+HEMM: holistic evaluation of multimodal generative models
 
 ## short-title
-Holistic multimodal evaluation
+Evaluating multimodal models with HEMM
 
 ## summary
-Holistic multimodal model evaluation with HEMM was presented in a virtual workshop.
+A virtual workshop on evaluating multimodal generative models with HEMM.
 
 ## role-summary
-Presented the virtual workshop
+Virtual workshop presenter

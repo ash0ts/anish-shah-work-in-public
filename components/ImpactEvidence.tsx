@@ -67,7 +67,6 @@ export function ImpactEvidence({ tracks }: { tracks: HomepageImpactTrack[] }) {
             );
           })}
         </ol>
-        <figcaption>{SITE_COPY.home["impact-summary"]}</figcaption>
       </figure>
     </section>
   );

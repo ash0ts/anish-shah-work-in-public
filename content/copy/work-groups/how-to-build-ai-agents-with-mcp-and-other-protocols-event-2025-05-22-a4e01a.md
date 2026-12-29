@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:oc-fp-0040 -->
 
 ## display-title
-Agent-system design with MCP and related protocols
+Building AI agents with MCP and other protocols
 
 ## short-title
-MCP for agent systems
+Building AI agents with MCP
 
 ## summary
-MCP and adjacent protocols for agent-system design were explained in a webinar.
+A webinar on using MCP and related protocols to give AI agents tools and data.
 
 ## role-summary
-Presented the webinar
+Webinar presenter

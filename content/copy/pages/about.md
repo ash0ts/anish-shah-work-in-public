@@ -1,28 +1,55 @@
 <!-- copy-page: about -->
 
 ## seo-title
-About — ML systems, evaluation, and agents
+About: building and teaching AI systems
 
 ## seo-description
-Anish Shah builds agent infrastructure and evaluation workflows at Weights & Biases, part of CoreWeave, and teaches through courses and workshops.
+Anish Shah builds AI systems at Weights & Biases, part of CoreWeave, and teaches agents, evaluation, fine-tuning, and MLOps.
 
 ## eyebrow
-About · ML systems
+About
 
 ## headline
-I build ML systems that turn traces, evaluations, and tools into clearer next actions.
+I build AI systems and teach people to build their own.
 
 ## body
-Teaching programming and working in computer-vision research came first. That led into analytics, data science, recommendation systems, and production ML at SAP. The path wasn’t especially tidy, but the same problem kept showing up: making complex technical systems easier to inspect, improve, and use.
-
-## current-focus
-At Weights & Biases, part of CoreWeave, I contribute to MCP deployment and reliability, ARIA's streaming and recovery, and evaluations that inspect agent behavior. Lessons from that work become open-source tools, articles, courses, and hands-on workshops.
-
-## career-heading
-How the work developed.
+At Weights & Biases, part of CoreWeave, I work on AI agents, evaluation, fine-tuning, and MLOps. Since 2021 I’ve taught machine learning and AI to engineers, students, and executives.
 
 ## work-cta
 See the work
+
+## teaching-heading
+Teaching
+
+## teaching-summary
+Online courses, guest lectures at UC Berkeley, Georgetown, NYU, and Columbia, and hands-on workshops at conferences and community events.
+
+## speaker-topics-heading
+Topics
+
+## speaker-topic-agent-systems
+AI agents
+
+## speaker-topic-agent-systems-description
+Tools, MCP, multi-step workflows, and the ways agents fail.
+
+## speaker-topic-evaluation-observability
+Evaluation & tracing
+
+## speaker-topic-evaluation-observability-description
+Test sets, LLM judges, human review, and traces that show why a run failed.
+
+## speaker-topic-foundation-models
+LLMs & fine-tuning
+
+## speaker-topic-foundation-models-description
+Prompting, retrieval, and fine-tuning open and hosted models.
+
+## speaker-topic-ml-systems-infrastructure
+MLOps
+
+## speaker-topic-ml-systems-infrastructure-description
+Experiment tracking, reproducible training, model management, and deployment.
 
 ## speaker-eyebrow
 For event organizers
@@ -31,30 +58,9 @@ For event organizers
 Read speaker profile
 
 ## speaker-bio
-Anish Shah builds agent infrastructure and evaluation workflows at Weights & Biases, part of CoreWeave. His engineering contributions span the W&B MCP Server's deployment and reliability, ARIA's streaming and recovery, and controlled studies of agent behavior. His talks use that work to explain how to trace failures, test tool interfaces, and decide what the evidence supports.
+Anish Shah builds AI systems and teaches people how to build, test, and run their own. He works at Weights & Biases, part of CoreWeave, on tools for AI agents and ways to evaluate them.
 
-His path spans programming education, computer-vision research, analytics, recommendation systems, and production ML. He develops hands-on curricula and co-taught Fully Connected's Your Agent Learned to Cheat lab, where participants traced reward shortcuts and repaired the tests that missed them. He brings concrete implementations, experimental limits, and the engineering decisions behind them into each session.
-
-## speaker-topics-heading
-Topics
-
-## speaker-topic-agent-systems
-Agent systems & tool interfaces
-
-## speaker-topic-agent-systems-description
-Building tool interfaces and recoverable conversations, with examples from MCP and ARIA.
-
-## speaker-topic-evaluation-observability
-Evaluation & observability
-
-## speaker-topic-evaluation-observability-description
-Tracing failures, testing judges, and checking what an agent evaluation can establish.
-
-## speaker-topic-education-community
-Technical education & workshops
-
-## speaker-topic-education-community-description
-Hands-on labs in reward shortcuts, fine-tuning, and traced experiment loops.
+He has taught courses on prompting, evaluation, and agent engineering, and given guest lectures at UC Berkeley, Georgetown, NYU, and Columbia. He also leads workshops for developers, students, and executives. Before W&B, he worked on analytics, recommendation systems, and production machine learning at SAP. He started out teaching programming at Temple University.
 
 ## speaker-copy-cta
 Copy speaker profile
@@ -64,3 +70,9 @@ Browse talks and workshops
 
 ## speaker-linkedin-cta
 Contact on LinkedIn
+
+## career-heading
+Experience
+
+## career-summary
+The path wasn’t especially tidy, but the same problem kept showing up: making complex technical systems easier to inspect, improve, and use.

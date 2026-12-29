@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:oc-fp-0034 -->
 
 ## display-title
-Building GenAI applications
+Mastering GenAI applications
 
 ## short-title
-GenAI applications
+Mastering GenAI applications
 
 ## summary
-Hands-on GenAI application development using Google tooling and W&B.
+A workshop on building GenAI applications with Google tools and W&B.
 
 ## role-summary
 Hands-on workshop speaker

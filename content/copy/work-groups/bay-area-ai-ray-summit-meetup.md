@@ -7,7 +7,7 @@ Bay Area AI + Ray Summit meetup
 Bay Area AI + Ray Summit
 
 ## summary
-Bay Area AI and Ray Summit listed this community meetup speaking appearance.
+A Bay Area AI community meetup tied to Ray Summit 2023.
 
 ## role-summary
-Listed as a meetup speaker
+Listed meetup speaker

@@ -7,7 +7,7 @@ Your Agent Learned to Cheat
 Your Agent Learned to Cheat
 
 ## summary
-Participants used Weave traces to find how an agent earned rewards without completing its task.
+A conference lab on finding out how an AI agent scored well without doing its task.
 
 ## role-summary
 Lab co-developer and co-instructor with Lorenzo Balderrama Porras
@@ -16,13 +16,10 @@ Lab co-developer and co-instructor with Lorenzo Balderrama Porras
 The conference program lists the lab as LAB07.
 
 ## work-done-1
-Co-developed and taught the Fully Connected lab on October 1.
+Built exercises where people find how the agent cheated and fix the tests that missed it.
 
 ## work-done-2
-Built exercises tracing reward shortcuts and repairing tests.
-
-## work-done-3
-Compared behavior across reinforcement-learning snapshots.
+Compared the agent’s behavior at different points in training.
 
 ## skill-1
 Workshop design

@@ -7,7 +7,7 @@ Tracing papers that depend on the Riemann Hypothesis
 Riemann Hypothesis dependencies
 
 ## summary
-The analysis distinguishes papers that mention the conjecture from those whose conclusions depend on it.
+Which math papers depend on the Riemann Hypothesis, and which only mention it.
 
 ## role-summary
 Researcher and report author

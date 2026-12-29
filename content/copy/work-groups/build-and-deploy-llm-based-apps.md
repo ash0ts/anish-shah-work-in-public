@@ -1,10 +1,10 @@
 <!-- copy-record: group:standalone:oc-fp-0006 -->
 
 ## display-title
-LLM applications from build to deployment
+Building and deploying LLM applications
 
 ## short-title
-Building and deploying LLM apps
+Building and deploying LLM applications
 
 ## summary
 Participants built LLM applications, evaluated their outputs and considered safety risks before deployment.

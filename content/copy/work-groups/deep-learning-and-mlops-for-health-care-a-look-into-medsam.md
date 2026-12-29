@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:wk-fp-0095 -->
 
 ## display-title
-MedSAM development through an MLOps lens
+Deep learning and MLOps for health care: MedSAM
 
 ## short-title
-MedSAM development and MLOps
+MedSAM and MLOps for health care
 
 ## summary
-MedSAM grounded a report on deep-learning development and practical MLOps workflows.
+How a medical image segmentation model is developed and managed, using MedSAM as the example.
 
 ## role-summary
-Wrote the report
+Report author

@@ -7,13 +7,10 @@ Tracking PyTorch Geometric experiments with W&B
 PyTorch Geometric with W&B
 
 ## summary
-PyTorch Geometric experiments use W&B to track graph-learning workflows.
+An introduction to graph learning in PyTorch Geometric, with experiments tracked in W&B.
 
 ## role-summary
 Article author
-
-## work-done-1
-Wrote the guide to tracking graph-learning experiments.
 
 ## skill-1
 PyTorch Geometric
