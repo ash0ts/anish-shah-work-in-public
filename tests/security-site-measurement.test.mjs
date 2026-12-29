@@ -118,3 +118,17 @@ test("HTML forbids transformations and preserves the private cache boundary", ()
   assert.equal(page("/").headers.get("cache-control"), "no-transform");
   assert.equal(page("/", "preview").headers.get("cache-control"), "private, no-store, no-transform");
 });
+
+test("a browser checks for the current page on every visit", () => {
+  // A saved page names files that the next release removes. Safari kept showing
+  // such pages for a day when this header allowed stale-while-revalidate.
+  for (const path of ["/", "/about", "/work", "/work/wandb-mcp-server", "/sources", "/privacy", "/card"]) {
+    const request = new Request(origin + path, { headers: { accept: "text/html,application/xhtml+xml" } });
+    const response = new Response("<html></html>", { headers: { "content-type": "text/html; charset=utf-8" } });
+    assert.equal(
+      securedResponse(response, request, "fixture", false, path, "production").headers.get("cache-control"),
+      "private, no-cache, no-transform",
+      path,
+    );
+  }
+});

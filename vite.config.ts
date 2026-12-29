@@ -1,6 +1,7 @@
 import vinext from "vinext";
 import { defineConfig, loadEnv } from "vite";
 import hostingConfig from "./.openai/hosting.json" with { type: "json" };
+import { earlierStylesheets } from "./build/earlier-stylesheets.ts";
 import { sites } from "./build/sites-vite-plugin.ts";
 import { vinextWorkerManifests } from "./build/vinext-worker-manifests.ts";
 import { filmAsset, films } from "./components/play/rooftops/Reabd.films.ts";
@@ -127,6 +128,7 @@ export default defineConfig(async ({ command, mode }) => {
     plugins: [
       vinext(),
       vinextWorkerManifests(),
+      earlierStylesheets(),
       sites(),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },

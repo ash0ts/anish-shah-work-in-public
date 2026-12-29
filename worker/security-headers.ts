@@ -157,10 +157,10 @@ export function securedResponse(
     // unpublish, disconnect, or permission change.
     headers.set("cache-control", "private, no-store");
   } else if (isPublicHtmlRequest(request, pathname) && response.ok) {
-    headers.set(
-      "cache-control",
-      "public, max-age=0, s-maxage=300, stale-while-revalidate=86400",
-    );
+    // A page names hashed files that the next release removes, so a browser may
+    // keep a copy for Back but has to check for the current page on each visit.
+    // Safari applies stale-while-revalidate to whole pages; never allow it here.
+    headers.set("cache-control", "private, no-cache");
   }
   // Prevent edge script injection without changing the response's cache scope.
   if (/^text\/html(?:;|$)/i.test(headers.get("content-type") ?? "")) {

@@ -87,9 +87,12 @@ export function releaseBrowserSchedule(coverage, lane = "complete") {
   if (lane !== "interaction") {
     if (!modes || webkit) {
       schedule.push({
-        id: "webkit", label: "WebKit Spotify coverage", timeoutMs: 75_000,
+        id: "webkit", label: "WebKit coverage", timeoutMs: 75_000,
         port: 4191, segment: "release-spotify-webkit", config: "playwright.spotify-webkit.config.mjs",
-        arguments_: [spec("public-quality"), "--grep", "Spotify rank navigation and consent remain keyboard-first"],
+        arguments_: [spec("release-critical"), spec("public-quality"), "--grep", [
+          "Home left over from an earlier release",
+          "Spotify rank navigation and consent remain keyboard-first",
+        ].join("|")],
       });
     }
     if (!modes || lighthouseRoutes.length) {

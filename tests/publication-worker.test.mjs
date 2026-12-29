@@ -70,6 +70,20 @@ test("the built Worker shares availability, metadata, and SSR publication work w
       assert.equal(response.headers.get("x-fixture-publication-reads"), "0", route);
       assert.match(response.headers.get("cache-control"), /no-store/, route);
     }
+    // Files from an earlier release: only a page's own script request is answered.
+    for (const [route, destination, status] of [
+      ["/_next/static/chunks/index-00000000.js", "script", 200],
+      ["/_next/static/chunks/index-00000000.js", "empty", 404],
+      ["/_next/static/css/page.00000000.css", "style", 404],
+    ]) {
+      const response = await worker.dispatchFetch(origin + route, {
+        headers: { "cf-connecting-ip": "203.0.113.4", "sec-fetch-dest": destination },
+      });
+      assert.equal(response.status, status, `${destination} ${route}`);
+      assert.equal(response.headers.get("x-fixture-publication-reads"), "0", route);
+      assert.match(response.headers.get("cache-control"), /no-store/, route);
+      if (status === 200) assert.match(await response.text(), /location\.reload\(\)/);
+    }
     await exercisePortfolioLookup(worker);
     assert.equal(outboundRequests, 0);
   } finally { await worker.dispose(); }

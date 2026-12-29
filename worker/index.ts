@@ -35,6 +35,7 @@ import {
   observeScheduledSuccess,
 } from "./redacted-observability";
 import { reabdMedia } from "./reabd-media";
+import { retiredScriptResponse } from "./retired-scripts";
 import { productionOriginResponse } from "./production-origin";
 import { canonicalSecurityPathname } from "./request-path";
 import {
@@ -167,6 +168,9 @@ const worker = {
 
       const film = reabdMedia(request, pathname, env.ASSETS);
       if (film) return finalize(await film);
+
+      const retiredScript = retiredScriptResponse(request, pathname);
+      if (retiredScript) return finalize(retiredScript);
 
       if (pathname === PORTFOLIO_CONTEXT_PATH) {
         return finalize(await portfolioContextResponse(request, env));
