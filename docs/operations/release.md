@@ -512,6 +512,19 @@ the release with the prior Worker still at 100%. Follow the
 [rollback runbook](./rollback.md). Do not bypass the guard, rerun with raw
 Wrangler deployment commands, or activate static fallback content.
 
+### Check pages that were open before the release
+
+A release removes many of the hashed files that earlier pages name. Leave Home
+and About open in Safari before promotion. Afterwards:
+
+1. Visit Home again from the address bar. It must show the new release with its
+   styles.
+2. Follow a link in the older About tab. The next page must be complete.
+
+Use a browser that visited before the release. Direct requests and new browser
+profiles hold no saved pages, so they cannot show this failure. They passed
+after v2.11.0, while a Home saved before it appeared without its stylesheet.
+
 ## 8. Run the exact smoke checklist
 
 Record each of these 14 base checks as pass only after observing it in

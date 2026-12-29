@@ -51,6 +51,68 @@ test("unsupported actions and public mutations stop before body decoding", async
   }
 });
 
+test("only a page load gets the refresh for a script that a release removed", async () => {
+  const { retiredScriptResponse } = await tsImport("../worker/retired-scripts.ts", import.meta.url);
+  const removed = "/_next/static/chunks/index-DEmBQvDz.js";
+  const ask = (path, destination = "script", method = "GET") => retiredScriptResponse(
+    new Request(`https://portfolio.example${path}`, { method, headers: destination ? { "sec-fetch-dest": destination } : {} }),
+    path,
+  );
+  const response = ask(removed);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type"), /^text\/javascript/);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  for (const other of [
+    [removed, null], [removed, "document"], [removed, "empty"], [removed, "script", "HEAD"],
+    ["/_next/static/css/page.PY9xVDdT.css", "style"], ["/_next/static/chunks/index.js"],
+    ["/_next/static/chunks/nested/index-DEmBQvDz.js"], ["/_next/static/index-DEmBQvDz.js"], ["/index-DEmBQvDz.js"],
+  ]) assert.equal(ask(...other), null, other.join(" "));
+});
+
+test("a page left over from an earlier release reloads once, and never in Studio", async () => {
+  const { REMOVED_SCRIPT, STYLESHEET_CHECK } = await tsImport("../lib/release-refresh.ts", import.meta.url);
+  const AsyncFunction = (async () => {}).constructor;
+  const loaded = { sheet: { cssRules: [{}] } };
+  const removed = { sheet: { cssRules: [] } };
+  const dropped = { sheet: { get cssRules() { throw new Error("Not allowed to access the stylesheet"); } } };
+  // Runs the scripts on one page and reports its reloads and how each script ended.
+  async function open(scripts, { pathname = "/", type = "navigate", openFor = 500, links = [loaded, removed] } = {}) {
+    let reloads = 0;
+    const page = [
+      {},
+      { pathname, reload() { reloads += 1; } },
+      { getEntriesByType: () => [{ type }], now: () => openFor },
+      { querySelectorAll: () => links },
+    ];
+    const endings = [];
+    for (const script of scripts) {
+      const run = new AsyncFunction("window", "location", "performance", "document", script)(...page);
+      endings.push(await Promise.race([
+        run.then(() => "finished", (error) => error.message),
+        new Promise((resolve) => setTimeout(resolve, 20, "holding")),
+      ]));
+    }
+    return [reloads, ...endings];
+  }
+  const all = [STYLESHEET_CHECK, REMOVED_SCRIPT, REMOVED_SCRIPT];
+  for (const page of [{}, { pathname: "/play/watch", type: "back_forward" }, { pathname: "/studios" }]) {
+    assert.deepEqual(await open([STYLESHEET_CHECK], page), [1, "finished"]);
+    assert.deepEqual(await open([REMOVED_SCRIPT], page), [1, "holding"]);
+    assert.deepEqual(await open(all, page), [1, "finished", "holding", "holding"]);
+  }
+  // Just reloaded and still missing files: keep the page as the server rendered it.
+  assert.deepEqual(await open(all, { type: "reload" }), [0, "finished", "holding", "holding"]);
+  // Reloaded by hand, then left open across a release.
+  assert.deepEqual(await open([REMOVED_SCRIPT, REMOVED_SCRIPT], { type: "reload", openFor: 600_000 }), [1, "holding", "holding"]);
+  for (const pathname of ["/studio", "/studio/connectors"]) {
+    const refused = "This script belongs to an earlier release.";
+    assert.deepEqual(await open(all, { pathname }), [0, "finished", refused, refused]);
+  }
+  for (const [links, reloads] of [[[loaded, dropped], 1], [[loaded, loaded], 0], [[], 0]]) {
+    assert.deepEqual(await open([STYLESHEET_CHECK], { links }), [reloads, "finished"]);
+  }
+});
+
 test("only explicit requests for reviewed paths reach the asset binding", async () => {
   const { reabdMedia } = await tsImport("../worker/reabd-media.ts", import.meta.url);
   const path = "/assets/play/projects/reabd/right-back.mp4";

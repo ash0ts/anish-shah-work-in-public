@@ -119,6 +119,13 @@ request path, durable store, or progressive-enhancement boundary changes.
 - `app/studio/travel/**` and `app/api/studio/travel/**`: owner-only Travel Desk and writes. Exact GPS and original filenames remain browser-local intake suggestions and never enter public state.
 - `lib/server/simulation/**`: bounded session, budget, approval, grounding, and model-gateway contracts.
 - `worker/**`: host/tier enforcement, Cloudflare Access, CSP, headers, throttling, request correlation, and retention/cleanup maintenance. Cron must never synchronize provider collections.
+- `lib/release-refresh.ts`: replaces a page that names files from an earlier
+  release, once. `components/StylesheetCheck.tsx` and `worker/retired-scripts.ts`
+  deliver it. Keep public HTML at `private, no-cache`: Safari applies
+  `stale-while-revalidate` to whole pages.
+- `build/earlier-stylesheets.ts`: one-time bridge for pages saved from v2.10.1.
+  Delete it and its folder in the first release after 05:10 UTC on
+  30 December 2026.
 - `build/vinext-worker-manifests.ts`: build-time rebasing of known Vinext
   manifest paths before chunk hashing; never patch installed dependencies or
   completed release artifacts to repair a build.

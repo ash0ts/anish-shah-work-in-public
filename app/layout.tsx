@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { PreviewEnvironmentNotice } from "@/components/PreviewEnvironmentNotice";
 import { ExperienceAudioProvider } from "@/components/experience-audio/ExperienceAudioProvider";
+import { StylesheetCheck } from "@/components/StylesheetCheck";
 import { runtimeRootMetadata } from "@/lib/server/root-metadata";
 import { runtimeSiteMeasurementConfigured } from "@/lib/server/runtime-env";
 import { SITE_COPY } from "@/lib/copy";
@@ -44,6 +45,7 @@ export default function RootLayout({
           type="font/woff2"
           crossOrigin="anonymous"
         />
+        <StylesheetCheck />
       </head>
       <body>
         <ExperienceAudioProvider>

@@ -268,6 +268,7 @@ test("release browser evidence reuses the exact Validate artifact", async () => 
   assert.doesNotMatch(browser, /ubuntu-latest/u);
   assert.doesNotMatch(browser, /Capture room review evidence/u);
   assert.match(schedule, /playwright\.spotify-webkit\.config\.mjs/u);
+  assert.match(schedule, /Home left over from an earlier release/u);
   assert.match(schedule, /Spotify rank navigation and consent remain keyboard-first/u);
   assert.match(runner, /--retries=0/u);
   assert.match(runner, /--max-failures=1/u);
@@ -280,7 +281,7 @@ test("release browser evidence reuses the exact Validate artifact", async () => 
   assert.match(runner, /process\.kill\(-groupId, name\)/u);
   assert.match(runner, /detached: usesProcessGroups/u);
   assert.match(schedule, /CHROMIUM_TIMEOUT_MS = 525_000/u);
-  assert.match(schedule, /label: "WebKit Spotify coverage"/u);
+  assert.match(schedule, /label: "WebKit coverage"/u);
   assert.match(schedule, /label: "Lighthouse coverage"/u);
   assert.match(schedule, /timeoutMs: 3 \* 60_000/u);
   assert.match(playwrightConfig, /const inspectorPort = port \+ 5_000/u);

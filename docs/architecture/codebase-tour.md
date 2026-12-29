@@ -111,6 +111,15 @@ after origin, Access and preview checks. It has its own rate and JSON limits.
 It projects one request from the current publication without contacting any
 consumer, fetching evidence links or persisting a second index.
 
+Each Worker version serves only the hashed files of its own build, so a page
+saved or opened before a release can name files that are gone. Public HTML is
+sent with `private, no-cache`: a browser may keep a copy for Back, but checks
+for the current page on every visit. A leftover page that still misses a file
+reloads once. If the file is still missing, the server-rendered page stays.
+`lib/release-refresh.ts` owns both scripts involved. The root layout runs one
+after the page's stylesheets, and `worker/retired-scripts.ts` answers requests
+for removed scripts with the other.
+
 After the preview boundary accepts a synthetic read, preview skips the hosted
 rate-limit binding checks and throttles shown later in the main path. The
 boundary has already rejected writes, Studio, OAuth, and promotion import.
