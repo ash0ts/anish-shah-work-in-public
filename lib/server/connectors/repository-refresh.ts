@@ -1,5 +1,5 @@
 import { classifyDatabaseError } from "../database-errors";
-import { fetchDiscogsSnapshot } from "./discogs";
+import { DISCOGS_DEFAULT_RETRY_SECONDS, fetchDiscogsSnapshot } from "./discogs";
 import {
   clearDiscogsRetry,
   DISCOGS_RETRY_MAINTENANCE_KEY,
@@ -7,6 +7,14 @@ import {
   recordDiscogsRetryAfter,
 } from "./discogs-retry";
 import { DISCOGS_EXTENDED_DISPLAY_APPROVAL_SETTING_KEY } from "./discogs-extended-display-approval";
+import {
+  acceptedSnapshot,
+  heldRefreshReason,
+  RefreshHeldError,
+  refreshReviewId,
+  sameCollection,
+  type AcceptedSnapshot,
+} from "./refresh-guard";
 import { fetchHardcoverSnapshot } from "./hardcover";
 import { fetchMyAnimeListSnapshot } from "./myanimelist";
 import {
@@ -15,7 +23,6 @@ import {
   shouldRefreshMyAnimeListToken,
 } from "./myanimelist-oauth";
 import { validateConnectorPublicPayload } from "./public-payload-policy";
-import { parseStoredConnectorPublicPayload } from "./public-payload-policy";
 import {
   connectorPublicationApprovalPendingSettingKey,
   connectorPublicationApprovalPendingValue,
@@ -27,7 +34,7 @@ import {
   persistRefreshedSpotifyCredential,
 } from "./repository-credentials";
 import { databaseOrNull } from "./repository-primitives";
-import type { RefreshResult } from "./repository-contracts";
+import type { RefreshResult, RefreshReview } from "./repository-contracts";
 import { fetchSpotifySnapshot } from "./spotify";
 import { SPOTIFY_PRESENTATION_SETTING_KEY } from "./spotify-presentation";
 import {
@@ -53,7 +60,7 @@ import {
 
 const FRESHNESS_WINDOW_MS = 12 * 60 * 60 * 1000;
 const DISCOGS_FRESHNESS_WINDOW_MS = 4 * 60 * 60 * 1000;
-const RUN_LOCK_WINDOW_MS = 10 * 60 * 1000;
+export const RUN_LOCK_WINDOW_MS = 10 * 60 * 1000;
 
 function freshnessWindow(provider: ConnectorProvider): number {
   return provider === "discogs"
@@ -65,49 +72,8 @@ function retainedSnapshotCount(): number {
   return 2;
 }
 
-const OAUTH_ACCOUNT_PROVIDERS = new Set<ConnectorProvider>([
-  "myanimelist",
-  "spotify",
-  "discogs",
-]);
-
-function publicProfileUrl(
-  payload: Record<string, unknown>,
-): string | null {
-  return typeof payload.profileUrl === "string" ? payload.profileUrl : null;
-}
-
-async function acceptedProfileIdentity(
-  database: D1Database,
-  provider: ConnectorProvider,
-): Promise<{ profileUrl: string | null; hasReadyRows: boolean }> {
-  const rows = await database
-    .prepare(
-      `SELECT public_payload_json AS publicPayloadJson
-       FROM connector_snapshots
-       WHERE provider = ? AND status = 'ready'
-       ORDER BY fetched_at DESC, id DESC
-       LIMIT 25`,
-    )
-    .bind(provider)
-    .all<{ publicPayloadJson: string }>();
-  for (const row of rows.results ?? []) {
-    const payload = parseStoredConnectorPublicPayload(
-      provider,
-      row.publicPayloadJson,
-    );
-    const profileUrl = payload ? publicProfileUrl(payload) : null;
-    if (profileUrl) {
-      return { profileUrl, hasReadyRows: true };
-    }
-  }
-  return {
-    profileUrl: null,
-    hasReadyRows: (rows.results?.length ?? 0) > 0,
-  };
-}
-
-async function withholdChangedOAuthAccount(input: {
+/** The owner confirmed another account, so nothing from the prior one stays. */
+async function withholdPriorAccount(input: {
   database: D1Database;
   provider: ConnectorProvider;
   credentialGeneration: number;
@@ -422,6 +388,7 @@ export async function refreshConnector(
   provider: ConnectorProvider,
   trigger: SyncTrigger,
   requestedByEmail: string | null,
+  confirmedReviewId: string | null = null,
 ): Promise<RefreshResult> {
   const database = databaseOrNull();
   if (!database) {
@@ -432,6 +399,7 @@ export async function refreshConnector(
     provider,
     trigger,
     requestedByEmail,
+    confirmedReviewId,
   );
 }
 
@@ -440,6 +408,7 @@ export async function refreshConnectorUsingDatabase(
   provider: ConnectorProvider,
   trigger: SyncTrigger,
   requestedByEmail: string | null,
+  confirmedReviewId: string | null = null,
 ): Promise<RefreshResult> {
   // Historical sync rows may contain the retired automatic trigger values,
   // but provider collection reads are owner-triggered only. Keeping this
@@ -519,6 +488,22 @@ export async function refreshConnectorUsingDatabase(
   }
 
   let activeCredentialGeneration: number | null = null;
+  let accepted: AcceptedSnapshot | null = null;
+
+  const holdUnlessConfirmed = async (
+    review: Omit<RefreshReview, "id">,
+    nextProfileUrl: unknown = null,
+  ): Promise<void> => {
+    const id = await refreshReviewId([
+      provider,
+      activeCredentialGeneration,
+      accepted?.id ?? null,
+      review.reason,
+      review.nextCount,
+      typeof nextProfileUrl === "string" ? nextProfileUrl : null,
+    ]);
+    if (id !== confirmedReviewId) throw new RefreshHeldError({ id, ...review });
+  };
 
   try {
     const loadedCredential = await loadCredential(database, provider);
@@ -537,19 +522,37 @@ export async function refreshConnectorUsingDatabase(
       return { status: "setup_required", provider, reason: "credential" };
     }
     activeCredentialGeneration = loadedCredential.generation;
+    accepted = await acceptedSnapshot(database, provider);
 
-    const result = await fetchConnectorSnapshot(
-      database,
-      provider,
-      loadedCredential.credential,
-      loadedCredential.generation,
-    );
+    let result: ConnectorFetchResult;
+    try {
+      result = await fetchConnectorSnapshot(
+        database,
+        provider,
+        loadedCredential.credential,
+        loadedCredential.generation,
+      );
+    } catch (error) {
+      // An empty Steam reply does not prove the owner made the library private.
+      if (
+        accepted &&
+        error instanceof ConnectorFetchError &&
+        error.code === "visibility_unavailable"
+      ) {
+        await holdUnlessConfirmed({
+          reason: "not_visible",
+          currentCount: accepted.itemCount,
+          nextCount: 0,
+        });
+      }
+      throw error;
+    }
     const fetchedAt = new Date().toISOString();
     const freshUntil = new Date(
       Date.parse(fetchedAt) + freshnessWindow(provider),
     ).toISOString();
     const snapshotId = crypto.randomUUID();
-    const publicPayload = {
+    const publicPayload: Record<string, unknown> = {
       ...result.publicPayload,
       syncedAt: fetchedAt,
       freshUntil,
@@ -562,20 +565,16 @@ export async function refreshConnectorUsingDatabase(
     }
     const publicPayloadJson = JSON.stringify(publicPayload);
 
-    if (OAUTH_ACCOUNT_PROVIDERS.has(provider)) {
-      const previousIdentity = await acceptedProfileIdentity(
-        database,
-        provider,
-      );
-      const nextProfileUrl = publicProfileUrl(publicPayload);
-      if (
-        nextProfileUrl &&
-        ((previousIdentity.profileUrl !== null &&
-          previousIdentity.profileUrl !== nextProfileUrl) ||
-          (previousIdentity.profileUrl === null &&
-            previousIdentity.hasReadyRows))
-      ) {
-        const withheld = await withholdChangedOAuthAccount({
+    const review = accepted
+      ? heldRefreshReason(accepted, {
+          payload: publicPayload,
+          itemCount: result.itemCount,
+        })
+      : null;
+    if (review) {
+      await holdUnlessConfirmed(review, publicPayload.profileUrl);
+      if (review.reason === "account_changed") {
+        const withheld = await withholdPriorAccount({
           database,
           provider,
           credentialGeneration: loadedCredential.generation,
@@ -583,19 +582,18 @@ export async function refreshConnectorUsingDatabase(
           requestedByEmail,
           changedAt: fetchedAt,
         });
-        return withheld
-          ? {
-              status: "failed",
-              provider,
-              code: "account_changed",
-              retryable: false,
-            }
-          : {
-              status: "failed",
-              provider,
-              code: "credential_changed",
-              retryable: true,
-            };
+        if (withheld) {
+          return {
+            status: "failed",
+            provider,
+            code: "account_changed",
+            retryable: false,
+          };
+        }
+        throw new ConnectorFetchError(
+          "The connector changed before its account could be switched.",
+          { code: "credential_changed", retryable: true },
+        );
       }
     }
 
@@ -715,17 +713,19 @@ export async function refreshConnectorUsingDatabase(
       status: "complete",
       provider,
       itemCount: result.itemCount,
+      previousItemCount: accepted?.itemCount ?? null,
+      changed: !accepted || !sameCollection(accepted, result.publicPayload),
       fetchedAt,
     };
   } catch (error) {
-    const failure = safeError(error);
+    let failure = safeError(error);
     const finishedAt = new Date().toISOString();
     let retryNotBefore: string | undefined;
     if (provider === "discogs" && failure.code === "rate_limited") {
       try {
         retryNotBefore = await recordDiscogsRetryAfter(
           database,
-          failure.retryAfterSeconds ?? 3_600,
+          failure.retryAfterSeconds ?? DISCOGS_DEFAULT_RETRY_SECONDS,
         );
       } catch {
         // The failed sync remains recorded below; a D1 outage also prevents
@@ -869,92 +869,90 @@ export async function refreshConnectorUsingDatabase(
             ),
         ]);
         if (
-          (withheldResults[0]?.meta.changes ?? 0) !== 1 ||
-          (withheldResults[2]?.meta.changes ?? 0) !== 1
+          (withheldResults[0]?.meta.changes ?? 0) === 1 &&
+          (withheldResults[2]?.meta.changes ?? 0) === 1
         ) {
           return {
-            status: "failed",
+            status: "withheld",
             provider,
-            code: "credential_changed",
-            retryable: true,
+            reason: "visibility_unavailable",
+            fetchedAt: finishedAt,
           };
         }
-        return {
-          status: "withheld",
-          provider,
-          reason: "visibility_unavailable",
-          fetchedAt: finishedAt,
-        };
+        failure = { ...failure, code: "credential_changed", retryable: true };
       } catch {
         // Fall through to the generic safe failure path if D1 becomes
         // unavailable while applying the privacy tombstone.
       }
     }
-    if (failure.code !== "credential_changed") {
-      try {
-        const generationCondition =
-          activeCredentialGeneration === null
-            ? `provider = ?`
-            : `provider = ? AND generation = ?`;
-        const updateBindings =
-          activeCredentialGeneration === null
-            ? [
-                finishedAt,
-                failure.httpStatus,
-                failure.code,
-                failure.message,
-                runId,
-                provider,
-                provider,
-              ]
-            : [
-                finishedAt,
-                failure.httpStatus,
-                failure.code,
-                failure.message,
-                runId,
-                provider,
-                provider,
-                activeCredentialGeneration,
-              ];
-        await database.batch([
-          database
-            .prepare(
-              `UPDATE sync_runs
-               SET status = 'failed', finished_at = ?, http_status = ?,
-                   error_code = ?, error_message = ?
-               WHERE id = ? AND provider = ? AND status = 'running'
-                 AND EXISTS (
-                   SELECT 1 FROM connector_credentials
-                   WHERE ${generationCondition}
-                 )`,
-            )
-            .bind(...updateBindings),
-          database
-            .prepare(
-              `INSERT INTO audit_log (
-                 id, actor_email, action, entity_type, entity_id, details_json, created_at
-               )
-               SELECT ?, ?, 'connector.sync_failed', 'connector', ?, ?, ?
-               WHERE EXISTS (
-                 SELECT 1 FROM sync_runs
-                 WHERE id = ? AND provider = ? AND status = 'failed'
+    try {
+      const generationCondition =
+        activeCredentialGeneration === null
+          ? `provider = ?`
+          : `provider = ? AND generation = ?`;
+      await database.batch([
+        database
+          .prepare(
+            `UPDATE sync_runs
+             SET status = 'failed', finished_at = ?, http_status = ?,
+                 error_code = ?, error_message = ?
+             WHERE id = ? AND provider = ? AND status = 'running'
+               AND EXISTS (
+                 SELECT 1 FROM connector_credentials
+                 WHERE ${generationCondition}
                )`,
-            )
-            .bind(
-              crypto.randomUUID(),
-              requestedByEmail ?? "system",
-              provider,
-              JSON.stringify({ trigger, code: failure.code }),
-              finishedAt,
-              runId,
-              provider,
-            ),
-        ]);
-      } catch {
-        // The caller still receives a safe failure result if D1 becomes
-        // unavailable while recording the provider failure.
-      }
+          )
+          .bind(
+            finishedAt,
+            failure.httpStatus,
+            failure.code,
+            failure.message,
+            runId,
+            provider,
+            provider,
+            ...(activeCredentialGeneration === null
+              ? []
+              : [activeCredentialGeneration]),
+          ),
+        // A replaced credential supersedes this refresh. Close its run anyway,
+        // or the next refresh would wait for the lock to expire.
+        database
+          .prepare(
+            `UPDATE sync_runs
+             SET status = 'failed', finished_at = ?,
+                 error_code = 'credential_changed',
+                 error_message = 'The connection changed during this refresh.'
+             WHERE id = ? AND status = 'running'`,
+          )
+          .bind(finishedAt, runId),
+        database
+          .prepare(
+            `INSERT INTO audit_log (
+               id, actor_email, action, entity_type, entity_id, details_json, created_at
+             )
+             SELECT ?, ?, 'connector.sync_failed', 'connector', ?, ?, ?
+             WHERE EXISTS (
+               SELECT 1 FROM sync_runs
+               WHERE id = ? AND provider = ? AND status = 'failed'
+             )`,
+          )
+          .bind(
+            crypto.randomUUID(),
+            requestedByEmail ?? "system",
+            provider,
+            JSON.stringify({ trigger, code: failure.code }),
+            finishedAt,
+            runId,
+            provider,
+          ),
+      ]);
+    } catch {
+      // The caller still receives a safe failure result if D1 becomes
+      // unavailable while recording the provider failure.
+    }
+
+    if (error instanceof RefreshHeldError) {
+      return { status: "needs_review", provider, review: error.review };
     }
 
     if (failure.code === "encryption_key_missing") {

@@ -25,7 +25,9 @@ sanitized Studio result and honor any provider `Retry-After` time. A failed
 manual refresh must leave the active last-known-good snapshot unchanged; first
 confirm that pointer before investigating credentials. Reauthorize only for an
 explicit authorization failure, not for `429`, transport, `5xx`, malformed, or
-public-projector errors.
+public-projector errors. If a refresh asks for a decision because the provider
+returned far less than usual, keep the saved collection until the provider
+recovers.
 
 Accepted connector snapshots remain stored without an age cutoff. In required
 mode, public display is permitted only while the unified owner-only approval is

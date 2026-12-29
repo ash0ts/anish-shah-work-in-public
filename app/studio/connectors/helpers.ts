@@ -1,5 +1,6 @@
 import type { ConnectorHealth } from "@/lib/server/connectors/repository";
 import styles from "../studio.module.css";
+import { formatTimestamp } from "./format-timestamp";
 import type {
   ApiResult,
   Environment,
@@ -112,7 +113,10 @@ export function statusGuidance(
         : " Any previously accepted public snapshot remains unchanged.";
 
   if (connector.lastErrorCode === "account_changed") {
-    return "The provider account changed, so prior data is withheld. Add public permission for this account, then refresh.";
+    return "The provider account was switched, and the previous collection was removed. Add public permission for this account, then refresh.";
+  }
+  if (connector.lastErrorCode === "needs_review") {
+    return "The last refresh did not look right, so nothing was saved. Refresh again to see why and decide.";
   }
 
   if (
@@ -162,7 +166,7 @@ export function statusGuidance(
     return "A refresh is already running. Check this panel again in a moment.";
   }
   if (connector.status === "visibility_required") {
-    return "Set both the Steam profile and Game details to Public, then refresh. The previous Steam snapshot is unpublished.";
+    return "Steam is not sharing this library, so no Steam games are published. Set both the Steam profile and Game details to Public, then refresh.";
   }
   if (connector.lastErrorCode === "public_payload_rejected") {
     return "The provider responded, but no new snapshot passed public validation. Do not replace the credential; any previously accepted snapshot remains unchanged.";
@@ -175,16 +179,7 @@ export function statusGuidance(
   return "The last refresh failed. No new snapshot was saved; any previously accepted snapshot remains unchanged.";
 }
 
-export function formatTimestamp(value: string | null): string {
-  if (!value) return "Not yet synced";
-  const date = new Date(value);
-  if (Number.isNaN(date.valueOf())) return "Unknown";
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "America/New_York",
-  }).format(date);
-}
+export { formatTimestamp };
 
 export function spotifyReauthorizationDate(value: string | null): string | null {
   if (!value) return null;

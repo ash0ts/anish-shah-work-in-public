@@ -67,8 +67,9 @@ export default function PrivacyPage() {
                   <p>
                     Studio stores one encrypted owner API token. The authenticated
                     user ID is used only to request the owner library; it is not
-                    published. D1 stores a complete sanitized shelf snapshot; the
-                    public endpoint returns whole-shelf reading and rating
+                    published. Only books Anish marked public on Hardcover are
+                    published. D1 stores a sanitized snapshot of those books; the
+                    public endpoint returns their reading and rating
                     distributions, one bounded gallery page, recent books, and a
                     profile link derived from the authenticated username. Cover
                     URLs are reduced to host-free references and never exposed to
@@ -226,15 +227,17 @@ export default function PrivacyPage() {
           <h2>Storage and deletion</h2>
           <p>
             MyAnimeList, Hardcover, Spotify, Discogs, and Steam synchronize only
-            when the protected owner selects Refresh now in Studio. Public reads
+            when the protected owner starts a refresh in Studio. Public reads
             and scheduled maintenance never request new collection data. Strava
             checks its saved public widget only when the owner saves it or selects
-            Verify feed now.
+            Verify now.
           </p>
           <p>
             D1 retains at most two complete sanitized snapshots for each
             collection provider: the current version and one rollback version. A
-            failed request never replaces the last accepted snapshot. With an
+            failed request never replaces the last accepted snapshot. A refresh
+            from a different account, or one that would remove much of a
+            collection, is saved only if the owner accepts it. With an
             active owner-recorded publication approval, an accepted collection
             remains available as a saved snapshot with its actual update time.
             Age alone never deletes it. Once publication-approval enforcement is
@@ -273,11 +276,14 @@ export default function PrivacyPage() {
             no provider values remains.
           </p>
           <p>
-            Replacing credentials invalidates in-flight work, clears the prior
-            provider state, and requires a successful refresh before a new snapshot
-            is public. If Steam stops returning public game details, every prior
-            Steam snapshot is removed and replaced by a non-public visibility
-            marker. Private games are never reconstructed or inferred.
+            Replacing credentials stops any refresh in progress and leaves the
+            saved collection in place. If the next refresh comes from a different
+            account, the owner chooses whether to switch. Switching removes the
+            previous account’s snapshots, sync history, and provider-specific
+            audit history. If Steam returns no games, the owner chooses whether to
+            hide the library. Hiding it removes every saved Steam snapshot and
+            leaves a non-public marker. Private games are never reconstructed or
+            inferred.
           </p>
           <p>
             Unpublishing a Travel trip immediately removes the trip and all of its

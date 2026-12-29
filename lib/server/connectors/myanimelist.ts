@@ -3,7 +3,10 @@ import {
   type ConnectorFetchResult,
   type MyAnimeListCredential,
 } from "./types";
-import { normalizeConnectorProfileUrl } from "./public-payload-policy";
+import {
+  normalizeConnectorProfileUrl,
+  publicCatalogText,
+} from "./public-payload-policy";
 import {
   normalizeMyAnimeListArtwork,
   type StoredArtworkRef,
@@ -520,12 +523,16 @@ export async function fetchMyAnimeListSnapshot(
     const artwork = item.node.artwork;
     libraryById.set(id, {
       id,
-      title: item.node.title,
+      title: publicCatalogText(item.node.title),
       startDate,
       releaseYear: Number.isFinite(releaseYearValue)
         ? releaseYearValue
         : null,
-      genres: [...new Set(item.node.genres.map((genre) => genre.name))],
+      genres: [
+        ...new Set(
+          item.node.genres.map((genre) => publicCatalogText(genre.name)),
+        ),
+      ],
       status: publicStatus(item.listStatus?.status),
       score: item.listStatus?.score ?? null,
       episodesWatched: item.listStatus?.episodesWatched ?? null,

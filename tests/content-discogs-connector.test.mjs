@@ -511,6 +511,15 @@ test("Discogs honors bounded Retry-After delta and HTTP-date values", async () =
     (error) =>
       error?.code === "rate_limited" && error?.retryAfterSeconds === 180,
   );
+  await assert.rejects(
+    withFetch(
+      async () => json({}, 429),
+      () => discogs.fetchDiscogsSnapshot(credential),
+    ),
+    (error) =>
+      error?.code === "rate_limited" && error?.retryAfterSeconds === 60,
+    "a limit that names no wait clears within the provider's one-minute budget",
+  );
 });
 
 test("Discogs fails closed for collection limits, inconsistent pages, and exhausted quota", async (context) => {

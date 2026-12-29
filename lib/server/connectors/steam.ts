@@ -1,4 +1,7 @@
-import { normalizeConnectorProfileUrl } from "./public-payload-policy";
+import {
+  normalizeConnectorProfileUrl,
+  publicCatalogText,
+} from "./public-payload-policy";
 import {
   ConnectorFetchError,
   type ConnectorFetchResult,
@@ -15,6 +18,7 @@ const MAX_LIBRARY_ITEMS = 20_000;
 const MAX_PUBLIC_GAMES = 8;
 const MAX_PLAYTIME_MINUTES = 10_000_000;
 const UINT32_MAX = 4_294_967_295;
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]+/g;
 
 type SteamPlayerSummary = {
   steamid?: string;
@@ -173,7 +177,9 @@ function normalizedGame(
   ) {
     return null;
   }
-  const title = game.name.trim();
+  const title = publicCatalogText(
+    game.name.replaceAll(CONTROL_CHARACTERS, " ").trim(),
+  );
   if (!title || title.length > 240) return null;
 
   const appId = String(game.appid);
@@ -185,6 +191,15 @@ function normalizedGame(
     recentMinutes: safeMinutes(game.playtime_2weeks),
     ...(artwork ? { artwork } : {}),
   };
+}
+
+function ownedGamesHidden({ response }: OwnedGamesResponse): boolean {
+  return (
+    !response ||
+    typeof response !== "object" ||
+    Array.isArray(response) ||
+    (response.games === undefined && response.game_count !== 0)
+  );
 }
 
 function roundedHours(minutes: number): number {
@@ -237,16 +252,21 @@ export async function fetchSteamSnapshot(
     );
   }
 
-  const owned = await steamRequest<OwnedGamesResponse>(
-    requestUrl("IPlayerService", "GetOwnedGames", 1, {
-      input_json: JSON.stringify({
-        steamid: steamId,
-        include_appinfo: true,
-        include_played_free_games: true,
+  const requestOwnedGames = () =>
+    steamRequest<OwnedGamesResponse>(
+      requestUrl("IPlayerService", "GetOwnedGames", 1, {
+        input_json: JSON.stringify({
+          steamid: steamId,
+          include_appinfo: true,
+          include_played_free_games: true,
+        }),
       }),
-    }),
-    apiKey,
-  );
+      apiKey,
+    );
+  let owned = await requestOwnedGames();
+  // A private library and an occasional Steam hiccup return the same empty
+  // reply, so ask once more before treating it as private.
+  if (ownedGamesHidden(owned)) owned = await requestOwnedGames();
   if (
     !owned.response ||
     typeof owned.response !== "object" ||
@@ -339,10 +359,13 @@ export async function fetchSteamSnapshot(
       { code: "provider_schema_changed" },
     );
   }
+  // A recently played game may be borrowed or on a free weekend. Only games in
+  // the library are published, and the public payload enforces that.
+  const ownedAppIds = new Set(ownedGames.map((game) => game.appId));
   const allRecentGames = (rawRecentGames ?? []).flatMap((game) => {
-      const normalized = normalizedGame(game);
-      return normalized ? [normalized] : [];
-    });
+    const normalized = normalizedGame(game);
+    return normalized && ownedAppIds.has(normalized.appId) ? [normalized] : [];
+  });
   const recentGames = allRecentGames.slice(0, MAX_PUBLIC_GAMES);
   const recentMinutesByAppId = new Map(
     allRecentGames.map((game) => [game.appId, game.recentMinutes]),

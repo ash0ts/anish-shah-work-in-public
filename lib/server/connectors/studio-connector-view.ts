@@ -186,6 +186,7 @@ function primaryAction(input: {
   permission: StudioConnectorView["permission"]["status"];
   gate: StudioConnectorView["permission"]["gate"];
   snapshot: StudioConnectorView["snapshot"]["status"];
+  hasCollection: boolean;
   presentation: StudioConnectorView["presentation"]["status"];
   retryNotBefore: string | null;
   lastErrorCode: string | null;
@@ -210,27 +211,26 @@ function primaryAction(input: {
   if (input.connection === "credential_replacement_required") {
     return "replace_credential";
   }
+  // Permission comes first when nothing can appear publicly without it. A
+  // collection that was live before the one-time permission setup refreshes
+  // normally, and the setup banner keeps asking for its record.
   if (
-    input.permission !== "approved" ||
-    input.gate === "allowed_grandfathered" ||
-    input.gate === "withheld"
+    input.gate === "withheld" ||
+    (input.gate === "allowed_grandfathered" && !input.hasCollection)
   ) {
     return "record_public_permission";
   }
   if (input.provider === "strava") return "none";
   if (input.snapshot === "syncing") return "none";
+  const failed = input.lastErrorCode !== null;
+  const waiting =
+    input.retryNotBefore !== null &&
+    Date.parse(input.retryNotBefore) > input.now;
   if (input.snapshot === "none" || input.snapshot === "withheld") {
-    if (input.retryNotBefore && Date.parse(input.retryNotBefore) > input.now) {
-      return "wait_retry";
-    }
-    return input.lastErrorCode ? "retry" : "sync";
+    return failed ? (waiting ? "wait_retry" : "retry") : "sync";
   }
   if (input.presentation === "private") return "publish";
-  if (input.retryNotBefore && Date.parse(input.retryNotBefore) > input.now) {
-    return "wait_retry";
-  }
-  if (input.lastErrorCode) return "retry";
-  return "refresh";
+  return failed ? (waiting ? "wait_retry" : "retry") : "refresh";
 }
 
 function needsOwnerAction(action: StudioConnectorPrimaryAction): boolean {
@@ -281,6 +281,12 @@ export function composeStudioConnectorViews(input: {
             : "allowed_grandfathered";
     const connection = connectionState(health, configured);
     const snapshot = provider === "strava" ? "none" : snapshotState(health);
+    // A running refresh leaves the saved copy public until it finishes.
+    const hasCollection =
+      provider === "strava"
+        ? input.strava.configured
+        : snapshot === "saved" ||
+          (snapshot === "syncing" && (health?.itemCount ?? null) !== null);
     const presentation: StudioConnectorView["presentation"]["status"] =
       provider === "spotify"
         ? input.spotifyPublished === "setup_required"
@@ -302,6 +308,7 @@ export function composeStudioConnectorViews(input: {
       permission,
       gate,
       snapshot,
+      hasCollection,
       presentation,
       retryNotBefore: health?.retryNotBefore ?? null,
       lastErrorCode: health?.lastErrorCode ?? null,
@@ -313,9 +320,9 @@ export function composeStudioConnectorViews(input: {
       configured &&
       gate !== "withheld" &&
       gate !== "setup_required" &&
-      (provider === "strava"
-        ? input.strava.configured
-        : snapshot === "saved" && presentation !== "private" && presentation !== "setup_required");
+      hasCollection &&
+      presentation !== "private" &&
+      presentation !== "setup_required";
     const publicState: StudioConnectorView["publicState"] =
       action === "resolve_environment" || connection === "setup_required"
         ? "needs_action"
@@ -375,9 +382,9 @@ export function composeStudioConnectorViews(input: {
 
   const summary = {
     live: connectors.filter((item) => item.publicState === "live").length,
-    // Attention is intentionally independent of public state. A provider can
-    // remain live under the report-only grandfather while still requiring its
-    // permission record before the one-time policy activation.
+    // Attention is intentionally independent of public state: a live provider
+    // still needs the owner when its last refresh failed. Permission records
+    // for the one-time setup are counted by the setup banner instead.
     needsAction: connectors.filter((item) => needsOwnerAction(item.primaryAction)).length,
     private: connectors.filter((item) => item.publicState === "private").length,
     notConnected: connectors.filter((item) => item.publicState === "not_connected").length,

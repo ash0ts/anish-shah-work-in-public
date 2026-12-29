@@ -87,7 +87,8 @@ request path, durable store, or progressive-enhancement boundary changes.
 - `app/simulation/**` and `components/simulation/**`: semantic campaign shell, Tactical mode, and the narrowly scoped Action Canvas bridge.
 - `app/studio/**`: owner-only operational interface. Connector rows consume a
   composed connection/permission/snapshot/publication view and expose one next
-  action; Git-owned copy is shown read-only here.
+  action; Git-owned copy is shown read-only here. `connectors/refresh-request.ts`
+  words every refresh result and plans **Refresh all**.
 - `app/api/studio/**`: canonical owner read/write APIs.
 - `components/measurement/**`, `worker/site-measurement.ts`: opt-in visitor
   events. Keep eligibility and the event shape closed; no URLs, raw referrers,
@@ -113,7 +114,7 @@ request path, durable store, or progressive-enhancement boundary changes.
 - `lib/work-query-policy.ts` and `worker/public-request-policy.ts`: bounded
   Work queries and unsupported-action rejection before framework execution.
   Keep valid legacy filters and RSC navigation; no blanket public POST allowance.
-- `lib/server/connectors/**`: provider contracts, clients, credentials, OAuth, refresh locks, public projectors, snapshots, audit, and retention.
+- `lib/server/connectors/**`: provider contracts, clients, credentials, OAuth, refresh locks, public projectors, snapshots, audit, and retention. `refresh-guard.ts` decides when a refresh waits for the owner, `repository-refresh.ts` saves or holds it, and `repository-undo.ts` returns to the retained copy.
 - `lib/server/strava-config.ts`: stable official-embed facade, separate from the generic connector repository. `lib/server/strava/` owns parsing, actual-origin framing policy, manual verification, persistence, and public projection. Header diagnostics are owner-only and never claim visual success.
 - `lib/server/travel/**`: Postcard Planet drafts, policy, public projection, versioned publication, retention, uploads, and media authorization. Public atlas and paginated trip projectors stay narrower than stored publication records.
 - `app/studio/travel/**` and `app/api/studio/travel/**`: owner-only Travel Desk and writes. Exact GPS and original filenames remain browser-local intake suggestions and never enter public state.
@@ -203,7 +204,7 @@ Runtime precedence is: sanitized canonical facts and structure, then published D
 
 - `scripts/build-content.mjs` orchestrates `scripts/content/**`; refresh the public attestation whenever generator, curation, or output changes.
 - Connector repository facades span credentials/OAuth, public projectors, snapshots, locks, audit, retention, Studio, Play, and privacy tests. Change the whole contract, not one facade.
-- Every connector collection refresh is an explicit owner Studio action. Public reads, callbacks, credential saves, and cron never call provider data APIs; a failed refresh preserves the active last-known-good snapshot.
+- Every connector collection refresh is an explicit owner Studio action. Public reads, callbacks, credential saves, and cron never call provider data APIs; a failed or held refresh preserves the active last-known-good snapshot.
 - Preserve the provider-local **Connect → Allow public use → Sync → Show**
   lifecycle. Scope literals and enforcement modes remain server policy; routine
   Studio UI shows one permission record and one next action. Spotify/Discogs

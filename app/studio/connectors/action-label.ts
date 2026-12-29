@@ -1,5 +1,5 @@
 import type { StudioConnectorView } from "@/lib/server/connectors";
-import { formatTimestamp } from "./helpers";
+import { formatTimestamp } from "./format-timestamp";
 
 export function studioConnectorActionLabel(
   view: StudioConnectorView,
@@ -33,7 +33,9 @@ export function studioConnectorActionLabel(
     case "refresh":
       return "Refresh now";
     case "retry":
-      return "Try again";
+      return view.snapshot.lastErrorCode === "needs_review"
+        ? "Review refresh"
+        : "Try again";
     case "wait_retry":
       return view.snapshot.retryNotBefore
         ? `Retry after ${formatTimestamp(view.snapshot.retryNotBefore)}`

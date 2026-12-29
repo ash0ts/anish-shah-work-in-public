@@ -132,7 +132,6 @@ test("the composed workspace preserves success announcements and advances focus"
   assert.match(collections, /data-studio-primary-action/);
   assert.match(generic, /focusAfterAction\.current = view\.primaryAction/);
   assert.match(generic, /data-studio-primary-action/);
-  assert.match(generic, /Snapshot updated/);
   assert.doesNotMatch(generic, /Snapshot published/);
   assert.match(permission, /await onUpdated\(success\)/);
   assert.match(spotify, /await onUpdated\(success\)/);

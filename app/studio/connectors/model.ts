@@ -3,9 +3,14 @@ import type {
   ConnectorPublicationApprovalOverview,
   StudioConnectorView,
 } from "@/lib/server/connectors";
-import type { ConnectorHealth } from "@/lib/server/connectors/repository";
+import type {
+  ConnectorHealth,
+  RefreshReview,
+} from "@/lib/server/connectors/repository";
 
 export type Environment = "local" | "hosted";
+
+export type HeldRefresh = { review: RefreshReview; message: string };
 
 export type ConnectorControlsProps = {
   connector: ConnectorHealth;
@@ -14,6 +19,11 @@ export type ConnectorControlsProps = {
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
   onPermissionUpdated: (message?: string) => Promise<void>;
+  /** A refresh waiting for the owner, from this row or from Refresh all. */
+  heldRefresh: HeldRefresh | null;
+  onHeldRefreshChange: (held: HeldRefresh | null) => void;
+  /** Goes up with each Refresh all, which outdates a row's earlier message. */
+  refreshAllRuns: number;
   environment: Environment;
   encryptionConfigured: boolean;
   myAnimeListCallbackUrl: string | null;
@@ -49,6 +59,9 @@ export type DiscogsExtendedDisplayApproval = {
 };
 
 export type ApiResult = {
+  changed?: boolean;
+  previousItemCount?: number | null;
+  review?: RefreshReview;
   diagnostic?: import("@/lib/server/strava/types").StravaDiagnostic;
   authorizationUrl?: string;
   callbackUrl?: string;
@@ -57,6 +70,7 @@ export type ApiResult = {
   embedUrl?: string;
   error?: string;
   expiresAt?: string;
+  fetchedAt?: string;
   itemCount?: number;
   message?: string;
   profileUrl?: string;

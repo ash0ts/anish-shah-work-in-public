@@ -4,11 +4,11 @@
 
 - MyAnimeList and Spotify use owner-only OAuth 2 with separate applications per live environment.
 - Discogs uses OAuth 1.0a HMAC-SHA1, server nonces/timestamps, owner-bound request transactions, exact callbacks, and separate applications. Its text-first catalog is eligible for an owner-triggered refresh after four hours, subject to persisted Retry-After. Accepted snapshots do not expire by age; the publication permission gate controls display.
-- Hardcover uses an owner API token. Steam uses API key plus SteamID64 and a truthful storage-country gate.
+- Hardcover uses an owner API token that can also read private books. Publish only entries whose privacy setting is Public, and never an ignored one. Steam uses API key plus SteamID64 and a truthful storage-country gate; an empty Steam answer does not prove the library was made private.
 - Strava stores a validated public profile and optional official embed separately from the generic connector repository.
 - Every provider publishes through an exact runtime projector. No raw payload, standalone account identifier, credential, or arbitrary remote artwork URL enters public JSON.
 - Provider artwork resolves only host-free allowlisted keys from a currently published snapshot.
-- Collection synchronization is manual-only: exactly one explicit Studio Refresh may call a provider data API. Public reads, OAuth callbacks, credential saves, and cron are pure with respect to provider collections.
+- Collection synchronization is manual-only: only an explicit Studio refresh may call a provider data API. **Refresh all** sends the same per-provider request for each connected row, one at a time; it is not a bulk or scheduled route. Public reads, OAuth callbacks, credential saves, and cron are pure with respect to provider collections.
 
 Travel is an owner-authored publication, not a provider connector. Drafts and exact
 media authorization records live in D1, sanitized versioned snapshots use D1/KV,
@@ -16,6 +16,33 @@ and metadata-free masters/derivatives live in a tier-isolated private R2 bucket.
 Verify a photo against the active snapshot before reading a derivative; unpublish
 must make every media URL fail on its next request. Exact GPS, source filenames,
 raw uploads, and R2 keys never enter public contracts or logs.
+
+## Refresh Safety
+
+The live copy is replaced only by a result that passes the exact public
+projector and then `refresh-guard.ts`. The guard holds a different account, an
+empty result, or a large loss, saves nothing, and returns `needs_review`.
+
+- Accepting a held refresh requires the id of the review the owner was shown.
+  Keep that id bound to the credential generation, the live snapshot, and the
+  new result, so a different answer asks again.
+- Reconnecting or replacing a credential never deletes a saved collection or its
+  permission. Only Disconnect, an accepted account switch, an accepted Steam
+  hide, Undo, and the two-copy limit delete a snapshot.
+- Every way out of a refresh closes its own `sync_runs` row. A row left
+  `running` blocks that provider for ten minutes.
+- Undo returns to the retained copy and never contacts the provider.
+- Provider text is untrusted, but one odd title, borrowed game, or new status
+  must not reject a whole library. Clean or skip the entry; reserve rejection
+  for a response that cannot be trusted.
+- Test these rules against real SQL. `tests/fixtures/sqlite-d1.mjs` runs the
+  checked-in migrations in an in-memory SQLite database, and
+  `tests/play-refresh.test.mjs` uses it. A fake that ignores a `WHERE` clause
+  passes for the wrong reason.
+
+To refresh production for the owner, follow `docs/play-connections.md`: use
+Studio, compare each count with the copy before it, and leave a held result for
+the owner to decide.
 
 ## Owner Write Pattern
 
@@ -61,13 +88,16 @@ Local promotion may transfer only reviewed, explicitly portable provider setup o
 
 - D1 commits validated publication state; versioned `PUBLICATION_CACHE` KV advances only after D1 succeeds. If both are unavailable/invalid in production, return a noindexed `503`, never the checked-in bundle.
 - Share publication resolution only within the current request, including availability, metadata, and rendering. Never turn request-local reuse into cross-request caching: the next request must observe visibility and publication changes.
-- A failed, rate-limited, malformed, or rejected synchronization never changes
-  the active snapshot pointer. Preserve the stored last-known-good snapshot;
+- A failed, held, rate-limited, malformed, or rejected synchronization never
+  changes the active snapshot pointer. Preserve the stored last-known-good
+  snapshot;
   accepted Spotify and Steam snapshots have no age-based deletion or cutoff.
 - Every configured connector uses the owner-only publication approval register.
   References are encrypted; both `public_display` and
   `retain_last_known_good` are required after atomic activation. Missing or
   expired approvals withhold public display without deleting private data.
+  Before activation, a collection that is already live refreshes without a
+  record; the setup banner keeps asking for one.
 - Studio never exposes those two scopes as independent choices. The owner
   records one private reference, approval date, and optional expiry; the server
   applies both fixed scopes. `report_only` to `required` remains one atomic

@@ -13,7 +13,8 @@ import {
   PermissionSetupBanner,
 } from "./PermissionSetupBanner";
 import { studioConnectorActionLabel } from "./connectors/action-label";
-import type { Environment } from "./connectors/model";
+import type { Environment, HeldRefresh } from "./connectors/model";
+import { planRefreshAll, requestRefresh } from "./connectors/refresh-request";
 import styles from "./studio.module.css";
 
 type Props = {
@@ -33,6 +34,13 @@ const callbackProviders = new Set<PublicConnectorProvider>([
   "spotify",
   "discogs",
 ]);
+
+type RefreshAllResult = {
+  provider: PublicConnectorProvider;
+  label: string;
+  message: string;
+  held: boolean;
+};
 
 function requiresIntervention(
   connector: StudioCollectionsView["connectors"][number],
@@ -55,6 +63,12 @@ export function StudioCollections({
   const [expandedProvider, setExpandedProvider] =
     useState<PublicConnectorProvider | null>(initialExpandedProvider);
   const [workspaceMessage, setWorkspaceMessage] = useState("");
+  const [heldRefreshes, setHeldRefreshes] = useState<
+    Partial<Record<PublicConnectorProvider, HeldRefresh | null>>
+  >({});
+  const [refreshAllRuns, setRefreshAllRuns] = useState(0);
+  const [refreshingLabel, setRefreshingLabel] = useState<string | null>(null);
+  const [refreshResults, setRefreshResults] = useState<RefreshAllResult[]>([]);
   const pendingFocus = useRef<PublicConnectorProvider | "summary" | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Partial<Record<PublicConnectorProvider, HTMLElement | null>>>(
@@ -122,18 +136,67 @@ export function StudioCollections({
     router.refresh();
   }
 
-  function selectProvider(provider: PublicConnectorProvider): void {
+  function setHeldRefresh(
+    provider: PublicConnectorProvider,
+    held: HeldRefresh | null,
+  ): void {
+    setHeldRefreshes((current) => ({ ...current, [provider]: held }));
+  }
+
+  /** One provider at a time, so each result appears as it arrives. */
+  async function refreshAll(): Promise<void> {
+    if (refreshingLabel !== null) return;
+    let stopped = false;
+    setRefreshAllRuns((runs) => runs + 1);
+    setRefreshResults([]);
+    for (const step of planRefreshAll(initialView.connectors, Date.now())) {
+      let message = step.skipped;
+      let held = false;
+      if (!message && stopped) {
+        message = "Not refreshed. Reload Studio, then try again.";
+      }
+      if (!message) {
+        setRefreshingLabel(step.label);
+        const outcome = await requestRefresh(step.provider, environment);
+        setHeldRefresh(step.provider, outcome.held);
+        message = outcome.message;
+        held = outcome.held !== null;
+        stopped = outcome.stopsOthers;
+      }
+      const { provider, label } = step;
+      const result = { provider, label, message, held };
+      setRefreshResults((current) => [...current, result]);
+    }
+    setRefreshingLabel(null);
+    router.refresh();
+  }
+
+  function selectProvider(
+    provider: PublicConnectorProvider,
+    target: "summary" | "permission" = "summary",
+  ): void {
     setExpandedProvider(provider);
     window.requestAnimationFrame(() => {
       const row = rowRefs.current[provider];
+      const permission =
+        target === "permission"
+          ? row?.querySelector<HTMLElement>("[data-studio-permission]")
+          : null;
+      // A live collection keeps its permission record under Advanced.
+      const enclosing = permission?.closest("details");
+      if (enclosing) enclosing.open = true;
       const reduceMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;
-      row?.scrollIntoView({
+      (permission ?? row)?.scrollIntoView({
         block: "center",
         behavior: reduceMotion ? "auto" : "smooth",
       });
-      row?.querySelector<HTMLElement>("summary")?.focus();
+      (
+        permission?.querySelector<HTMLElement>("input, button") ??
+        row?.querySelector<HTMLElement>("[data-studio-review]") ??
+        row?.querySelector<HTMLElement>("summary")
+      )?.focus();
     });
   }
 
@@ -157,7 +220,41 @@ export function StudioCollections({
           <span aria-hidden="true"> · </span>
           <span>{attentionCount} {attentionCount === 1 ? "needs" : "need"} attention</span>
         </p>
-        <small>Refreshes run only when selected here.</small>
+        <div className={styles.collectionsRefresh}>
+          <small>Refreshes run only when selected here.</small>
+          <button
+            className={styles.quietButton}
+            type="button"
+            // Not `disabled`, which would drop keyboard focus mid-refresh.
+            aria-disabled={refreshingLabel !== null}
+            disabled={!connectors.some((connector) => connector.configured)}
+            onClick={() => void refreshAll()}
+          >
+            {refreshingLabel ? `Refreshing ${refreshingLabel}…` : "Refresh all"}
+          </button>
+        </div>
+      </div>
+
+      <div role="status" aria-live="polite">
+        {refreshResults.length > 0 ? (
+          <ul className={styles.refreshResults} aria-label="Refresh results">
+            {refreshResults.map((result) => (
+              <li key={result.provider}>
+                <strong>{result.label}</strong>
+                <span>{result.message}</span>
+                {result.held ? (
+                  <button
+                    className={styles.textButton}
+                    type="button"
+                    onClick={() => selectProvider(result.provider)}
+                  >
+                    Review
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
 
       {attention.length > 0 ? (
@@ -178,7 +275,7 @@ export function StudioCollections({
       <PermissionSetupBanner
         overview={approvals}
         onUpdated={reloadPermissions}
-        onSelectProvider={selectProvider}
+        onSelectProvider={(provider) => selectProvider(provider, "permission")}
       />
 
       <div className={styles.connectorGrid}>
@@ -200,6 +297,17 @@ export function StudioCollections({
               ),
             onPermissionUpdated: (message?: string) =>
               reloadProvider(connectorView.provider, message),
+            heldRefresh: heldRefreshes[connectorView.provider] ?? null,
+            onHeldRefreshChange: (held: HeldRefresh | null) => {
+              setHeldRefresh(connectorView.provider, held);
+              // The row now says what happened, so drop the earlier result.
+              setRefreshResults((current) =>
+                current.filter(
+                  ({ provider }) => provider !== connectorView.provider,
+                ),
+              );
+            },
+            refreshAllRuns,
           };
 
           return (

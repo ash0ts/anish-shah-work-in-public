@@ -218,11 +218,24 @@ test("report-only distinguishes live grandfathered data from a newly withheld pr
     },
     {
       state: "live",
-      action: "record_public_permission",
+      action: "refresh",
       gate: "allowed_grandfathered",
       live: 1,
-      needsAction: 6,
+      needsAction: 5,
     },
+  );
+  // The setup banner still asks for the missing record.
+  assert.deepEqual(grandfathered.permissionSetup.missingProviders, ["spotify"]);
+
+  const neverSaved = composeStudioConnectorViews(
+    withProvider(input(), "hardcover", {
+      configured: true,
+      health: { configured: true, status: "never_synced" },
+    }),
+  );
+  assert.equal(
+    connector(neverSaved, "hardcover").primaryAction,
+    "record_public_permission",
   );
 
   const pending = composeStudioConnectorViews(
@@ -388,6 +401,22 @@ test("Discogs cooldown and failed refresh states choose wait then retry determin
   });
   assert.equal(connector(retrying, "discogs").primaryAction, "retry");
 
+  // Inside the provider's four-hour window with nothing wrong.
+  const fresh = composeStudioConnectorViews(
+    withProvider(input({ discogsPublished: true }), "discogs", {
+      ...approvedDiscogs,
+      health: {
+        configured: true,
+        status: "healthy",
+        itemCount: 120,
+        lastSyncedAt: "2026-08-13T11:00:00.000Z",
+        freshUntil: "2026-08-13T15:00:00.000Z",
+        retryNotBefore: "2026-08-13T15:00:00.000Z",
+      },
+    }),
+  );
+  assert.equal(connector(fresh, "discogs").primaryAction, "refresh");
+
   const firstSyncRateLimited = composeStudioConnectorViews(
     withProvider(input({ discogsPublished: false }), "discogs", {
       ...approvedDiscogs,
@@ -405,6 +434,24 @@ test("Discogs cooldown and failed refresh states choose wait then retry determin
     connector(firstSyncRateLimited, "discogs").primaryAction,
     "wait_retry",
   );
+});
+
+test("a running refresh leaves the saved collection live", () => {
+  const syncing = (itemCount) =>
+    connector(
+      composeStudioConnectorViews(
+        withProvider(input(), "steam", {
+          configured: true,
+          health: { configured: true, status: "syncing", itemCount },
+        }),
+      ),
+      "steam",
+    );
+  assert.deepEqual(
+    [syncing(361).publicState, syncing(361).primaryAction],
+    ["live", "none"],
+  );
+  assert.equal(syncing(null).publicState, "private");
 });
 
 test("Strava uses saved configuration and permission without inventing a snapshot", () => {

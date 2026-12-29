@@ -1007,6 +1007,77 @@
   font-size: 13px;
 }
 
+.collectionsRefresh {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+}
+
+.refreshResults {
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  border-top: 1px solid rgba(23, 34, 59, 0.28);
+  list-style: none;
+}
+
+.refreshResults li {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+  gap: 4px 20px;
+  align-items: baseline;
+  padding: 11px 18px;
+  border-bottom: 1px solid rgba(23, 34, 59, 0.28);
+  color: rgba(23, 34, 59, 0.72);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.refreshResults strong {
+  color: var(--ink);
+  font: 700 12px/1.5 "IBM Plex Mono", ui-monospace, monospace;
+  letter-spacing: 0.04em;
+}
+
+/* The full-height target overlaps its row, so underline the word, not the box. */
+.shell .refreshResults button {
+  margin-block: -12px;
+  border-bottom: 0;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+.refreshReview {
+  min-width: 0;
+  margin-top: 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--amber);
+  background: color-mix(in srgb, var(--amber) 12%, var(--paper));
+}
+
+.refreshReview:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.refreshReview p {
+  margin: 0;
+  color: rgba(23, 34, 59, 0.76);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.refreshReview strong {
+  color: var(--ink);
+}
+
+.refreshReview .actionRow {
+  margin-top: 14px;
+}
+
 .collectionsActionStrip {
   display: grid;
   min-width: 0;
@@ -1825,7 +1896,8 @@
   cursor: pointer;
 }
 
-.shell button:disabled {
+.shell button:disabled,
+.shell button[aria-disabled="true"] {
   cursor: wait;
   opacity: 0.55;
 }
@@ -2200,6 +2272,15 @@
   .collectionsActionStrip,
   .permissionDates {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .refreshResults li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .refreshResults span {
+    grid-row: 2;
+    grid-column: 1 / -1;
   }
 
   .connectorSummary {

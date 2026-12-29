@@ -24,7 +24,7 @@ const meta: ProviderMeta = {
   summary:
     "Publish rounded library totals and a short list of recent and top-played games.",
   recovery:
-    "To publish the library, make both Profile and Game details Public, then refresh. A private library is unpublished immediately; disconnecting deletes its data.",
+    "To publish the library, make both Profile and Game details Public, then refresh. If Steam later returns no games, Studio asks before hiding the library. Disconnecting deletes its data.",
 };
 
 type Props = ProviderPanelProps & {

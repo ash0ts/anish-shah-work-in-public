@@ -129,7 +129,9 @@ class PromotionD1 {
       const [provider] = values;
       const before = this.snapshots.length;
       this.snapshots = this.snapshots.filter(
-        (snapshot) => snapshot.provider !== provider,
+        (snapshot) =>
+          snapshot.provider !== provider ||
+          (sql.includes("status <> 'ready'") && snapshot.status === "ready"),
       );
       changes = before - this.snapshots.length;
     } else if (
@@ -467,19 +469,18 @@ test("promotion imports credentials without provider reads or snapshot creation"
     assert.equal(providerCalls, 0);
     assert.equal(database.snapshots.length, 0, "import must create no snapshot");
 
-    database.snapshots.push({ provider: "hardcover", id: "accepted" });
+    const accepted = { provider: "hardcover", id: "accepted", status: "ready" };
+    database.snapshots.push(accepted);
     const unchanged = await importHardcover("Bearer first-owner-token");
     assert.equal(unchanged.status, "complete");
-    assert.deepEqual(database.snapshots, [
-      { provider: "hardcover", id: "accepted" },
-    ]);
+    assert.deepEqual(database.snapshots, [accepted]);
 
     const replacement = await importHardcover("Bearer second-owner-token");
     assert.equal(replacement.status, "complete");
-    assert.equal(
-      database.snapshots.length,
-      0,
-      "replacing a credential must unpublish the prior account snapshot",
+    assert.deepEqual(
+      database.snapshots,
+      [accepted],
+      "a replacement credential must leave the live collection in place",
     );
     const steam = await importSteam();
     assert.deepEqual(steam.outcomes, [

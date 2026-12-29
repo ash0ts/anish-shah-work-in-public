@@ -7,6 +7,7 @@ import {
   placeholderHealth,
 } from "./repository-primitives";
 import { discogsRetryNotBefore } from "./discogs-retry";
+import { mayNamePrivateBooks } from "./public-payload-policy";
 import type {
   ConnectorHealth,
   StudioOverview,
@@ -65,23 +66,30 @@ export async function getStudioOverview(
           authorizedAt: string;
           updatedAt: string;
         }>();
-      const snapshot = await database
+      const snapshots = await database
         .prepare(
           `SELECT status, fetched_at AS fetchedAt, fresh_until AS freshUntil,
-                  item_count AS itemCount
+                  item_count AS itemCount,
+                  CASE WHEN provider = 'hardcover'
+                         AND json_valid(public_payload_json)
+                    THEN json_extract(public_payload_json, '$.coverage')
+                  END AS coverage
            FROM connector_snapshots
            WHERE provider = ?
            ORDER BY fetched_at DESC
-           LIMIT 1`,
+           LIMIT 2`,
         )
         .bind(provider)
-        .first<{
+        .all<{
           status: string;
           fetchedAt: string;
           freshUntil: string;
           itemCount: number;
+          coverage: string | null;
         }>();
-      const run = await database
+      const snapshot = snapshots.results?.[0] ?? null;
+      const previous = snapshots.results?.[1] ?? null;
+      const latestRun = await database
         .prepare(
           `SELECT status, error_code AS errorCode, started_at AS startedAt,
                   finished_at AS finishedAt
@@ -130,6 +138,13 @@ export async function getStudioOverview(
       const retryNotBefore = retryCandidates[0] ?? null;
 
       const configured = Boolean(credential);
+      // Connecting again answers an error recorded before the new connection.
+      const run =
+        latestRun?.finishedAt &&
+        credential?.updatedAt &&
+        Date.parse(latestRun.finishedAt) < Date.parse(credential.updatedAt)
+          ? null
+          : latestRun;
       const stale = snapshot
         ? Date.parse(snapshot.freshUntil) <= Date.now()
         : false;
@@ -147,20 +162,10 @@ export async function getStudioOverview(
         status = "visibility_required";
       } else if (
         run?.status === "failed" &&
-        run.errorCode === "reauthorization_required" &&
-        (!credential?.updatedAt ||
-          !run.finishedAt ||
-          Date.parse(run.finishedAt) >= Date.parse(credential.updatedAt))
+        run.errorCode === "reauthorization_required"
       ) {
         status = "reauthorization_required";
-      } else if (
-        run?.status === "failed" &&
-        (!credential?.updatedAt ||
-          !run.finishedAt ||
-          Date.parse(run.finishedAt) >= Date.parse(credential.updatedAt))
-      ) {
-        status = "error";
-      }
+      } else if (run?.status === "failed") status = "error";
       else if (snapshot?.status === "ready" && stale) status = "stale";
       else if (snapshot?.status === "ready") status = "healthy";
 
@@ -182,6 +187,15 @@ export async function getStudioOverview(
         retryNotBefore,
         itemCount:
           snapshot?.status === "ready" ? asCount(snapshot.itemCount) : null,
+        previousSnapshot:
+          snapshot?.status === "ready" &&
+          previous?.status === "ready" &&
+          !mayNamePrivateBooks(provider, previous.coverage)
+            ? {
+                itemCount: asCount(previous.itemCount),
+                fetchedAt: previous.fetchedAt,
+              }
+            : null,
       });
     }
 

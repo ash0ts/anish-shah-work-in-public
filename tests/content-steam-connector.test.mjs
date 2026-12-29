@@ -362,6 +362,7 @@ test("Steam distinguishes private libraries from malformed provider data", async
     const responses = [
       jsonResponse(privateLibrary.playerSummary),
       jsonResponse(privateLibrary.ownedGames),
+      jsonResponse(privateLibrary.ownedGames),
     ];
     await withFetch(
       async () => responses.shift(),
@@ -371,6 +372,7 @@ test("Steam distinguishes private libraries from malformed provider data", async
           { code: "visibility_unavailable" },
         ),
     );
+    assert.equal(responses.length, 0, "an empty reply is asked for once more");
   });
 
   await context.test("malformed owned-games collection", async () => {
@@ -418,6 +420,51 @@ test("Steam distinguishes private libraries from malformed provider data", async
         ),
     );
   });
+});
+
+test("Steam keeps one unusual game from discarding the whole refresh", async () => {
+  const responses = [
+    jsonResponse({ response: { players: [{ steamid: STEAM_ID }] } }),
+    jsonResponse({
+      response: {
+        game_count: 2,
+        games: [
+          { appid: 10, name: "Line\nbreak <3", playtime_forever: 60 },
+          { appid: 20, name: "Plain", playtime_forever: 0 },
+        ],
+      },
+    }),
+    // App 30 was borrowed, so it is played but not in the library.
+    jsonResponse({
+      response: {
+        total_count: 2,
+        games: [
+          { appid: 30, name: "Borrowed", playtime_forever: 60, playtime_2weeks: 60 },
+          { appid: 10, name: "Line\nbreak <3", playtime_forever: 60, playtime_2weeks: 60 },
+        ],
+      },
+    }),
+  ];
+  const { publicPayload } = await withFetch(
+    async () => responses.shift(),
+    () => fetchSteamSnapshot({ apiKey: API_KEY, steamId: STEAM_ID }),
+  );
+  assert.deepEqual(
+    publicPayload.library.map(({ title }) => title),
+    ["Line break ‹3", "Plain"],
+  );
+  assert.deepEqual(
+    publicPayload.recent.map(({ appId }) => appId),
+    ["10"],
+  );
+  assert.equal(
+    validateConnectorPublicPayload("steam", {
+      ...publicPayload,
+      syncedAt,
+      freshUntil,
+    }),
+    true,
+  );
 });
 
 test("Steam rejects an oversized provider response before parsing it", async () => {

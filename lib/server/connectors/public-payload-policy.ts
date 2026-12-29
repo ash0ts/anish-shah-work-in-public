@@ -61,6 +61,12 @@ const DISCOGS_FORMATS = [
   "Other",
 ] as const;
 const DISCOGS_DECADE = /^(?:\d{4}s|Undated)$/;
+// Snapshots saved before private books were left out carry this label.
+const UNFILTERED_HARDCOVER_COVERAGE = "Complete book library at sync";
+const HARDCOVER_COVERAGE = new Set([
+  UNFILTERED_HARDCOVER_COVERAGE,
+  "Complete public book library at sync",
+]);
 
 function hasOnlyKeys(
   value: Record<string, unknown>,
@@ -239,7 +245,7 @@ function validHardcoverItem(value: unknown): boolean {
     DECIMAL_ID.test(item.id) &&
     boundedPublicString(item.title, 512) &&
     (item.slug === null || boundedPublicString(item.slug, 240)) &&
-    ["Want to read", "Currently reading", "Read", "Did not finish", "Other"].includes(String(item.status)) &&
+    ["Want to read", "Currently reading", "Read", "Paused", "Did not finish", "Other"].includes(String(item.status)) &&
     (item.rating === null || validFiniteNumber(item.rating, 0, 5)) &&
     validNullableIsoTimestamp(item.updatedAt) &&
     (!Object.hasOwn(item, "artwork") || validStoredArtwork(item.artwork, "hardcover-cover"))
@@ -254,7 +260,7 @@ function validHardcoverPayload(payload: Record<string, unknown>): boolean {
     ]) ||
     payload.provider !== "hardcover" ||
     payload.snapshotVersion !== 3 ||
-    payload.coverage !== "Complete book library at sync" ||
+    !HARDCOVER_COVERAGE.has(String(payload.coverage)) ||
     !validIsoTimestamp(payload.syncedAt) ||
     !validIsoTimestamp(payload.freshUntil) ||
     !validCountSeries(payload.status, 16) ||
@@ -671,6 +677,25 @@ function validDiscogsPayload(payload: Record<string, unknown>): boolean {
       (entry, index) =>
         entry.count === expectedMatrix.get(matrixKeys[index]),
     )
+  );
+}
+
+/**
+ * Titles are third-party text, and the public projection rejects angle
+ * brackets. Look-alikes keep one title such as "<3" from discarding an
+ * otherwise valid refresh.
+ */
+export function publicCatalogText(value: string): string {
+  return value.replaceAll("<", "‹").replaceAll(">", "›");
+}
+
+/** Whether a saved copy may name books that are private on Hardcover. */
+export function mayNamePrivateBooks(
+  provider: ConnectorProvider,
+  coverage: unknown,
+): boolean {
+  return (
+    provider === "hardcover" && coverage === UNFILTERED_HARDCOVER_COVERAGE
   );
 }
 

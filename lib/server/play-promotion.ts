@@ -644,11 +644,10 @@ async function importPortableApiCredential(
     return { provider, status: "failed", code: "credential_unavailable" };
   }
 
-  // This import intentionally stores no provider data. The credential helper
-  // increments the generation and removes snapshots from the prior account so
-  // they cannot remain public under a replacement credential. Studio's
-  // explicit Refresh action is the only operation that may publish a new
-  // collection snapshot.
+  // This import stores no provider data. The credential helper increments the
+  // generation and leaves any collection already published here in place.
+  // Studio's explicit Refresh action is the only operation that may publish a
+  // new snapshot, and it asks first if the credential opens another account.
   const saved = await saveConnectorCredential(
     provider,
     provider === "hardcover"

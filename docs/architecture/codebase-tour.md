@@ -440,11 +440,14 @@ The collection lifecycle is:
    date, and optional expiry. The server fixes both required scopes; they are
    not owner-selectable switches.
 4. The owner explicitly chooses **Sync**, **Sync and publish**, or **Refresh
-   now**. The server acquires a provider-scoped D1 lock, decrypts the current
-   credential generation, and makes one bounded provider attempt.
-5. Provider code reduces the response to an exact public payload. Central
-   policy validates it before D1 atomically stores a ready snapshot and audit
-   record; failure leaves the active pointer unchanged.
+   now**, or **Refresh all**, which sends the same request for each connected
+   collection in turn. The server acquires a provider-scoped D1 lock, decrypts
+   the current credential generation, and makes one bounded provider attempt.
+5. Provider code reduces the response to an exact public payload, and central
+   policy validates it. `refresh-guard.ts` then compares it with the live copy.
+   A different account or a large loss is held, and nothing is saved until the
+   owner accepts it. Otherwise D1 atomically stores a ready snapshot and audit
+   record. Failure leaves the active pointer unchanged.
 6. Spotify and Discogs then require their independent, content-specific
    publication acknowledgement. MyAnimeList, Hardcover, and Steam can publish
    as part of the successful first sync.
@@ -469,16 +472,23 @@ Non-manual trigger values remain parseable only for historical database
 compatibility; the refresh service rejects them at runtime. Public reads,
 OAuth callbacks, credential saves, and scheduled maintenance are pure with
 respect to provider collections. Failed attempts keep the last-known-good
-snapshot, except for an explicit visibility-withheld state where retaining a
-collection would itself be misleading.
+snapshot. A Steam reply with no games is held like any other large loss. The
+library is withheld only when the owner accepts that, or when nothing was saved
+before.
+
+D1 keeps the current snapshot and the one before it. `repository-undo.ts`
+returns to the earlier one without contacting the provider. Signing in again or
+replacing a credential changes the credential generation, which ends work in
+flight, and leaves the live collection and its permission in place.
 
 Configured providers begin in technical `report_only` mode so deployment cannot
 silently hide existing collections. Studio presents this rollout as one compact
 **Finish permission setup** step: it lists only configured providers still
 missing a valid record and enables the single confirmation only when all are
 ready. The server atomically advances to `required`; the banner then disappears
-and future permission work stays inside its provider row. New or replaced
-accounts require permission immediately, even before that one-time transition.
+and future permission work stays inside its provider row. A connection with
+nothing saved, or one the owner switches to another account, requires permission
+immediately, even before that one-time transition.
 
 Routine Studio language intentionally hides `report_only`, `required`, and the
 fixed `public_display` plus `retain_last_known_good` scopes. Those remain server
@@ -491,10 +501,10 @@ provider state.
 
 Accepted connector snapshots do not age out. Their actual update time and stale
 state remain visible as **Saved snapshot** until replacement, explicit
-unpublish, disconnect, or Steam's verified-private tombstone. Callback details,
-provider documentation, diagnostics, fallback embeds, credential replacement,
-unpublish, and disconnect live under **Advanced / recovery** so they do not
-compete with the row's primary action.
+unpublish, disconnect, an accepted account switch, or a Steam library the owner
+chose to hide. Callback details, provider documentation, diagnostics, fallback
+embeds, undo, credential replacement, unpublish, and disconnect live under
+**Advanced / recovery** so they do not compete with the row's primary action.
 
 Strava follows the same permission gate but not the generic collection path. A
 Studio save validates and stores the public profile and optional official feed;

@@ -3,7 +3,10 @@ import {
   type ConnectorFetchResult,
   type SpotifyOAuthCredential,
 } from "./types";
-import { normalizeConnectorProfileUrl } from "./public-payload-policy";
+import {
+  normalizeConnectorProfileUrl,
+  publicCatalogText,
+} from "./public-payload-policy";
 import {
   normalizeSpotifyArtwork,
   type StoredArtworkRef,
@@ -71,6 +74,10 @@ function requiredString(
   return normalized;
 }
 
+function requiredCatalogString(value: unknown, field: string): string {
+  return publicCatalogText(requiredString(value, MAX_TITLE_LENGTH, field));
+}
+
 function requiredId(value: unknown, field: string): string {
   const id = requiredString(value, 64, field);
   return SPOTIFY_ID.test(id)
@@ -100,10 +107,9 @@ function releaseYear(value: unknown): number | null {
   const date = requiredString(value, 10, "album release date");
   const match = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(date);
   if (!match) return schemaError("Spotify returned an unexpected release date.");
+  // One placeholder year such as "0000" must not discard the whole refresh.
   const year = Number(match[1]);
-  return year >= 1000 && year <= 9999
-    ? year
-    : schemaError("Spotify returned an unexpected release date.");
+  return year >= 1000 ? year : null;
 }
 
 async function boundedJson(
@@ -307,7 +313,7 @@ function normalizeTrack(value: unknown, position: number): SpotifyTrack {
     }
     return {
       id: requiredId(artist.id, "artist ID"),
-      name: requiredString(artist.name, MAX_TITLE_LENGTH, "artist name"),
+      name: requiredCatalogString(artist.name, "artist name"),
     };
   });
   if (!isRecord(value.album)) {
@@ -320,15 +326,11 @@ function normalizeTrack(value: unknown, position: number): SpotifyTrack {
   return {
     id: requiredId(value.id, "track ID"),
     position,
-    title: requiredString(value.name, MAX_TITLE_LENGTH, "track title"),
+    title: requiredCatalogString(value.name, "track title"),
     artists,
     album: {
       id: requiredId(value.album.id, "album ID"),
-      title: requiredString(
-        value.album.name,
-        MAX_TITLE_LENGTH,
-        "album title",
-      ),
+      title: requiredCatalogString(value.album.name, "album title"),
       releaseYear: releaseYear(value.album.release_date),
       ...(artwork ? { artwork } : {}),
     },

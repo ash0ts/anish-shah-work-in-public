@@ -482,8 +482,9 @@ test("Studio documents setup, replacement, and official provider sources", async
     /Authorize MyAnimeList, Spotify, and Discogs separately/i,
   );
   assert.match(guide, /Reauthorization required/);
-  assert.match(guide, /one year/i);
-  assert.match(guide, /January\s+1/i);
+  assert.match(guide, /expiration date chosen when it was created/i);
+  assert.match(guide, /keeps only books marked \*\*Public\*\*/i);
+  assert.match(guide, /DELETE \/api\/studio\/connectors\/\[provider\]\/refresh/);
   assert.match(guide, /npm run validate/);
   assert.doesNotMatch(guide, /Renewal is manual/);
   assert.match(guide, /strava-embeds\.com/);
@@ -538,15 +539,8 @@ test("Studio connector mutations preserve the page and give safe refresh guidanc
   assert.ok(failedResponse, "failed response branch should remain explicit");
   assert.match(failedResponse[1], /setMessage\(/);
   assert.match(failedResponse[1], /return;/);
-  assert.match(
-    failedResponse[1],
-    /connectorMutationShouldReconcile\(action, result\.status\)/,
-  );
   assert.match(failedResponse[1], /router\.refresh\(\)/);
-  assert.match(
-    panel,
-    /action === "refresh"[\s\S]*?The refresh request could not be completed\. No new snapshot was saved; any previously accepted snapshot remains unchanged\.[\s\S]*?The request could not be completed\. Try again\./,
-  );
+  assert.match(panel, /The request could not be completed\. Try again\./);
   assert.match(
     panel,
     /if \(action === "save"\) \{[\s\S]*?focusAfterMutation\.current = "primary"[\s\S]*?focusAfterAction\.current = view\.primaryAction[\s\S]*?setShowCredentialForm\(false\)/,
@@ -563,7 +557,7 @@ test("Studio connector mutations preserve the page and give safe refresh guidanc
   );
   assert.ok(refreshControl, "Refresh now should retain a dedicated button");
   assert.match(refreshControl[0], /type="button"/);
-  assert.match(refreshControl[0], /onClick=\{\(\) => void request\("refresh"\)\}/);
+  assert.match(refreshControl[0], /onClick=\{\(\) => void refresh\(\)\}/);
   assert.match(
     refreshControl[0],
     /disabled=\{pending !== null \|\| connectorBlocked \|\| retryBlocked\}/,
@@ -582,11 +576,9 @@ test("Studio connector mutations preserve the page and give safe refresh guidanc
     /A refresh is already running\. Check this panel again in a moment/,
   );
   assert.match(helpers, /Connected · Refresh required/);
-  assert.match(
-    panel,
-    /connectorMutationShouldReconcile\(action, result\.status\)[\s\S]*?router\.refresh\(\)/,
-  );
-  assert.match(panel, /result\.status === "withheld"/);
+  assert.match(panel, /if \(outcome\.reconcile\) router\.refresh\(\)/);
+  // Only the owner's click on the prompt may send a review's id back.
+  assert.equal([...panel.matchAll(/refresh\(heldRefresh\.review\.id\)/g)].length, 1);
   assert.match(
     panel,
     /view\.primaryAction === "publish" \? children : null/,
@@ -613,10 +605,6 @@ test("Studio connector mutations preserve the page and give safe refresh guidanc
     refreshResponse,
     /No new snapshot was published\. Any previously accepted snapshot remains unchanged\./,
   );
-  assert.match(
-    refreshHandler,
-    /import \{ connectorRefreshResponse \} from "\.\/connector-refresh-response"/,
-  );
   assert.match(refreshHandler, /return connectorRefreshResponse\(result\)/);
 });
 
@@ -634,6 +622,10 @@ test("Studio reconciles only lifecycle-changing refresh outcomes", async () => {
   );
   assert.equal(connectorMutationShouldReconcile("refresh", "not_due"), true);
   assert.equal(connectorMutationShouldReconcile("refresh", "withheld"), true);
+  assert.equal(
+    connectorMutationShouldReconcile("refresh", "needs_review"),
+    true,
+  );
   for (const code of [
     "account_changed",
     "credential_expired",
@@ -685,7 +677,7 @@ test("Discogs rate-limit responses expose a standard retry contract", async () =
   });
 });
 
-test("account-change refresh responses explain that prior account data was withheld", async () => {
+test("a confirmed account switch explains that the prior collection was removed", async () => {
   const response = connectorRefreshResponse({
     status: "failed",
     provider: "spotify",
@@ -700,6 +692,6 @@ test("account-change refresh responses explain that prior account data was withh
     code: "account_changed",
     retryable: false,
     error:
-      "The authorized provider account changed. Data from the prior account was withheld. Save publication approval for this account, then refresh again.",
+      "The provider account was switched, and the previous account's collection was removed. Allow public use for this account, then refresh again.",
   });
 });
