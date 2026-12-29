@@ -29,6 +29,7 @@ import styles from "./RoomExperienceProvider.module.css";
 import { isRoomOverview, requestsRoomDirectory, roomDirectoryHref, shouldOpenRoom, watchRoomStartupDeadline } from "./room-entry-policy";
 import { useRoomCapability } from "../room-3d/useRoomCapability";
 import { detectRoomCapability } from "../room-3d/room-capability";
+import { onNextFrame } from "./next-frame";
 import { useRoomFocus } from "./useRoomFocus";
 import { useRoomAssetRetry } from "./useRoomAssetRetry";
 import { useRoomTransitions } from "./useRoomTransitions";
@@ -137,7 +138,7 @@ export function RoomExperienceProvider({
 
   const announce = useCallback((message: string) => {
     const epoch = ++announcementEpoch.current;
-    requestAnimationFrame(() => {
+    onNextFrame(() => {
       if (epoch === announcementEpoch.current) setStatusMessage(message);
     });
   }, []);

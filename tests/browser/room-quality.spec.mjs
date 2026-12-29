@@ -1575,6 +1575,21 @@ test.describe("My Room 2001 browser quality", () => {
     await expect(work).toBeFocused();
   });
 
+  test("WebGL context loss restores focus and its announcement even when animation frames stop", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/play");
+    const room = await expectRoomReady(page);
+    await room.locator("[data-room-runtime-entry-focus]").focus();
+    // A failing GPU can stop drawing while timers and keyboard events still run.
+    await page.locator("canvas").evaluate((canvas) => {
+      window.requestAnimationFrame = () => 0;
+      canvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
+    });
+    await expect(room).toHaveCount(0);
+    await expect(page.locator('[data-room-overview] [data-room-object-link="watch"]')).toBeFocused();
+    await expect(page.locator("[data-room-announcer]")).toContainText("interactive room is unavailable");
+  });
+
   test("WebGL context loss restores the static semantic room until an explicit retry", async ({
     page,
   }) => {
@@ -1582,7 +1597,9 @@ test.describe("My Room 2001 browser quality", () => {
     await page.goto("/play", { waitUntil: "networkidle" });
     await openRoomIfNeeded(page);
     await expectRoomReady(page);
-    await page.locator("canvas").evaluate((canvas) => {
+    await page.locator("canvas").evaluate(async (canvas) => {
+      // A real loss drops queued GPU work. Let it finish before simulating one.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       canvas.dispatchEvent(
         new Event("webglcontextlost", { bubbles: false, cancelable: true }),
       );

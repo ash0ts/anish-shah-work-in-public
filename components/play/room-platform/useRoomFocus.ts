@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
+import { onNextFrame } from "./next-frame";
 
 /** Focus after route paint, but never override subsequent visitor input. */
 export function useRoomFocus() {
@@ -12,13 +13,13 @@ export function useRoomFocus() {
     const candidates = Array.isArray(selectors) ? selectors : [selectors];
     let attempts = 0;
     let stableFrames = 0;
-    let frame: number | null = null;
+    let cancelNextAttempt = () => {};
     let cancelled = false;
 
     const cleanup = () => {
       if (cancelled) return;
       cancelled = true;
-      if (frame !== null) cancelAnimationFrame(frame);
+      cancelNextAttempt();
       window.removeEventListener("focusin", cancelForFocusChange, true);
       window.removeEventListener("keydown", cancelForUserInput, true);
       window.removeEventListener("pointerdown", cancelForUserInput, true);
@@ -44,7 +45,6 @@ export function useRoomFocus() {
     window.addEventListener("pointerdown", cancelForUserInput, true);
 
     const focusAvailableTarget = () => {
-      frame = null;
       if (cancelled || requestEpoch !== focusRequestEpoch.current) {
         cleanup();
         return;
@@ -58,7 +58,7 @@ export function useRoomFocus() {
         stableFrames = document.activeElement === element ? stableFrames + 1 : 0;
         attempts += 1;
         if (stableFrames < 12 && attempts < 180) {
-          frame = requestAnimationFrame(focusAvailableTarget);
+          cancelNextAttempt = onNextFrame(focusAvailableTarget);
         } else {
           cleanup();
         }
@@ -66,11 +66,11 @@ export function useRoomFocus() {
       }
       stableFrames = 0;
       attempts += 1;
-      if (attempts < 180) frame = requestAnimationFrame(focusAvailableTarget);
+      if (attempts < 180) cancelNextAttempt = onNextFrame(focusAvailableTarget);
       else cleanup();
     };
 
-    frame = requestAnimationFrame(focusAvailableTarget);
+    cancelNextAttempt = onNextFrame(focusAvailableTarget);
   }, []);
 
   useEffect(

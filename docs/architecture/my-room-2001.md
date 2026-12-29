@@ -378,7 +378,8 @@ fisheye module. Save-Data, reduced motion, forced colors, high zoom, failed
 WebGL, sustained frame misses, or context loss keep the complete poster and
 directory instead. If the renderer fails after the room is ready but before
 entry focus lands, focus returns to the last invoked object link or Watch.
-Focus already on the site navigation or an object page stays there.
+Focus already on the site navigation or an object page stays there. Focus
+recovery and its status announcement still run when the browser stops drawing.
 
 Pocket taps use same-object pointer down/up with a larger movement threshold.
 A second contact cancels a tap and starts pinch zoom; both contacts must clear
