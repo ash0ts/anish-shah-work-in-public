@@ -1283,6 +1283,41 @@ test.describe("My Room 2001 browser quality", () => {
     await expect(room.locator('dialog[open] [data-study="three-keys"]')).toHaveCount(1);
   });
 
+  test("After Dark accepts a click on the skyline even when animation frames stop", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/play");
+    const room = await expectRoomReady(page);
+    await room.getByRole("button", { name: "Side projects", exact: true }).click();
+    await expect(room).toHaveAttribute("data-skyline", "tools");
+    const tower = await room.locator('[data-roof-slot="3"]').boundingBox();
+    await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
+    await page.mouse.click(tower.x + tower.width / 2, tower.y + tower.height * .35);
+    await expect(room).toHaveAttribute("data-skyline", "featured");
+    await expect(room).not.toHaveAttribute("data-tuning", "true");
+  });
+
+  test("After Dark changes the skyline without compiling its shaders again", async ({ page }) => {
+    // Only the skyline's signs are drawn with an alpha test.
+    await page.addInitScript(() => {
+      const { prototype } = WebGL2RenderingContext;
+      const { shaderSource } = prototype;
+      window.signShaders = 0;
+      prototype.shaderSource = function (shader, source) {
+        if (source.includes("#define USE_ALPHATEST")) window.signShaders += 1;
+        return shaderSource.call(this, shader, source);
+      };
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/play");
+    const room = await expectRoomReady(page);
+    const compiled = await page.evaluate(() => window.signShaders);
+    expect(compiled).toBeGreaterThan(0);
+    await room.getByRole("button", { name: "Side projects", exact: true }).click();
+    await tuneTower(room, "featured");
+    await tuneTower(room, "sound");
+    expect(await page.evaluate(() => window.signShaders)).toBe(compiled);
+  });
+
   for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
     test(`After Dark keeps every frequency separate from the eight collections at ${width}px`, async ({ browser }) => {
       test.setTimeout(110_000);
@@ -1575,6 +1610,21 @@ test.describe("My Room 2001 browser quality", () => {
     await expect(work).toBeFocused();
   });
 
+  test("WebGL context loss restores focus and its announcement even when animation frames stop", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/play");
+    const room = await expectRoomReady(page);
+    await room.locator("[data-room-runtime-entry-focus]").focus();
+    // A failing GPU can stop drawing while timers and keyboard events still run.
+    await page.locator("canvas").evaluate((canvas) => {
+      window.requestAnimationFrame = () => 0;
+      canvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
+    });
+    await expect(room).toHaveCount(0);
+    await expect(page.locator('[data-room-overview] [data-room-object-link="watch"]')).toBeFocused();
+    await expect(page.locator("[data-room-announcer]")).toContainText("interactive room is unavailable");
+  });
+
   test("WebGL context loss restores the static semantic room until an explicit retry", async ({
     page,
   }) => {
@@ -1582,7 +1632,9 @@ test.describe("My Room 2001 browser quality", () => {
     await page.goto("/play", { waitUntil: "networkidle" });
     await openRoomIfNeeded(page);
     await expectRoomReady(page);
-    await page.locator("canvas").evaluate((canvas) => {
+    await page.locator("canvas").evaluate(async (canvas) => {
+      // A real loss drops queued GPU work. Let it finish before simulating one.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       canvas.dispatchEvent(
         new Event("webglcontextlost", { bubbles: false, cancelable: true }),
       );

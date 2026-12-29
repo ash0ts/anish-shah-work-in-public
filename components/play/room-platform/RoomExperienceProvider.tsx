@@ -29,10 +29,11 @@ import styles from "./RoomExperienceProvider.module.css";
 import { isRoomOverview, requestsRoomDirectory, roomDirectoryHref, shouldOpenRoom, watchRoomStartupDeadline } from "./room-entry-policy";
 import { useRoomCapability } from "../room-3d/useRoomCapability";
 import { detectRoomCapability } from "../room-3d/room-capability";
+import { onNextFrame } from "./next-frame";
 import { useRoomFocus } from "./useRoomFocus";
 import { useRoomAssetRetry } from "./useRoomAssetRetry";
 import { useRoomTransitions } from "./useRoomTransitions";
-import { routeObject, historyRoomObject, historyRoomDepth, historyRoomPath, roomReturnDepth, markRoomHistoryEntry, clearRoomHistoryEntry } from "./room-history";
+import { routeObject, historyRoomObject, historyRoomDepth, historyRoomPath, roomReturnDepth, markRoomHistoryEntry, clearRoomHistoryEntry, supersedingNavigation } from "./room-history";
 import type {
   RoomFailureReason,
   RoomObjectId,
@@ -137,7 +138,7 @@ export function RoomExperienceProvider({
 
   const announce = useCallback((message: string) => {
     const epoch = ++announcementEpoch.current;
-    requestAnimationFrame(() => {
+    onNextFrame(() => {
       if (epoch === announcementEpoch.current) setStatusMessage(message);
     });
   }, []);
@@ -154,14 +155,14 @@ export function RoomExperienceProvider({
     const intendedRouteObject = pendingRoomNavigation.current;
 
     // A completed router transition cannot be cancelled. If an older object
-    // route commits after a newer room selection, replace that stale entry
+    // route commits after a newer room selection, replace any stale entry
     // with the latest intent before it can clear the pending room navigation.
     if (
       activeRouteObject &&
       intendedRouteObject &&
       activeRouteObject !== intendedRouteObject
     ) {
-      router.replace(
+      router[supersedingNavigation(window.location.pathname, activeRouteObject)](
         routeWithPreviewFixture(
           `/play/${intendedRouteObject}`,
           previewFixtureFromSearch(window.location.search),
