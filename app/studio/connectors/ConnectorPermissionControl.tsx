@@ -13,6 +13,8 @@ import {
 import styles from "../studio.module.css";
 
 type Props = {
+  /** Whether recording permission is this collection's next action. */
+  primary?: boolean;
   provider: PublicConnectorProvider;
   providerLabel: string;
   configurationRevision: string | null;
@@ -54,6 +56,7 @@ function approvalCanBeRestored(
 }
 
 export function ConnectorPermissionControl({
+  primary = false,
   provider,
   providerLabel,
   configurationRevision,
@@ -180,7 +183,11 @@ export function ConnectorPermissionControl({
   }
 
   return (
-    <section className={styles.permissionControl} aria-labelledby={headingId}>
+    <section
+      className={styles.permissionControl}
+      aria-labelledby={headingId}
+      data-studio-permission
+    >
       <div className={styles.permissionHeading}>
         <div>
           <p>Public use</p>
@@ -204,7 +211,7 @@ export function ConnectorPermissionControl({
           <label>
             Private reference
             <input
-              data-studio-primary-action
+              data-studio-primary-action={primary ? "" : undefined}
               name="reference"
               type="password"
               autoComplete="off"
@@ -269,7 +276,7 @@ export function ConnectorPermissionControl({
           <div className={styles.actionRow}>
             {needsRenewal ? (
               <button
-                data-studio-primary-action
+                data-studio-primary-action={primary ? "" : undefined}
                 type="button"
                 disabled={pending !== null}
                 onClick={() => setEditing(true)}
@@ -287,7 +294,7 @@ export function ConnectorPermissionControl({
               </button>
             ) : (
               <button
-                data-studio-primary-action
+                data-studio-primary-action={primary ? "" : undefined}
                 type="button"
                 disabled={pending !== null || !approvalCanBeRestored(approval)}
                 onClick={() => void setPublicAccess(true)}

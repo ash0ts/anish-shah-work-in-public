@@ -3,7 +3,10 @@ import {
   DISCOGS_USER_AGENT,
   isDiscogsOAuthCredential,
 } from "./discogs-oauth";
-import { normalizeConnectorProfileUrl } from "./public-payload-policy";
+import {
+  normalizeConnectorProfileUrl,
+  publicCatalogText,
+} from "./public-payload-policy";
 import {
   ConnectorFetchError,
   type ConnectorFetchResult,
@@ -96,9 +99,7 @@ function requiredPublicCatalogString(
   maximumLength: number,
   field: string,
 ): string {
-  return requiredString(value, maximumLength, field)
-    .replaceAll("<", "‹")
-    .replaceAll(">", "›");
+  return publicCatalogText(requiredString(value, maximumLength, field));
 }
 
 function requiredInteger(
@@ -188,6 +189,9 @@ function rateLimitRemaining(response: Response): number | null {
 }
 
 const MAX_RETRY_AFTER_SECONDS = 7 * 24 * 60 * 60;
+// Discogs limits requests per minute and source address, and Workers share
+// outgoing addresses. A 429 can arrive on the first request without Retry-After.
+export const DISCOGS_DEFAULT_RETRY_SECONDS = 60;
 
 export function parseDiscogsRetryAfter(
   value: string | null,
@@ -264,7 +268,7 @@ async function discogsGetAttempt<T>({
       const retryAfterSeconds =
         response.status === 429
           ? parseDiscogsRetryAfter(response.headers.get("retry-after")) ??
-            3_600
+            DISCOGS_DEFAULT_RETRY_SECONDS
           : null;
       await discardResponseBody(response);
       throw new ConnectorFetchError(
@@ -623,7 +627,8 @@ export async function fetchDiscogsSnapshot(
         code: "rate_limited",
         httpStatus: 429,
         retryable: true,
-        retryAfterSeconds: identityResponse.retryAfterSeconds ?? 3_600,
+        retryAfterSeconds:
+          identityResponse.retryAfterSeconds ?? DISCOGS_DEFAULT_RETRY_SECONDS,
       },
     );
   }
@@ -705,7 +710,8 @@ export async function fetchDiscogsSnapshot(
           code: "rate_limited",
           httpStatus: 429,
           retryable: true,
-          retryAfterSeconds: response.retryAfterSeconds ?? 3_600,
+          retryAfterSeconds:
+            response.retryAfterSeconds ?? DISCOGS_DEFAULT_RETRY_SECONDS,
         },
       );
     }

@@ -16,6 +16,7 @@ export function connectorMutationShouldReconcile(
     resultStatus === "already_running" ||
     resultStatus === "not_due" ||
     resultStatus === "withheld" ||
+    resultStatus === "needs_review" ||
     resultStatus === "failed" ||
     resultStatus === "setup_required"
   );

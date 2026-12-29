@@ -5,18 +5,18 @@ Play. The protected Studio connects six personal streams without putting credent
 in source code, deployment artifacts, public APIs, or browser storage.
 
 > External provider documentation and mutable account-policy facts were last
-> verified on **2026-08-05**. Recheck the linked official provider pages before
-> creating or replacing an application; the repository's validated runtime
-> contracts remain authoritative for what the site stores and publishes.
+> verified on **2026-08-05**, except where a section gives a later date. Recheck
+> the linked official provider pages before creating or replacing an
+> application; the repository's validated runtime contracts remain
+> authoritative for what the site stores and publishes.
 
 Collection synchronization is manual-only. MyAnimeList, Hardcover, Spotify,
 Discogs, and Steam call their provider data APIs only after the owner selects
-the provider row's **Sync**, **Sync and publish**, or **Refresh now** action in
-Studio. Public connector reads, OAuth callbacks, credential saves, and
-scheduled maintenance never fetch or publish new collection data.
-Replacing a credential may unpublish the prior account's snapshot, but only a
-successful owner-triggered refresh can publish its replacement. A connection
-therefore enters **Connected · Refresh required** until that refresh succeeds.
+**Refresh all**, or one row's **Sync**, **Sync and publish**, **Refresh now**,
+or **Try again**. Public connector reads, OAuth callbacks, credential saves, and
+scheduled maintenance never fetch or publish new collection data. Signing in
+again or replacing a credential leaves the saved collection as it is until the
+next refresh.
 
 Studio presents this as one provider-local lifecycle:
 
@@ -32,21 +32,68 @@ Studio presents this as one provider-local lifecycle:
   **Publish** step after synchronization because their content-specific
   acknowledgements remain independent of provider permission.
 - OAuth callbacks reopen and focus the relevant provider row. A routine
-  reauthorization reuses the stored application; credential replacement is an
-  advanced recovery action because it may invalidate the prior account state.
+  reauthorization reuses the stored application; replace the app credentials
+  only when the registration changed.
 - **Advanced / recovery** contains callback registration help, provider
-  documentation, diagnostics, fallback configuration, credential replacement,
-  unpublish, and destructive disconnect controls.
+  documentation, diagnostics, fallback configuration, **Undo last refresh**,
+  reauthorization, credential replacement, unpublish, and destructive
+  disconnect controls.
 
 A failed refresh never erases a valid collection. Studio shows **Saved
 snapshot** with the retained count and real update time, then offers a safe
 retry when applicable. **Make private** withholds public display while keeping
 the connection and snapshot; **Disconnect** deletes them.
 
-My Room, 2001 is the public presentation. `/play` reads no connector data; each
-direct route reads only the provider shown below:
+## Refresh Play
+
+In Studio's Collections view, select **Refresh all**, or open one row and
+select **Refresh now**. **Refresh all** sends one refresh for each connected
+collection, one at a time, and lists each result as it arrives. It leaves out
+Strava, which has no collection to fetch. It skips a row that is already
+refreshing, is waiting out a provider limit, or still needs its sign-in,
+credential, or permission. If the session or the connection fails, it sends no
+more.
+
+| Result | Public collection |
+| --- | --- |
+| **Snapshot updated**, with the new item count | The new copy is live |
+| **Nothing new since the last refresh** | The same items, with a new update time |
+| Studio asks for a decision | Unchanged until the owner chooses |
+| Not due, rate limited, or failed | Unchanged |
+
+### When Studio asks first
+
+A provider can answer normally with far less than the owner has, for example
+during an outage or after a privacy setting changes. Studio holds a refresh and
+saves nothing when:
+
+- it came from a different account than the saved collection;
+- it would remove the whole collection, or at least five items and more than a
+  fifth of it;
+- it would remove that share of a Steam library's played games, because Steam
+  can hide play time while the games stay visible; or
+- Steam returned no games.
+
+Keeping the saved collection changes nothing. Accepting repeats the refresh,
+and Studio asks again if the answer is no longer the one it showed. **Switch
+accounts** deletes the previous account's collection and permission, so record
+**Allow public use** for the new account and refresh again. **Hide Steam games**
+deletes the saved library, which returns to Play only when a later refresh finds
+games.
+
+### Undo a refresh
+
+Studio keeps the copy that was live before the current one. **Undo last
+refresh** deletes the newer copy and makes the earlier one live again without
+contacting the provider. It works once per refresh. Refreshing again brings back
+the current data. Nothing is left to undo after an account switch or after
+hiding a Steam library. Studio also does not offer it for a Hardcover copy saved
+before version 2.12.0, which may name private books.
 
 ## Credential map
+
+My Room, 2001 is the public presentation. `/play` reads no connector data; each
+direct route reads only the provider shown below.
 
 | Route | Stream | Provider | Obtain from provider | Enter in Studio | Verification |
 | --- | --- | --- | --- | --- | --- |
@@ -94,7 +141,8 @@ M ready**. The banner lists only configured providers missing a valid
 permission record. Once all configured providers are ready, the owner reviews
 and confirms **Finish permission setup** once; future providers then remain
 private until their own permission is recorded. After completion, the banner
-disappears and permission status stays inside each provider row.
+disappears and permission status stays inside each provider row. Until then, a
+collection that is already live keeps refreshing normally.
 
 The implementation still uses the technical `report_only` and `required`
 modes and fixed `public_display` plus `retain_last_known_good` scopes. Those are
@@ -141,12 +189,11 @@ and generated embed URLs.
    `PRODUCTION_SITE_URL` over HTTPS.
 5. Return to production Studio. Review the provider names, then select
    **Review and import**. Production validates the portable shape and encrypts
-   it with the production key without fetching a provider collection. An
-   unchanged credential keeps its accepted snapshot. Replacing a credential
-   removes that provider's old snapshots so data from a different account
-   cannot remain public; Studio then reports **Connected · Refresh required**.
-   A changed Strava widget remains on its profile fallback until **Verify feed
-   now** is selected.
+   it with the production key without fetching a provider collection. A
+   collection already published in production stays public. The next refresh
+   asks first if the imported credential opens a different account. A changed
+   Strava widget remains on its profile fallback until **Verify now** is
+   selected.
 6. Record **Allow public use** for each imported provider; publication approval
    is never transferred from local state. Authorize MyAnimeList, Spotify, and Discogs separately
    with their production applications, record their
@@ -239,24 +286,33 @@ profile link derived from the authorized MyAnimeList identity.
 
 ## Hardcover
 
-The token lifetime and rate-limit statements in this section were last verified
-against the linked Hardcover documentation on **2026-08-05**.
+The key, privacy, status, and rate-limit statements in this section were last
+verified against Hardcover's
+[setup guide](https://docs.hardcover.app/api/getting-started/) and
+[library reference](https://docs.hardcover.app/api/graphql/schemas/userbooks/)
+on **2026-12-29**.
 
-1. Read the [official Hardcover API setup guide](https://docs.hardcover.app/api/getting-started/)
-   and copy the token from [Hardcover account → API](https://hardcover.app/account/api).
+1. Read the official setup guide, then select **Create a read-only key** in the
+   Read panel's **Advanced / recovery** section. The link preselects
+   `read:me:content`, which covers the profile ID and username, and
+   `read:library`. A key limited to those two has not been tried with this site.
 2. In the Read panel, paste either the bare token or `Bearer <token>`.
 3. Select **Connect**, record **Allow public use**, then select **Sync and
    publish**.
 4. Confirm **Live** and inspect Read on `/play`.
 
-The server normalizes the authorization value, retrieves the complete sanitized
-shelf, and derives the public profile link from the authenticated identity. The
-public endpoint sends whole-shelf distributions plus only one bounded gallery
-page. Hardcover documents that tokens expire after one year, reset on January
-1, and may be reset without notice while the API is in beta; its current limit
-is 60 requests per minute. If Hardcover returns 401, copy a current token,
-choose **Replace credential**, and refresh. If rate-limited, wait before
-retrying—the last successful snapshot remains live.
+The server normalizes the authorization value, retrieves the library, and
+derives the public profile link from the authenticated identity. The key can
+read private books, so the server keeps only books marked **Public** on
+Hardcover and drops followers-only, private, and ignored ones before anything is
+stored. A response that omits the privacy setting fails the refresh. The public
+endpoint sends distributions for those books plus only one bounded gallery page.
+
+A key stops working on the expiration date chosen when it was created, and
+Hardcover may reset keys without notice while the API is in beta. Its current
+limit is 60 requests per minute. If Studio asks for a new credential, create a
+key, choose **Replace credential**, and refresh. If rate-limited, wait before
+retrying. The last successful snapshot stays live throughout.
 
 ## Spotify
 
@@ -267,11 +323,12 @@ do not accept `localhost` as an OAuth redirect host; the local callback must
 use the explicit loopback address `127.0.0.1` even when Studio itself is
 already open at `localhost`.
 
-The Premium/development-mode eligibility and refresh-token lifetime statements
-in this section were last verified against Spotify's official
+The Premium/development-mode eligibility statements in this section were last
+verified against Spotify's official
 [development-mode migration guide](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide)
-and [refresh-token guide](https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens)
-on **2026-08-05**.
+on **2026-08-05**. The refresh-token lifetime was last verified against its
+[expiration announcement](https://developer.spotify.com/blog/2026-06-18-refresh-token-expiration)
+on **2026-12-29**.
 
 ### Local application
 
@@ -438,8 +495,8 @@ Discogs becomes eligible for another owner-triggered refresh after four hours.
 Neither public traffic nor the hourly maintenance cron retries a due or failed
 synchronization. A 401 requires reauthorization; for a 429, wait until the
 Studio-displayed provider retry time before selecting **Refresh now** again.
-The server does not retry a 429 automatically, and any failure leaves the
-accepted snapshot unchanged.
+When Discogs names no wait, Studio uses one minute. The server does not retry a
+429 automatically, and any failure leaves the accepted snapshot unchanged.
 
 The owner records provider permission for public display and retained
 last-known-good use in the unified protected approval register. An accepted
@@ -470,9 +527,13 @@ bounded gallery page plus no more than eight top-played and eight recent games.
 It excludes exact minutes, presence, friends, bans, achievements, inventories,
 real name, location, remote artwork URLs, and raw provider payloads. Official
 game icons are reduced to host-free references and served through the bounded
-same-origin artwork endpoint. If Game details becomes
-private, a refresh immediately unpublishes the Steam stream. Retry 429 responses
-later rather than repeatedly refreshing.
+same-origin artwork endpoint. Retry 429 responses later rather than repeatedly
+refreshing.
+
+Steam answers with no games when Game details are private, and users report
+that it sometimes does so for public libraries. The server asks once more, then
+keeps the saved library and lets the owner decide. Select **Hide Steam games**
+when the library was made private on purpose.
 
 ## Strava
 
@@ -538,7 +599,8 @@ check. The official iframe remains the only Strava display surface.
 | Save Discogs display | `PUT /api/studio/connectors/discogs/config` | `{ "publishCollection": false }`; publishing also requires explicit acknowledgement |
 | Save/replace Hardcover | `POST /api/studio/connectors/hardcover/credentials` | `{ "secret": "…" }` |
 | Save/replace Steam | `POST /api/studio/connectors/steam/credentials` | `{ "apiKey": "…", "steamId64": "…" }` |
-| Refresh an API stream | `POST /api/studio/connectors/[provider]/refresh` | No body |
+| Refresh an API stream | `POST /api/studio/connectors/[provider]/refresh` | No body; `{ "confirm": "…" }` accepts the held refresh the owner was shown |
+| Undo the last refresh | `DELETE /api/studio/connectors/[provider]/refresh` | No body; never contacts the provider |
 | Read a public API stream | `GET /api/connectors/[provider]` | No owner credential |
 | Save/replace Strava | `PUT /api/studio/connectors/strava/config` | `{ "profileUrl": "…", "embed": "optional iframe" }` |
 | Verify saved Strava embed | `POST /api/studio/connectors/strava/verify` | No body |
@@ -564,11 +626,13 @@ expiry, and its transaction row is deleted within 24 hours of creation.
 
 One explicit owner refresh starts at most one synchronization. Studio reports
 the result precisely: **Complete** publishes a newly accepted snapshot;
-**Already running** means the existing attempt remains authoritative; **Not
-due** means no provider request occurred; and **Rate limited**, **Failed**, or
-**Public payload rejected** means no new snapshot was published. It must show
-the next safe retry time when available and must not label **Not due** as a
-successful sync.
+**Needs review** means nothing was saved and the owner must decide; **Already
+running** means the existing attempt remains authoritative; **Not due** means no
+provider request occurred; and **Rate limited**, **Failed**, or **Public payload
+rejected** means no new snapshot was published. It must show the next safe retry
+time when available and must not label **Not due** as a successful sync.
+**Refresh all** is a Studio convenience over the same per-provider route. It adds
+no server route, schedule, or bulk permission.
 
 A transient provider failure preserves the latest accepted snapshot and active
 pointer. Accepted snapshots have no age-based deletion or public cutoff; an
@@ -578,8 +642,10 @@ update time.
 An existing installation initially preserves already-configured providers while
 the owner records permission for each one. Studio surfaces that rollout as the
 one-time **Finish permission setup** banner, not as routine scope or mode
-controls. New or explicitly replaced configurations are approval-required
-immediately and remain private until their own permission is recorded. After
+controls. A connection with nothing saved yet, or one the owner switches to
+another account, is approval-required immediately and remains private until its
+own permission is recorded. Replacing a credential for a saved collection keeps
+that collection and its permission. After
 all configured providers are ready, the owner confirms the setup once and the
 server atomically activates `required` mode. Missing, disabled, or expired
 permission then withholds public display without deleting the private snapshot.

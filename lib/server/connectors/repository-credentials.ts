@@ -77,7 +77,12 @@ export async function saveConnectorCredential(
   }
   const now = new Date().toISOString();
   const auditId = crypto.randomUUID();
+  const savedCollection = `SELECT 1 FROM connector_snapshots
+     WHERE provider = ? AND status = 'ready'`;
 
+  // A replacement credential keeps the live collection and its permission. If
+  // it opens another account, the next refresh asks the owner before anything
+  // changes. Only Disconnect removes a collection outright.
   await database.batch([
     database
       .prepare(
@@ -110,25 +115,27 @@ export async function saveConnectorCredential(
         now,
       ),
     database
-      .prepare(`DELETE FROM connector_snapshots WHERE provider = ?`)
+      .prepare(
+        `DELETE FROM connector_snapshots
+         WHERE provider = ? AND status <> 'ready'`,
+      )
       .bind(provider),
     database
       .prepare(`DELETE FROM sync_runs WHERE provider = ?`)
       .bind(provider),
     database
       .prepare(
-        `DELETE FROM audit_log
-         WHERE entity_type = 'connector' AND entity_id = ?`,
+        `DELETE FROM editorial_settings
+         WHERE key = ? AND NOT EXISTS (${savedCollection})`,
       )
-      .bind(provider),
-    database
-      .prepare(`DELETE FROM editorial_settings WHERE key = ?`)
-      .bind(connectorPublicationApprovalSettingKey(provider)),
+      .bind(connectorPublicationApprovalSettingKey(provider), provider),
     database
       .prepare(
         `INSERT INTO editorial_settings (
            key, value_json, updated_by_email, updated_at
-         ) VALUES (?, ?, ?, ?)
+         )
+         SELECT ?, ?, ?, ?
+         WHERE NOT EXISTS (${savedCollection})
          ON CONFLICT(key) DO UPDATE SET
            value_json = excluded.value_json,
            updated_by_email = excluded.updated_by_email,
@@ -139,6 +146,7 @@ export async function saveConnectorCredential(
         connectorPublicationApprovalPendingValue(provider, now),
         actorEmail,
         now,
+        provider,
       ),
     database
       .prepare(

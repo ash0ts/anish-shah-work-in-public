@@ -407,45 +407,19 @@ async function saveMyAnimeListOAuthCredential(
         ownerEmail,
         now,
       );
-  const destructiveStatements = replaceExisting
-    ? [
-    database
-      .prepare(
-        `DELETE FROM connector_snapshots
-         WHERE provider = 'myanimelist'
-           AND EXISTS (
-             SELECT 1 FROM connector_credentials
-             WHERE provider = 'myanimelist' AND ciphertext = ?
-               AND iv = ? AND updated_at = ?
-           )`,
-      )
-      .bind(encrypted.ciphertext, encrypted.iv, now),
-    database
-      .prepare(
-        `DELETE FROM sync_runs
-         WHERE provider = 'myanimelist'
-           AND EXISTS (
-             SELECT 1 FROM connector_credentials
-             WHERE provider = 'myanimelist' AND ciphertext = ?
-               AND iv = ? AND updated_at = ?
-           )`,
-      )
-      .bind(encrypted.ciphertext, encrypted.iv, now),
-    database
-      .prepare(
-        `DELETE FROM audit_log
-         WHERE entity_type = 'connector' AND entity_id = 'myanimelist'
-           AND EXISTS (
-             SELECT 1 FROM connector_credentials
-             WHERE provider = 'myanimelist' AND ciphertext = ?
-               AND iv = ? AND updated_at = ?
-           )`,
-      )
-      .bind(encrypted.ciphertext, encrypted.iv, now),
+  const results = await database.batch([
+    credentialStatement,
+    // Signing in again, with the same app or a new one, keeps the live
+    // collection and its permission. The next refresh asks the owner first if
+    // this is another account. With nothing saved, permission starts over.
     database
       .prepare(
         `DELETE FROM editorial_settings
          WHERE key = ?
+           AND NOT EXISTS (
+             SELECT 1 FROM connector_snapshots
+             WHERE provider = 'myanimelist' AND status = 'ready'
+           )
            AND EXISTS (
              SELECT 1 FROM connector_credentials
              WHERE provider = 'myanimelist' AND ciphertext = ?
@@ -464,11 +438,15 @@ async function saveMyAnimeListOAuthCredential(
            key, value_json, updated_by_email, updated_at
          )
          SELECT ?, ?, ?, ?
-         WHERE EXISTS (
-           SELECT 1 FROM connector_credentials
-           WHERE provider = 'myanimelist' AND ciphertext = ?
-             AND iv = ? AND updated_at = ?
+         WHERE NOT EXISTS (
+           SELECT 1 FROM connector_snapshots
+           WHERE provider = 'myanimelist' AND status = 'ready'
          )
+           AND EXISTS (
+             SELECT 1 FROM connector_credentials
+             WHERE provider = 'myanimelist' AND ciphertext = ?
+               AND iv = ? AND updated_at = ?
+           )
          ON CONFLICT(key) DO UPDATE SET
            value_json = excluded.value_json,
            updated_by_email = excluded.updated_by_email,
@@ -483,65 +461,6 @@ async function saveMyAnimeListOAuthCredential(
         encrypted.iv,
         now,
       ),
-    ]
-    : [];
-  const routineReauthorizationStatements = replaceExisting
-    ? []
-    : [
-        database
-          .prepare(
-            `DELETE FROM editorial_settings
-             WHERE key = ?
-               AND NOT EXISTS (
-                 SELECT 1 FROM connector_snapshots
-                 WHERE provider = 'myanimelist' AND status = 'ready'
-               )
-               AND EXISTS (
-                 SELECT 1 FROM connector_credentials
-                 WHERE provider = 'myanimelist' AND ciphertext = ?
-                   AND iv = ? AND updated_at = ?
-               )`,
-          )
-          .bind(
-            connectorPublicationApprovalSettingKey("myanimelist"),
-            encrypted.ciphertext,
-            encrypted.iv,
-            now,
-          ),
-        database
-          .prepare(
-            `INSERT INTO editorial_settings (
-               key, value_json, updated_by_email, updated_at
-             )
-             SELECT ?, ?, ?, ?
-             WHERE NOT EXISTS (
-               SELECT 1 FROM connector_snapshots
-               WHERE provider = 'myanimelist' AND status = 'ready'
-             )
-               AND EXISTS (
-                 SELECT 1 FROM connector_credentials
-                 WHERE provider = 'myanimelist' AND ciphertext = ?
-                   AND iv = ? AND updated_at = ?
-               )
-             ON CONFLICT(key) DO UPDATE SET
-               value_json = excluded.value_json,
-               updated_by_email = excluded.updated_by_email,
-               updated_at = excluded.updated_at`,
-          )
-          .bind(
-            connectorPublicationApprovalPendingSettingKey("myanimelist"),
-            connectorPublicationApprovalPendingValue("myanimelist", now),
-            actorEmail,
-            now,
-            encrypted.ciphertext,
-            encrypted.iv,
-            now,
-          ),
-      ];
-  const results = await database.batch([
-    credentialStatement,
-    ...destructiveStatements,
-    ...routineReauthorizationStatements,
     database
       .prepare(
         `DELETE FROM connector_oauth_transactions
@@ -559,7 +478,7 @@ async function saveMyAnimeListOAuthCredential(
            id, actor_email, action, entity_type, entity_id, details_json, created_at
          )
          SELECT ?, ?, 'connector.oauth_connected', 'connector',
-                'myanimelist', '{}', ?
+                'myanimelist', ?, ?
          WHERE EXISTS (
            SELECT 1 FROM connector_credentials
            WHERE provider = 'myanimelist' AND ciphertext = ?
@@ -569,6 +488,9 @@ async function saveMyAnimeListOAuthCredential(
       .bind(
         crypto.randomUUID(),
         actorEmail,
+        JSON.stringify({
+          appCredentials: replaceExisting ? "supplied" : "reused",
+        }),
         now,
         encrypted.ciphertext,
         encrypted.iv,

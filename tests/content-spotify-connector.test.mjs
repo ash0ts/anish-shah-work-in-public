@@ -469,6 +469,48 @@ test("Spotify snapshot preserves returned rank and drops forbidden provider fiel
   assert.equal(JSON.stringify(projected).includes("assetKey"), false);
 });
 
+test("one unusual Spotify track does not discard the whole refresh", async () => {
+  const track = providerTrack();
+  track.name = "I <3 Radio";
+  track.artists[0].name = "A > B";
+  track.album.name = "Demo <1>";
+  track.album.release_date = "0000";
+  const { publicPayload } = await withFetch(
+    async (input) =>
+      new URL(String(input)).pathname === "/v1/me"
+        ? json({ id: "4".repeat(22) })
+        : json({ items: [track] }),
+    () =>
+      spotify.fetchSpotifySnapshot({
+        kind: "oauth",
+        clientId: "spotify-client-id",
+        clientSecret: "spotify-client-secret",
+        accessToken: "spotify-access-token",
+        refreshToken: "spotify-refresh-token",
+        accessTokenExpiresAt: "2026-08-02T13:00:00.000Z",
+        scopes: ["user-top-read", "user-read-private"],
+      }),
+  );
+  const [published] = publicPayload.windows.short_term.tracks;
+  assert.deepEqual(
+    [
+      published.title,
+      published.artists[0].name,
+      published.album.title,
+      published.album.releaseYear,
+    ],
+    ["I ‹3 Radio", "A › B", "Demo ‹1›", null],
+  );
+  assert.equal(
+    payloadPolicy.validateConnectorPublicPayload("spotify", {
+      ...publicPayload,
+      syncedAt: "2026-08-02T12:00:00.000Z",
+      freshUntil: "2026-08-03T00:00:00.000Z",
+    }),
+    true,
+  );
+});
+
 test("Spotify artwork accepts only opaque i.scdn.co image keys in published tracks", () => {
   assert.deepEqual(
     artwork.normalizeSpotifyArtwork(`https://i.scdn.co/image/${coverKey}`),

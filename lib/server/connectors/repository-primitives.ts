@@ -22,6 +22,7 @@ export function placeholderHealth(
     lastErrorCode: null,
     retryNotBefore: null,
     itemCount: null,
+    previousSnapshot: null,
   };
 }
 

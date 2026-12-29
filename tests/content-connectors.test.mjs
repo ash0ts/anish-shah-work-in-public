@@ -16,6 +16,7 @@ const [
   },
   { steamStorageCountries },
   { ConnectorFetchError },
+  { validateConnectorPublicPayload },
 ] = await Promise.all([
   import("../lib/server/credential-crypto.ts"),
   import("../lib/server/connectors/hardcover.ts"),
@@ -23,6 +24,7 @@ const [
   import("../lib/server/connectors/repository.ts"),
   import("../lib/server/connectors/steam-policy.ts"),
   import("../lib/server/connectors/types.ts"),
+  import("../lib/server/connectors/public-payload-policy.ts"),
 ]);
 
 function jsonResponse(body, { status = 200, headers = {} } = {}) {
@@ -56,6 +58,7 @@ function malLibraryItem(id, overrides = {}) {
 
 function hardcoverLibraryItem(id, overrides = {}) {
   return {
+    privacy_setting_id: 1,
     status_id: 3,
     rating: 4,
     updated_at: "2026-07-01T12:00:00Z",
@@ -303,6 +306,7 @@ test("Hardcover success payload deduplicates books and normalizes public fields"
       data: {
         user_books: [
           {
+            privacy_setting_id: 1,
             status_id: 3,
             rating: 4.5,
             updated_at: "2026-07-04T00:00:00.123456789Z",
@@ -314,17 +318,20 @@ test("Hardcover success payload deduplicates books and normalizes public fields"
             },
           },
           {
+            privacy_setting_id: 1,
             status_id: 1,
             updated_at: "2026-07-03T00:00:00Z",
             book: { id: 1, title: "Duplicate A" },
           },
           {
+            privacy_setting_id: 1,
             status_id: 2,
             updated_at: "2026-07-01T20:00:00-04:00",
             book: { id: 2, title: "Book B" },
           },
           {
-            status_id: 4,
+            privacy_setting_id: 1,
+            status_id: 5,
             rating: 5,
             updated_at: "2026-07-01T00:00:00Z",
             book: { id: 3, title: "Book C" },
@@ -351,13 +358,14 @@ test("Hardcover success payload deduplicates books and normalizes public fields"
     const libraryQuery = JSON.parse(requests[1].body).query;
     assert.match(libraryQuery, /\bupdated_at\b/);
     assert.doesNotMatch(libraryQuery, /\bdate_updated\b/);
+    assert.match(libraryQuery, /\bprivacy_setting_id\b/);
     assert.match(libraryQuery, /\bimage\s*\{\s*url\s*\}/i);
     assert.equal(result.itemCount, 3);
   assert.deepEqual(result.publicPayload, {
       provider: "hardcover",
       snapshotVersion: 3,
       profileUrl: "https://hardcover.app/@anish",
-      coverage: "Complete book library at sync",
+      coverage: "Complete public book library at sync",
       status: [
         { label: "Currently reading", count: 1 },
         { label: "Did not finish", count: 1 },
@@ -497,6 +505,95 @@ test("MyAnimeList fails closed when a library exceeds 5,000 entries", async () =
         { code: "provider_collection_too_large" },
       ),
   );
+});
+
+test("Hardcover publishes only public books, under the current status names", async () => {
+  const read = async (library) => {
+    const responses = [
+      jsonResponse({ data: { me: [{ id: 42, username: "anish" }] } }),
+      jsonResponse({ data: { user_books: library } }),
+    ];
+    return withFetch(
+      async () => responses.shift(),
+      () => fetchHardcoverSnapshot({ authorization: "valid" }),
+    );
+  };
+
+  const result = await read([
+    hardcoverLibraryItem(1, { status_id: 1 }),
+    hardcoverLibraryItem(2, { status_id: 4 }),
+    hardcoverLibraryItem(3, { status_id: 5 }),
+    hardcoverLibraryItem(4, { status_id: 6 }),
+    hardcoverLibraryItem(5, { privacy_setting_id: 2 }),
+    hardcoverLibraryItem(6, { privacy_setting_id: 3 }),
+    hardcoverLibraryItem(7, {
+      book: { id: 7, title: "I <3 Books", slug: "i-3-books" },
+    }),
+  ]);
+  assert.deepEqual(
+    result.publicPayload.library.map(({ id, title, status }) => [
+      id,
+      title,
+      status,
+    ]),
+    [
+      ["1", "Book 1", "Want to read"],
+      ["2", "Book 2", "Paused"],
+      ["3", "Book 3", "Did not finish"],
+      ["7", "I ‹3 Books", "Read"],
+    ],
+  );
+  assert.equal(result.itemCount, 4);
+  const syncedAt = "2026-08-01T00:00:00.000Z";
+  assert.equal(
+    validateConnectorPublicPayload("hardcover", {
+      ...result.publicPayload,
+      syncedAt,
+      freshUntil: syncedAt,
+    }),
+    true,
+  );
+
+  // Without the setting there is no way to know a book is public.
+  await expectConnectorError(
+    () => read([hardcoverLibraryItem(1, { privacy_setting_id: undefined })]),
+    { code: "provider_schema_changed" },
+  );
+});
+
+test("a Hardcover token without library access asks for a new token", async () => {
+  await withFetch(
+    async () => jsonResponse({ error: "insufficient_scope" }, { status: 403 }),
+    () =>
+      expectConnectorError(
+        () => fetchHardcoverSnapshot({ authorization: "valid" }),
+        { code: "credential_invalid", httpStatus: 403 },
+      ),
+  );
+});
+
+test("one title with angle brackets does not discard a MyAnimeList refresh", async () => {
+  const result = await withFetch(
+    async (input) =>
+      String(input).includes("/v2/users/@me?")
+        ? jsonResponse({ id: 42, name: "anish" })
+        : jsonResponse({
+            data: [
+              malLibraryItem(1, {
+                node: {
+                  id: 1,
+                  title: "Anime <Final>",
+                  start_date: "2020-01-01",
+                  genres: [{ id: 1, name: "Sci-Fi <Hard>" }],
+                },
+              }),
+            ],
+            paging: {},
+          }),
+    () => fetchMyAnimeListSnapshot({ accessToken: "valid" }),
+  );
+  assert.equal(result.publicPayload.library[0].title, "Anime ‹Final›");
+  assert.deepEqual(result.publicPayload.library[0].genres, ["Sci-Fi ‹Hard›"]);
 });
 
 test("Hardcover paginates the full library with per-request timeouts", async () => {
@@ -1096,6 +1193,18 @@ class FakeD1 {
       return 1;
     }
 
+    // Credential saves reset permission only when nothing accepted is saved.
+    if (
+      sql.includes("editorial_settings") &&
+      sql.includes("NOT EXISTS") &&
+      this.snapshots.some(
+        (snapshot) =>
+          snapshot.provider === values.at(-1) && snapshot.status === "ready",
+      )
+    ) {
+      return 0;
+    }
+
     if (sql.includes("INSERT INTO editorial_settings")) {
       const [key, valueJson, , updatedAt] = values;
       this.settings.set(key, { valueJson, updatedAt });
@@ -1187,6 +1296,11 @@ class FakeD1 {
         this.snapshots = this.snapshots.filter(
           (snapshot) =>
             snapshot.provider !== provider || snapshot.id === retainedId,
+        );
+      } else if (sql.includes("status <> 'ready'")) {
+        this.snapshots = this.snapshots.filter(
+          (snapshot) =>
+            snapshot.provider !== provider || snapshot.status === "ready",
         );
       } else {
         this.snapshots = this.snapshots.filter(
@@ -1547,6 +1661,19 @@ async function encryptedSteamCredential(key) {
     },
     key,
     "steam",
+  );
+}
+
+/** Refreshes once, then accepts the review the owner would be shown. */
+async function acceptHeldRefresh(provider, reason) {
+  const held = await refreshConnector(provider, "manual", "anish@example.com");
+  assert.equal(held.status, "needs_review");
+  assert.equal(held.review.reason, reason);
+  return refreshConnector(
+    provider,
+    "manual",
+    "anish@example.com",
+    held.review.id,
   );
 }
 
@@ -2364,7 +2491,7 @@ test("same-account OAuth refresh preserves approval and publishes normally", asy
         async (input) =>
           String(input).includes("/v2/users/@me?")
             ? jsonResponse({ id: 42, name: "anish" })
-            : jsonResponse({ data: [], paging: {} }),
+            : jsonResponse({ data: [malLibraryItem(1)], paging: {} }),
         () => refreshConnector("myanimelist", "manual", "anish@example.com"),
       ),
   );
@@ -2416,7 +2543,7 @@ test("changed OAuth account clears inherited publication state and requires appr
           String(input).includes("/v2/users/@me?")
             ? jsonResponse({ id: 84, name: "different-owner" })
             : jsonResponse({ data: [], paging: {} }),
-        () => refreshConnector("myanimelist", "manual", "anish@example.com"),
+        () => acceptHeldRefresh("myanimelist", "account_changed"),
       ),
   );
 
@@ -2482,7 +2609,7 @@ test("changed Spotify account clears its snapshot, approval, and presentation", 
             ? jsonResponse({ id: replacementIdentity })
             : jsonResponse({ items: [] });
         },
-        () => refreshConnector("spotify", "manual", "anish@example.com"),
+        () => acceptHeldRefresh("spotify", "account_changed"),
       ),
   );
 
@@ -2550,7 +2677,7 @@ test("changed Discogs account clears catalog publication state and retry state",
     () =>
       withFetch(async () => {
         calls += 1;
-        return calls === 1
+        return calls % 2 === 1
           ? jsonResponse(
               { username: replacementIdentity },
               { headers: { "x-discogs-ratelimit-remaining": "59" } },
@@ -2562,7 +2689,7 @@ test("changed Discogs account clears catalog publication state and retry state",
               },
               { headers: { "x-discogs-ratelimit-remaining": "58" } },
             );
-      }, () => refreshConnector("discogs", "manual", "anish@example.com")),
+      }, () => acceptHeldRefresh("discogs", "account_changed")),
   );
 
   assert.deepEqual(result, {
@@ -2571,7 +2698,7 @@ test("changed Discogs account clears catalog publication state and retry state",
     code: "account_changed",
     retryable: false,
   });
-  assert.equal(calls, 2);
+  assert.equal(calls, 4);
   assert.equal(database.snapshots.length, 0);
   for (const removedKey of [
     "connector.publication_approval.provider.discogs",
@@ -2736,7 +2863,7 @@ test("Steam visibility tombstone blocks every older ready snapshot", async () =>
   });
 });
 
-test("Steam visibility loss writes one tombstone and purges prior public state", async () => {
+test("confirmed Steam visibility loss writes one tombstone and purges prior public state", async () => {
   const key = Buffer.alloc(32, 13).toString("base64");
   const credential = await encryptedSteamCredential(key);
   const database = new FakeD1({
@@ -2765,14 +2892,12 @@ test("Steam visibility loss writes one tombstone and purges prior public state",
       },
     ],
   });
-  const responses = [
-    jsonResponse({
-      response: {
-        players: [{ steamid: "76561198000000000" }],
-      },
-    }),
-    jsonResponse({ response: {} }),
-  ];
+  const reply = async (input) =>
+    String(input).includes("GetPlayerSummaries")
+      ? jsonResponse({
+          response: { players: [{ steamid: "76561198000000000" }] },
+        })
+      : jsonResponse({ response: {} });
 
   const result = await withRuntimeBindings(
     {
@@ -2781,10 +2906,7 @@ test("Steam visibility loss writes one tombstone and purges prior public state",
       STEAM_DATA_STORAGE_COUNTRIES: "United States",
     },
     () =>
-      withFetch(
-        async () => responses.shift(),
-        () => refreshConnector("steam", "manual", "anish@example.com"),
-      ),
+      withFetch(reply, () => acceptHeldRefresh("steam", "not_visible")),
   );
 
   assert.equal(result.status, "withheld");

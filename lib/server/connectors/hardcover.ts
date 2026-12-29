@@ -3,7 +3,10 @@ import {
   type ConnectorFetchResult,
   type HardcoverCredential,
 } from "./types";
-import { normalizeConnectorProfileUrl } from "./public-payload-policy";
+import {
+  normalizeConnectorProfileUrl,
+  publicCatalogText,
+} from "./public-payload-policy";
 import {
   normalizeHardcoverArtwork,
   type StoredArtworkRef,
@@ -22,8 +25,12 @@ const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
 const ISO_DATE_TIME =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/;
 const REQUEST_TIMEOUT_MS = 20_000;
+// https://docs.hardcover.app/api/graphql/schemas/userbooks/
+const PUBLIC_PRIVACY_SETTING_ID = 1;
+const IGNORED_STATUS_ID = 6;
 
 type NormalizedHardcoverBook = {
+  privacySettingId?: number;
   statusId?: number;
   rating?: number;
   updatedAt?: string;
@@ -185,6 +192,12 @@ function normalizeHardcoverBook(value: unknown): NormalizedHardcoverBook {
   }
 
   return {
+    privacySettingId: optionalInteger(
+      value.privacy_setting_id,
+      0,
+      GRAPHQL_INT_MAX,
+      "privacy setting",
+    ),
     statusId: optionalInteger(
       value.status_id,
       0,
@@ -211,7 +224,8 @@ function hardcoverStatus(status: number | undefined): string {
     1: "Want to read",
     2: "Currently reading",
     3: "Read",
-    4: "Did not finish",
+    4: "Paused",
+    5: "Did not finish",
   };
   return statuses[status ?? -1] ?? "Other";
 }
@@ -237,14 +251,18 @@ async function queryHardcover<T>(
     throw new ConnectorFetchError(
       response.status === 401
         ? "Hardcover authorization needs to be renewed."
-        : "Hardcover could not be synchronized.",
+        : response.status === 403
+          ? "The Hardcover token cannot read the owner profile and library."
+          : "Hardcover could not be synchronized.",
       {
         code:
           response.status === 401
             ? "credential_expired"
-            : response.status === 429
-              ? "rate_limited"
-              : "provider_error",
+            : response.status === 403
+              ? "credential_invalid"
+              : response.status === 429
+                ? "rate_limited"
+                : "provider_error",
         httpStatus: response.status,
         retryable: response.status === 429 || response.status >= 500,
       },
@@ -356,6 +374,7 @@ export async function fetchHardcoverSnapshot(
       limit: $limit
       offset: $offset
     ) {
+      privacy_setting_id
       status_id
       rating
       updated_at
@@ -407,6 +426,17 @@ export async function fetchHardcoverSnapshot(
   const seenBookIds = new Set<number>();
   const publicLibrary: PublicHardcoverLibraryItem[] = [];
   for (const entry of normalizedBooks) {
+    if (entry.privacySettingId === undefined) {
+      return providerSchemaError(
+        "Hardcover returned a library item without its privacy setting.",
+      );
+    }
+    if (
+      entry.privacySettingId !== PUBLIC_PRIVACY_SETTING_ID ||
+      entry.statusId === IGNORED_STATUS_ID
+    ) {
+      continue;
+    }
     const id = entry.book?.id;
     const title = entry.book?.title;
     if (!id || !title) {
@@ -419,7 +449,7 @@ export async function fetchHardcoverSnapshot(
     const artwork = entry.book?.artwork;
     publicLibrary.push({
       id: String(id),
-      title,
+      title: publicCatalogText(title),
       slug: entry.book?.slug ?? null,
       status: hardcoverStatus(entry.statusId),
       rating: entry.rating ?? null,
@@ -462,7 +492,7 @@ export async function fetchHardcoverSnapshot(
         "hardcover",
         username ? `https://hardcover.app/@${username}` : undefined,
       ),
-      coverage: "Complete book library at sync",
+      coverage: "Complete public book library at sync",
       status: rankedEntries(statusCounts),
       ratings: rankedEntries(ratingCounts),
       recent,

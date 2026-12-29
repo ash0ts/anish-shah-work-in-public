@@ -12,10 +12,7 @@ import {
   statusGuidance,
 } from "./helpers";
 import type { ApiConnectorPanelProps } from "./model";
-import {
-  connectorMutationShouldReconcile,
-  type ConnectorMutationAction,
-} from "./mutation-policy";
+import { requestRefresh, reviewChoices } from "./refresh-request";
 import { retryDeadlineState } from "./retry-deadline";
 import { ConnectorPermissionControl } from "./ConnectorPermissionControl";
 import { studioConnectorActionLabel } from "./action-label";
@@ -44,6 +41,9 @@ export function ApiConnectorPanel({
   expanded,
   onExpandedChange,
   onPermissionUpdated,
+  heldRefresh,
+  onHeldRefreshChange,
+  refreshAllRuns,
   environment,
   encryptionConfigured,
   meta,
@@ -69,9 +69,16 @@ export function ApiConnectorPanel({
           !connector.canReuseOAuthClient)),
   );
   const [pending, setPending] = useState<
-    "save" | "authorize" | "refresh" | "disconnect" | "copy" | null
+    "save" | "authorize" | "refresh" | "undo" | "disconnect" | "copy" | null
   >(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [justUpdated, setJustUpdated] = useState(false);
+  const [seenRefreshAllRuns, setSeenRefreshAllRuns] = useState(refreshAllRuns);
+  if (seenRefreshAllRuns !== refreshAllRuns) {
+    setSeenRefreshAllRuns(refreshAllRuns);
+    setMessage(null);
+    setJustUpdated(false);
+  }
   const [localRetryNotBefore, setLocalRetryNotBefore] = useState<string | null>(
     null,
   );
@@ -80,12 +87,15 @@ export function ApiConnectorPanel({
     string | null
   >(null);
   const panelRef = useRef<HTMLElement>(null);
-  const focusAfterMutation = useRef<"credential" | "primary" | null>(null);
+  const focusAfterMutation = useRef<
+    "credential" | "primary" | "review" | null
+  >(null);
   const focusAfterAction = useRef<
     ApiConnectorPanelProps["view"]["primaryAction"] | null
   >(null);
   const firstCredentialField = useRef<HTMLInputElement>(null);
   const refreshButton = useRef<HTMLButtonElement>(null);
+  const reviewPrompt = useRef<HTMLDivElement>(null);
   const connectorBlocked =
     !encryptionConfigured ||
     (isOAuthProvider && !oauth?.callbackUrl) ||
@@ -124,7 +134,9 @@ export function ApiConnectorPanel({
       : null;
     const resultMessage =
       result === "connected"
-        ? `${oauthProviderTitle} connection saved. Allow public use next.`
+        ? view.primaryAction === "record_public_permission"
+          ? `${oauthProviderTitle} connection saved. Allow public use next.`
+          : `${oauthProviderTitle} connection saved. The saved collection is unchanged; refresh when you want new data.`
         : resultMessageFactory
           ? resultMessageFactory(oauthProviderTitle)
           : null;
@@ -147,7 +159,13 @@ export function ApiConnectorPanel({
     return () => {
       if (updateTimer !== null) window.clearTimeout(updateTimer);
     };
-  }, [connector.configured, isOAuthProvider, oauthProvider, oauthProviderTitle]);
+  }, [
+    connector.configured,
+    isOAuthProvider,
+    oauthProvider,
+    oauthProviderTitle,
+    view.primaryAction,
+  ]);
 
   useEffect(() => {
     if (pending !== null || focusAfterMutation.current === null) return;
@@ -155,19 +173,26 @@ export function ApiConnectorPanel({
       focusAfterMutation.current === "primary" &&
       focusAfterAction.current === view.primaryAction
     ) {
+      // Disabling the button dropped its focus. Put it back while the saved
+      // state reloads; a new next action takes the focus when it arrives.
+      if (document.activeElement === document.body) {
+        refreshButton.current?.focus();
+      }
       return;
     }
     const target =
-      focusAfterMutation.current === "primary"
-        ? panelRef.current?.querySelector<HTMLElement>(
-            "[data-studio-primary-action]:not(:disabled)",
-          ) ?? panelRef.current?.querySelector<HTMLElement>("summary") ?? null
-        : firstCredentialField.current;
+      focusAfterMutation.current === "review"
+        ? reviewPrompt.current
+        : focusAfterMutation.current === "primary"
+          ? panelRef.current?.querySelector<HTMLElement>(
+              "[data-studio-primary-action]:not(:disabled)",
+            ) ?? panelRef.current?.querySelector<HTMLElement>("summary") ?? null
+          : firstCredentialField.current;
     if (!target) return;
     focusAfterMutation.current = null;
     focusAfterAction.current = null;
     target.focus();
-  }, [pending, showCredentialForm, view.primaryAction]);
+  }, [heldRefresh, pending, showCredentialForm, view.primaryAction]);
 
   async function copyCallback(): Promise<void> {
     if (!registeredCallback) {
@@ -254,9 +279,76 @@ export function ApiConnectorPanel({
     }
   }
 
-  async function request(
-    action: ConnectorMutationAction,
-  ): Promise<void> {
+  async function refresh(confirm: string | null = null): Promise<void> {
+    setPending("refresh");
+    setMessage(null);
+    setJustUpdated(false);
+    const outcome = await requestRefresh(
+      connector.provider,
+      environment,
+      confirm,
+    );
+    if (outcome.retryNotBefore || outcome.status === "complete") {
+      setLocalRetryNotBefore(outcome.retryNotBefore);
+      setRetryClock(Date.now());
+    }
+    focusAfterMutation.current = outcome.held ? "review" : "primary";
+    focusAfterAction.current = view.primaryAction;
+    onHeldRefreshChange(outcome.held);
+    setMessage(outcome.held ? null : outcome.message);
+    setJustUpdated(outcome.updated);
+    setPending(null);
+    if (outcome.reconcile) router.refresh();
+  }
+
+  function keepSavedCollection(): void {
+    focusAfterMutation.current = "primary";
+    focusAfterAction.current = null;
+    onHeldRefreshChange(null);
+    setMessage(
+      `Nothing changed. Check ${meta.title}, then refresh again when it looks right.`,
+    );
+  }
+
+  async function undoRefresh(): Promise<void> {
+    const previous = connector.previousSnapshot;
+    if (!previous) return;
+    const copy = `the copy from ${formatTimestamp(previous.fetchedAt)} (${previous.itemCount.toLocaleString()} items)`;
+    if (
+      !window.confirm(
+        `Go back to ${copy}? The newer copy is deleted. Refreshing again brings back current data.`,
+      )
+    ) {
+      return;
+    }
+    setPending("undo");
+    setMessage(null);
+    try {
+      const response = await fetch(
+        `/api/studio/connectors/${connector.provider}/refresh`,
+        { method: "DELETE" },
+      );
+      const result = await responseJson(response);
+      setJustUpdated(false);
+      onHeldRefreshChange(null);
+      setMessage(
+        response.ok
+          ? `Back to ${copy}.`
+          : result.error ?? `Request failed (${response.status}).`,
+      );
+      focusAfterMutation.current = "primary";
+      focusAfterAction.current = view.primaryAction;
+      router.refresh();
+    } catch {
+      setMessage(
+        "The request could not be completed. Reload Studio to see which copy is saved.",
+      );
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function request(action: "save" | "disconnect"): Promise<void> {
     const cancellingPendingAuthorization =
       action === "disconnect" &&
       isOAuthProvider &&
@@ -275,83 +367,32 @@ export function ApiConnectorPanel({
 
     setPending(action);
     setMessage(null);
-    const path =
-      action === "refresh"
-        ? `/api/studio/connectors/${connector.provider}/refresh`
-        : `/api/studio/connectors/${connector.provider}/credentials`;
-
     try {
-      const response = await fetch(path, {
-        method: action === "disconnect" ? "DELETE" : "POST",
-        headers:
-          action === "save"
-            ? { "content-type": "application/json" }
-            : undefined,
-        body:
-          action === "save"
-            ? JSON.stringify(
+      const response = await fetch(
+        `/api/studio/connectors/${connector.provider}/credentials`,
+        action === "disconnect"
+          ? { method: "DELETE" }
+          : {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(
                 connector.provider === "steam"
                   ? { apiKey: secret, steamId64: steamId }
                   : { secret },
-              )
-            : undefined,
-      });
+              ),
+            },
+      );
       const result = await responseJson(response);
       if (!response.ok) {
-        const responseRetryNotBefore =
-          connector.provider === "discogs" &&
-          typeof result.retryNotBefore === "string" &&
-          Number.isFinite(Date.parse(result.retryNotBefore))
-            ? result.retryNotBefore
-            : null;
-        if (responseRetryNotBefore) {
-          setLocalRetryNotBefore(responseRetryNotBefore);
-          setRetryClock(Date.now());
-        }
-        setMessage(
-          responseRetryNotBefore
-            ? `Discogs rate-limited the refresh. Try again after ${formatTimestamp(responseRetryNotBefore)}. No new snapshot was saved; the previous snapshot is unchanged.`
-            : result.error ?? `Request failed (${response.status}).`,
-        );
-        if (
-          connectorMutationShouldReconcile(action, result.status)
-        ) {
-          focusAfterMutation.current = "primary";
-          focusAfterAction.current = view.primaryAction;
-          router.refresh();
-        }
-        return;
-      }
-
-      if (action === "refresh" && result.status === "not_due") {
-        const responseRetryNotBefore =
-          typeof result.retryNotBefore === "string" &&
-          Number.isFinite(Date.parse(result.retryNotBefore))
-            ? result.retryNotBefore
-            : null;
-        if (responseRetryNotBefore) {
-          setLocalRetryNotBefore(responseRetryNotBefore);
-          setRetryClock(Date.now());
-        }
-        setMessage(
-          responseRetryNotBefore
-            ? `The collection is not due, so no provider request was made. Refresh after ${formatTimestamp(responseRetryNotBefore)}; the saved snapshot remains published.`
-            : "The collection is not due, so no provider request was made. The saved snapshot remains published.",
-        );
-        focusAfterMutation.current = "primary";
-        focusAfterAction.current = view.primaryAction;
+        setMessage(result.error ?? `Request failed (${response.status}).`);
         router.refresh();
         return;
       }
 
       setSecret("");
       setSteamId("");
-      if (
-        action === "refresh" &&
-        (result.status === "complete" || result.status === "withheld")
-      ) {
-        setLocalRetryNotBefore(null);
-      }
+      setJustUpdated(false);
+      onHeldRefreshChange(null);
       if (action === "save") {
         focusAfterMutation.current = "primary";
         focusAfterAction.current = view.primaryAction;
@@ -365,35 +406,16 @@ export function ApiConnectorPanel({
       }
       setMessage(
         action === "save"
-          ? "Connected. Allow public use next."
-          : action === "disconnect"
-            ? cancellingPendingAuthorization
-              ? `${oauthProviderTitle} authorization cancelled. The pending transaction was deleted.`
-              : `${meta.title} disconnected. Credentials, snapshots, and sync history were deleted${environment === "local" ? " from this sandbox." : "."}`
-            : result.status === "already_running"
-              ? "A refresh is already running. Check again in a moment."
-              : result.status === "withheld"
-                ? result.message ??
-                  "Steam game details are not public, so Play was unpublished."
-                : `${environment === "local" ? "Local snapshot updated" : "Snapshot updated"}${typeof result.itemCount === "number" ? ` · ${result.itemCount} items` : ""}.`,
+          ? connector.itemCount === null
+            ? "Connected. Allow public use next."
+            : "Connected. The saved collection is unchanged; refresh when you want new data."
+          : cancellingPendingAuthorization
+            ? `${oauthProviderTitle} authorization cancelled. The pending transaction was deleted.`
+            : `${meta.title} disconnected. Credentials, snapshots, and sync history were deleted${environment === "local" ? " from this sandbox." : "."}`,
       );
-      if (
-        action === "refresh" &&
-        result.status === "complete" &&
-        view.primaryAction !== "refresh"
-      ) {
-        focusAfterMutation.current = "primary";
-        focusAfterAction.current = view.primaryAction;
-      }
-      if (connectorMutationShouldReconcile(action, result.status)) {
-        router.refresh();
-      }
+      router.refresh();
     } catch {
-      setMessage(
-        action === "refresh"
-          ? "The refresh request could not be completed. No new snapshot was saved; any previously accepted snapshot remains unchanged."
-          : "The request could not be completed. Try again.",
-      );
+      setMessage("The request could not be completed. Try again.");
     } finally {
       setPending(null);
     }
@@ -402,7 +424,9 @@ export function ApiConnectorPanel({
   const publicState = publicStateLabel[view.publicState];
   const actionLabel =
     retryBlocked && retryNotBefore
-      ? `Retry after ${formatTimestamp(retryNotBefore)}`
+      ? connector.lastErrorCode
+        ? `Retry after ${formatTimestamp(retryNotBefore)}`
+        : `Refresh after ${formatTimestamp(retryNotBefore)}`
       : view.primaryAction === "wait_retry"
         ? "Try again"
         : studioConnectorActionLabel(view);
@@ -427,9 +451,9 @@ export function ApiConnectorPanel({
   );
   const guidance =
     view.primaryAction === "record_public_permission"
-      ? view.publicState === "live"
-        ? "This collection remains live during setup. Add its public permission before finishing setup."
-        : "The connection is saved. Add public permission before syncing."
+      ? connector.itemCount === null
+        ? "The connection is saved. Add public permission before syncing."
+        : "This collection is saved but private. Add public permission to show it."
       : view.primaryAction === "publish"
         ? "The saved collection is private. Review the display terms, then publish below."
         : view.primaryAction === "continue_authorization" &&
@@ -444,6 +468,18 @@ export function ApiConnectorPanel({
               encryptionConfigured,
               steamStorageCountries,
             );
+
+  const review = heldRefresh ? reviewChoices(heldRefresh.review.reason) : null;
+  const undoButton = connector.previousSnapshot ? (
+    <button
+      className={styles.quietButton}
+      type="button"
+      disabled={pending !== null}
+      onClick={() => void undoRefresh()}
+    >
+      {pending === "undo" ? "Undoing…" : "Undo last refresh"}
+    </button>
+  ) : null;
 
   return (
     <section
@@ -489,9 +525,11 @@ export function ApiConnectorPanel({
         </summary>
 
         <div className={`${styles.connectorMain} ${styles.connectorDetails}`}>
-        <p className={styles.statusGuidance} role="status">
-          {guidance}
-        </p>
+        {heldRefresh ? null : (
+          <p className={styles.statusGuidance} role="status">
+            {guidance}
+          </p>
+        )}
 
         {connector.lastErrorCode && connector.itemCount !== null ? (
           <p className={styles.savedSnapshotNotice}>
@@ -501,8 +539,42 @@ export function ApiConnectorPanel({
           </p>
         ) : null}
 
+        {heldRefresh && review ? (
+          <div
+            ref={reviewPrompt}
+            className={styles.refreshReview}
+            data-studio-review
+            role="group"
+            aria-label={`${meta.title} refresh needs your decision`}
+            tabIndex={-1}
+          >
+            <p>
+              <strong>{heldRefresh.message}</strong> {review.detail}
+            </p>
+            <div className={styles.actionRow}>
+              <button
+                type="button"
+                data-studio-primary-action
+                disabled={pending !== null}
+                onClick={keepSavedCollection}
+              >
+                {review.keep}
+              </button>
+              <button
+                className={styles.quietButton}
+                type="button"
+                disabled={pending !== null || connectorBlocked || retryBlocked}
+                onClick={() => void refresh(heldRefresh.review.id)}
+              >
+                {pending === "refresh" ? "Refreshing…" : review.accept}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
         {view.primaryAction === "record_public_permission" ? (
           <ConnectorPermissionControl
+            primary
             provider={connector.provider}
             providerLabel={meta.title}
             configurationRevision={view.configurationRevision}
@@ -674,7 +746,7 @@ export function ApiConnectorPanel({
               ) : null}
             </div>
           </form>
-        ) : guidesRefresh || guidesConnection ? (
+        ) : !heldRefresh && (guidesRefresh || guidesConnection) ? (
           <div className={styles.actionRow}>
             {guidesRefresh ? (
               <button
@@ -682,13 +754,14 @@ export function ApiConnectorPanel({
                 data-studio-primary-action
                 type="button"
                 disabled={pending !== null || connectorBlocked || retryBlocked}
-                onClick={() => void request("refresh")}
+                onClick={() => void refresh()}
               >
                 {pending === "refresh"
                   ? "Refreshing…"
                   : actionLabel}
               </button>
             ) : null}
+            {justUpdated ? undoButton : null}
             {isOAuthProvider &&
             connector.canReuseOAuthClient &&
             (view.primaryAction === "continue_authorization" ||
@@ -746,6 +819,15 @@ export function ApiConnectorPanel({
                   : `${connector.itemCount.toLocaleString()} items`}
               </dd>
             </div>
+            {connector.previousSnapshot ? (
+              <div>
+                <dt>Copy before it</dt>
+                <dd>
+                  {connector.previousSnapshot.itemCount.toLocaleString()} items
+                  · {formatTimestamp(connector.previousSnapshot.fetchedAt)}
+                </dd>
+              </div>
+            ) : null}
             <div>
               <dt>
                 {connector.provider === "discogs"
@@ -809,6 +891,19 @@ export function ApiConnectorPanel({
           ) : null}
           {connector.configured ? (
             <div className={styles.actionRow}>
+              {justUpdated ? null : undoButton}
+              {isOAuthProvider &&
+              connector.canReuseOAuthClient &&
+              view.primaryAction !== "reauthorize" ? (
+                <button
+                  className={styles.quietButton}
+                  type="button"
+                  disabled={pending !== null || connectorBlocked}
+                  onClick={() => void authorizeOAuthProvider(true)}
+                >
+                  {pending === "authorize" ? "Opening…" : "Authorize again"}
+                </button>
+              ) : null}
               <button
                 className={styles.quietButton}
                 type="button"
@@ -843,7 +938,7 @@ export function ApiConnectorPanel({
           aria-live="polite"
           aria-atomic="true"
         >
-          {message ?? ""}
+          {heldRefresh ? "" : message ?? ""}
         </p>
         {authorizationDestination ? (
           <a

@@ -22,6 +22,8 @@ export type ConnectorHealth = {
   lastErrorCode: string | null;
   retryNotBefore: string | null;
   itemCount: number | null;
+  /** The retained rollback copy, when Undo can bring one back. */
+  previousSnapshot: { itemCount: number; fetchedAt: string } | null;
 };
 
 export type StudioOverview =
@@ -66,12 +68,27 @@ export type PublicSnapshotResult =
         | "database_unavailable";
     };
 
+/** A refresh held before saving because it would replace the live copy badly. */
+export type RefreshReview = {
+  id: string;
+  reason: "account_changed" | "fewer_items" | "fewer_played" | "not_visible";
+  currentCount: number;
+  nextCount: number;
+};
+
 export type RefreshResult =
   | {
       status: "complete";
       provider: ConnectorProvider;
       itemCount: number;
+      previousItemCount: number | null;
+      changed: boolean;
       fetchedAt: string;
+    }
+  | {
+      status: "needs_review";
+      provider: ConnectorProvider;
+      review: RefreshReview;
     }
   | {
       status: "already_running";
@@ -104,6 +121,20 @@ export type RefreshResult =
       retryable: boolean;
       retryNotBefore?: string;
     };
+
+export type UndoRefreshResult =
+  | {
+      status: "restored";
+      provider: ConnectorProvider;
+      itemCount: number;
+      fetchedAt: string;
+    }
+  | {
+      status: "unavailable";
+      provider: ConnectorProvider;
+      reason: "no_previous" | "previous_invalid" | "busy";
+    }
+  | { status: "setup_required"; provider: ConnectorProvider; reason: "database" };
 
 export type MyAnimeListOAuthStartResult =
   | {

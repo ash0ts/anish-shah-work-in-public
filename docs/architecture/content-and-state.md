@@ -117,9 +117,9 @@ state. Public routes expose only allowlisted response contracts and are pure
 reads: they never initiate synchronization. The same is true of OAuth
 callbacks, credential saves, and scheduled maintenance. Only an explicit owner
 Studio Refresh may fetch provider collection data. Disconnect deletes and
-unpublishes according to the connector contract; a failed refresh preserves
-the stored snapshot and active pointer while its provider-specific public-age
-and privacy policy still applies.
+unpublishes according to the connector contract. A failed refresh, or one held
+for the owner to review, preserves the stored snapshot and active pointer while
+its provider-specific privacy policy still applies.
 
 See [Play connections](../play-connections.md) for provider-specific freshness,
 publication, and recovery rules.

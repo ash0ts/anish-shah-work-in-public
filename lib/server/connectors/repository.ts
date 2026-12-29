@@ -11,7 +11,9 @@ export type {
   MyAnimeListOAuthStartResult,
   PublicSnapshotResult,
   RefreshResult,
+  RefreshReview,
   StudioOverview,
+  UndoRefreshResult,
 } from "./repository-contracts";
 
 export {
@@ -27,3 +29,4 @@ export { getStudioOverview } from "./repository-overview";
 export { refreshConnector } from "./repository-refresh";
 export { pruneConnectorRetention } from "./repository-retention";
 export { getPublicConnectorSnapshot } from "./repository-snapshots";
+export { undoConnectorRefresh } from "./repository-undo";

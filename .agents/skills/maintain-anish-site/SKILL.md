@@ -73,8 +73,9 @@ every plan or final answer.
 - Never publish secrets, raw provider payloads, private evidence, local paths,
   ignored state, or cross-environment credentials/snapshots.
 - Public connector reads, OAuth callbacks, saves, and maintenance never refresh
-  collections. Studio owns manual refresh; failed attempts preserve accepted
-  snapshots. Strava is separately configured and manually verified.
+  collections. Studio owns manual refresh. A failed or held refresh, a new
+  sign-in, or a replaced credential preserves the accepted snapshot. Strava is
+  separately configured and manually verified.
 - Owner mutations require owner authorization, same-origin checks, bounded
   validated input, and sanitized no-store output. Preserve approval and
   publication gates without inventing new permissions.

@@ -434,61 +434,19 @@ async function saveCredential(
         ownerEmail,
         now,
       );
-  const destructiveStatements = replaceExisting
-    ? [
-    database
-      .prepare(
-        `DELETE FROM connector_snapshots
-         WHERE provider = 'spotify'
-           AND EXISTS (
-             SELECT 1 FROM connector_credentials
-             WHERE provider = 'spotify' AND ciphertext = ?
-               AND iv = ? AND updated_at = ?
-           )`,
-      )
-      .bind(encrypted.ciphertext, encrypted.iv, now),
-    database
-      .prepare(
-        `DELETE FROM sync_runs
-         WHERE provider = 'spotify'
-           AND EXISTS (
-             SELECT 1 FROM connector_credentials
-             WHERE provider = 'spotify' AND ciphertext = ?
-               AND iv = ? AND updated_at = ?
-           )`,
-      )
-      .bind(encrypted.ciphertext, encrypted.iv, now),
-    database
-      .prepare(
-        `DELETE FROM audit_log
-         WHERE entity_type = 'connector' AND entity_id = 'spotify'
-           AND EXISTS (
-             SELECT 1 FROM connector_credentials
-             WHERE provider = 'spotify' AND ciphertext = ?
-               AND iv = ? AND updated_at = ?
-           )`,
-      )
-      .bind(encrypted.ciphertext, encrypted.iv, now),
+  const results = await database.batch([
+    credentialStatement,
+    // Signing in again, with the same app or a new one, keeps the live
+    // collection and its permission. The next refresh asks the owner first if
+    // this is another account. With nothing saved, permission starts over.
     database
       .prepare(
         `DELETE FROM editorial_settings
          WHERE key = ?
-           AND EXISTS (
-             SELECT 1 FROM connector_credentials
-             WHERE provider = 'spotify' AND ciphertext = ?
-               AND iv = ? AND updated_at = ?
-           )`,
-      )
-      .bind(
-        SPOTIFY_PRESENTATION_SETTING_KEY,
-        encrypted.ciphertext,
-        encrypted.iv,
-        now,
-      ),
-    database
-      .prepare(
-        `DELETE FROM editorial_settings
-         WHERE key = ?
+           AND NOT EXISTS (
+             SELECT 1 FROM connector_snapshots
+             WHERE provider = 'spotify' AND status = 'ready'
+           )
            AND EXISTS (
              SELECT 1 FROM connector_credentials
              WHERE provider = 'spotify' AND ciphertext = ?
@@ -503,15 +461,39 @@ async function saveCredential(
       ),
     database
       .prepare(
+        `DELETE FROM editorial_settings
+         WHERE key = ?
+           AND NOT EXISTS (
+             SELECT 1 FROM connector_snapshots
+             WHERE provider = 'spotify' AND status = 'ready'
+           )
+           AND EXISTS (
+             SELECT 1 FROM connector_credentials
+             WHERE provider = 'spotify' AND ciphertext = ?
+               AND iv = ? AND updated_at = ?
+           )`,
+      )
+      .bind(
+        SPOTIFY_PRESENTATION_SETTING_KEY,
+        encrypted.ciphertext,
+        encrypted.iv,
+        now,
+      ),
+    database
+      .prepare(
         `INSERT INTO editorial_settings (
            key, value_json, updated_by_email, updated_at
          )
          SELECT ?, ?, ?, ?
-         WHERE EXISTS (
-           SELECT 1 FROM connector_credentials
-           WHERE provider = 'spotify' AND ciphertext = ?
-             AND iv = ? AND updated_at = ?
+         WHERE NOT EXISTS (
+           SELECT 1 FROM connector_snapshots
+           WHERE provider = 'spotify' AND status = 'ready'
          )
+           AND EXISTS (
+             SELECT 1 FROM connector_credentials
+             WHERE provider = 'spotify' AND ciphertext = ?
+               AND iv = ? AND updated_at = ?
+           )
          ON CONFLICT(key) DO UPDATE SET
            value_json = excluded.value_json,
            updated_by_email = excluded.updated_by_email,
@@ -526,85 +508,6 @@ async function saveCredential(
         encrypted.iv,
         now,
       ),
-    ]
-    : [];
-  const routineReauthorizationStatements = replaceExisting
-    ? []
-    : [
-        database
-          .prepare(
-            `DELETE FROM editorial_settings
-             WHERE key = ?
-               AND NOT EXISTS (
-                 SELECT 1 FROM connector_snapshots
-                 WHERE provider = 'spotify' AND status = 'ready'
-               )
-               AND EXISTS (
-                 SELECT 1 FROM connector_credentials
-                 WHERE provider = 'spotify' AND ciphertext = ?
-                   AND iv = ? AND updated_at = ?
-               )`,
-          )
-          .bind(
-            connectorPublicationApprovalSettingKey("spotify"),
-            encrypted.ciphertext,
-            encrypted.iv,
-            now,
-          ),
-        database
-          .prepare(
-            `DELETE FROM editorial_settings
-             WHERE key = ?
-               AND NOT EXISTS (
-                 SELECT 1 FROM connector_snapshots
-                 WHERE provider = 'spotify' AND status = 'ready'
-               )
-               AND EXISTS (
-                 SELECT 1 FROM connector_credentials
-                 WHERE provider = 'spotify' AND ciphertext = ?
-                   AND iv = ? AND updated_at = ?
-               )`,
-          )
-          .bind(
-            SPOTIFY_PRESENTATION_SETTING_KEY,
-            encrypted.ciphertext,
-            encrypted.iv,
-            now,
-          ),
-        database
-          .prepare(
-            `INSERT INTO editorial_settings (
-               key, value_json, updated_by_email, updated_at
-             )
-             SELECT ?, ?, ?, ?
-             WHERE NOT EXISTS (
-               SELECT 1 FROM connector_snapshots
-               WHERE provider = 'spotify' AND status = 'ready'
-             )
-               AND EXISTS (
-                 SELECT 1 FROM connector_credentials
-                 WHERE provider = 'spotify' AND ciphertext = ?
-                   AND iv = ? AND updated_at = ?
-               )
-             ON CONFLICT(key) DO UPDATE SET
-               value_json = excluded.value_json,
-               updated_by_email = excluded.updated_by_email,
-               updated_at = excluded.updated_at`,
-          )
-          .bind(
-            connectorPublicationApprovalPendingSettingKey("spotify"),
-            connectorPublicationApprovalPendingValue("spotify", now),
-            actorEmail,
-            now,
-            encrypted.ciphertext,
-            encrypted.iv,
-            now,
-          ),
-      ];
-  const results = await database.batch([
-    credentialStatement,
-    ...destructiveStatements,
-    ...routineReauthorizationStatements,
     database
       .prepare(
         `DELETE FROM connector_oauth_transactions
@@ -618,7 +521,7 @@ async function saveCredential(
            details_json, created_at
          )
          SELECT ?, ?, 'connector.oauth_connected', 'connector',
-                'spotify', '{}', ?
+                'spotify', ?, ?
          WHERE EXISTS (
            SELECT 1 FROM connector_credentials
            WHERE provider = 'spotify' AND ciphertext = ?
@@ -628,6 +531,9 @@ async function saveCredential(
       .bind(
         crypto.randomUUID(),
         actorEmail,
+        JSON.stringify({
+          appCredentials: replaceExisting ? "supplied" : "reused",
+        }),
         now,
         encrypted.ciphertext,
         encrypted.iv,

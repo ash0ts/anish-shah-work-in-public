@@ -440,6 +440,7 @@ export function StravaConnectorControls({
             <>
               {view.primaryAction === "record_public_permission" ? (
                 <ConnectorPermissionControl
+                  primary
                   provider="strava"
                   providerLabel="Strava"
                   configurationRevision={view.configurationRevision}

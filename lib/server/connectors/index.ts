@@ -7,6 +7,7 @@ export {
   saveConnectorCredential,
   stageMyAnimeListOAuthCallback,
   startMyAnimeListOAuth,
+  undoConnectorRefresh,
 } from "./repository";
 export {
   completeSpotifyOAuth,
