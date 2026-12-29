@@ -78,13 +78,11 @@
 }
 
 .directoryHeader > p,
-.contextHeader p,
 .contextHeader h2 {
   margin: 0;
 }
 
-.directoryHeader > p,
-.contextHeader p {
+.directoryHeader > p {
   color: var(--work-blue, #295dff);
   font-family: var(--font-mono, monospace);
   font-size: 0.75rem;
@@ -277,12 +275,6 @@
   align-items: end;
   justify-content: space-between;
   gap: 1rem;
-}
-
-.contextHeader > div {
-  display: grid;
-  min-width: 0;
-  gap: 0.2rem;
 }
 
 .contextHeader h2 {

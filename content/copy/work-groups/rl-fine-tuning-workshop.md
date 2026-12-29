@@ -1,19 +1,16 @@
 <!-- copy-record: group:portfolio:rl-fine-tuning-workshop -->
 
 ## display-title
-RL fine-tuning workshop
+Reinforcement learning fine-tuning workshop
 
 ## short-title
-RL fine-tuning workshop
+Reinforcement learning fine-tuning workshop
 
 ## summary
-RL fine-tuning curriculum combines model training, evaluation, and tracing.
+Fine-tuning models with reinforcement learning, then evaluating and tracing the results.
 
 ## role-summary
-Curriculum developer; materials not public
-
-## detail-note
-The authored curriculum covers model training, evaluation, and tracing. Materials are not public, and this entry does not claim a public rollout.
+Curriculum developer
 
 ## work-done-1
 Developed hands-on exercises for training and evaluating models.

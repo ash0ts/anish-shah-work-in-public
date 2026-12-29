@@ -12,8 +12,14 @@ import type { AnishContentBundle } from "@/types/content";
 const speakerTopicIds = [
   "agent-systems",
   "evaluation-observability",
-  "education-community",
+  "foundation-models",
+  "ml-systems-infrastructure",
 ] as const satisfies readonly ThemeFacetId[];
+
+const teachingBucketIds = new Set<string | null>([
+  "courses-learning",
+  "talks-programs",
+]);
 
 export type SpeakerProfileTopicId = (typeof speakerTopicIds)[number];
 
@@ -23,7 +29,8 @@ export type SpeakerProfileManifest = {
   topicIds: [
     "agent-systems",
     "evaluation-observability",
-    "education-community",
+    "foundation-models",
+    "ml-systems-infrastructure",
   ];
 };
 
@@ -49,9 +56,13 @@ const topicCopyKeys = {
     label: "speaker-topic-evaluation-observability",
     description: "speaker-topic-evaluation-observability-description",
   },
-  "education-community": {
-    label: "speaker-topic-education-community",
-    description: "speaker-topic-education-community-description",
+  "foundation-models": {
+    label: "speaker-topic-foundation-models",
+    description: "speaker-topic-foundation-models-description",
+  },
+  "ml-systems-infrastructure": {
+    label: "speaker-topic-ml-systems-infrastructure",
+    description: "speaker-topic-ml-systems-infrastructure-description",
   },
 } as const satisfies Record<
   SpeakerProfileTopicId,
@@ -69,8 +80,8 @@ function exactKeys(value: Record<string, unknown>, expected: readonly string[]) 
 }
 
 /**
- * Keeps the public speaker navigation closed to the reviewed Talks/Programs
- * bucket and three presentation topics. The manifest cannot introduce a route,
+ * Keeps the public teaching navigation closed to the reviewed Talks/Programs
+ * bucket and four presentation topics. The manifest cannot introduce a route,
  * arbitrary query parameter, or executable module.
  */
 export function parseSpeakerProfileManifest(
@@ -105,10 +116,7 @@ export const speakerProfileManifest =
   parseSpeakerProfileManifest(manifestJson);
 
 function speakerTopicHref(topicId: SpeakerProfileTopicId): string {
-  const parameters = new URLSearchParams({
-    bucket: speakerProfileManifest.bucketId,
-    topic: topicId,
-  });
+  const parameters = new URLSearchParams({ topic: topicId });
   return `/work?${parameters.toString()}#work-index`;
 }
 
@@ -120,22 +128,23 @@ function speakerWorkHref(): string {
 }
 
 /**
- * Resolves speaker themes only when the active sanitized publication contains
- * at least one visible Talks/Programs record for that theme. Copy supplies the
- * reader-facing labels; canonical Work data decides whether each link exists.
+ * Resolves teaching themes only when the active sanitized publication contains
+ * at least one visible course, talk, or program for that theme. Copy supplies
+ * the reader-facing labels; canonical Work data decides whether each link
+ * exists. Topic links open every matching project so courses appear with talks.
  */
 export function aboutSpeakerProfileFrom(
   bundle: AnishContentBundle,
 ): AboutSpeakerProfile {
-  const visibleTalks = workArchiveRecordsFrom(bundle).filter(
-    (record) => record.bucket === speakerProfileManifest.bucketId,
+  const visibleTeaching = workArchiveRecordsFrom(bundle).filter((record) =>
+    teachingBucketIds.has(record.bucket),
   );
 
   return {
     bucketId: speakerProfileManifest.bucketId,
     workHref: speakerWorkHref(),
     topics: speakerProfileManifest.topicIds.flatMap((topicId) => {
-      const visible = visibleTalks.some((record) =>
+      const visible = visibleTeaching.some((record) =>
         workFacetsForRecord(record).theme.includes(topicId),
       );
       if (!visible) return [];

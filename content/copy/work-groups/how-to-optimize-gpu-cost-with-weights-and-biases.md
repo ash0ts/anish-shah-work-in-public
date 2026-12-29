@@ -1,19 +1,16 @@
 <!-- copy-record: group:standalone:wk-fp-0094 -->
 
 ## display-title
-GPU cost analysis with W&B
+Cutting GPU costs with W&B
 
 ## short-title
-GPU cost analysis
+Cutting GPU costs with W&B
 
 ## summary
-GPU cost analysis and optimization with W&B.
+How to analyze GPU spending and bring it down with W&B.
 
 ## role-summary
 Report author
-
-## work-done-1
-Wrote the report on GPU cost analysis and optimization.
 
 ## skill-1
 W&B

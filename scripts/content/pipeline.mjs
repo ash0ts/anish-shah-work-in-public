@@ -11,6 +11,7 @@ import {
   buildRelations,
   makePortfolioItems,
   makeSupplementalItems,
+  withoutWithdrawnItems,
 } from "./inventory.mjs";
 import {
   CORRECT_MLOPS_URL,
@@ -146,7 +147,12 @@ export async function buildContent({ check = false } = {}) {
     .map((row) => normalizeRecordedDate(row.date_recorded))
     .filter(Boolean)
     .sort().at(-1);
-  const asOf = [latestObservation, updates.reviewedAt, updates.metricsReviewedAt].sort().at(-1);
+  const asOf = [
+    latestObservation,
+    updates.reviewedAt,
+    updates.metricsReviewedAt,
+    ...curation.withdrawnItems.map((entry) => entry.reviewedAt),
+  ].sort().at(-1);
   const generatedAt = `${asOf}T00:00:00.000Z`;
   const sourceContents = [
     footprintCsv,
@@ -191,12 +197,15 @@ export async function buildContent({ check = false } = {}) {
   );
 
   const ownerItems = [
-    ...makePortfolioItems(footprintRows, curation),
+    ...withoutWithdrawnItems(
+      makePortfolioItems(footprintRows, curation),
+      curation.withdrawnItems,
+    ),
     ...makeSupplementalItems(curation),
   ];
   assertUniqueItemSlugs(ownerItems);
   const publicEvidence = buildPublicEvidence(ownerItems, legacyAsOf, curation.supplementalItems, updates.metricsReviewedAt);
-  const organizations = buildOrganizations(footprintRows, curation);
+  const organizations = buildOrganizations(footprintRows, curation, ownerItems);
   const relations = buildRelations(ownerItems, curation);
   const entities = buildCanonicalEntities(ownerItems, relations, curation);
   const ownerEvidence = structuredClone(publicEvidence);

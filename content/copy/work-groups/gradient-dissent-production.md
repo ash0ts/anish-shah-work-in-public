@@ -1,13 +1,13 @@
 <!-- copy-record: group:talks:gradient-dissent -->
 
 ## display-title
-Gradient Dissent transcripts and production
+Producing the Gradient Dissent podcast
 
 ## short-title
-Gradient Dissent archive production
+Gradient Dissent podcast
 
 ## summary
-The Gradient Dissent archive includes interview transcripts and Korean and Japanese editions of selected episodes.
+Interviews, transcripts, and Korean and Japanese editions for W&B’s machine learning podcast.
 
 ## role-summary
 Produced interviews and contributed transcripts

@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:wk-fp-0059 -->
 
 ## display-title
-LLM-agent performance through dynamic plugin selection
+Improving LLM agents with dynamic plugin selection
 
 ## short-title
 Dynamic plugins for LLM agents
 
 ## summary
-The guide uses dynamic plugin selection and W&B Prompts to improve LLM-agent performance.
+Choosing an agent’s plugins at run time to improve its results, reviewed in W&B Prompts.
 
 ## role-summary
-Wrote the guide
+Guide author

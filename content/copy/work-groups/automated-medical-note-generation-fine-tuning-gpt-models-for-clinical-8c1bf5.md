@@ -1,19 +1,16 @@
 <!-- copy-record: group:standalone:wk-fp-0063 -->
 
 ## display-title
-Clinical-note generation with fine-tuned GPT models
+Generating clinical notes with fine-tuned GPT models
 
 ## short-title
 Fine-tuning GPT for clinical notes
 
 ## summary
-Azure OpenAI fine-tuning and W&B supported a clinical-note generation example.
+An example that fine-tunes GPT models on Azure OpenAI to write clinical notes, tracked in W&B.
 
 ## role-summary
-Wrote the article and contributed the example
-
-## work-done-1
-Wrote the article and contributed the clinical-note generation example.
+Article and example author
 
 ## skill-1
 Azure OpenAI

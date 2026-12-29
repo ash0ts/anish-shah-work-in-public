@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:wk-fp-0093 -->
 
 ## display-title
-Autonomous vehicle scaling with L5Kit and Ray
+Scaling autonomous-vehicle workloads: a primer
 
 ## short-title
-Autonomous-vehicle scaling primer
+Scaling autonomous-vehicle workloads
 
 ## summary
-L5Kit and Ray support scaling workflows for autonomous-vehicle workloads.
+A primer on scaling autonomous-vehicle machine learning with L5Kit and Ray.
 
 ## role-summary
 Primer author

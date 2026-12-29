@@ -1,19 +1,16 @@
 <!-- copy-record: group:standalone:ar-fp-0183 -->
 
 ## display-title
-W&B support for Google Cloud Generative AI
+Evaluating agents with Weave and Vertex AI
 
 ## short-title
-Google Cloud GenAI contribution
+Google Cloud agent evaluation
 
 ## summary
-A Google Cloud Generative AI pull request contributes W&B support.
+An example in Google Cloud’s generative AI repository that generates synthetic data and evaluates agents with Weave.
 
 ## role-summary
-Contributed the implementation
-
-## work-done-1
-Contributed W&B support to Google Cloud Generative AI examples.
+Open-source contributor
 
 ## skill-1
 Google Cloud

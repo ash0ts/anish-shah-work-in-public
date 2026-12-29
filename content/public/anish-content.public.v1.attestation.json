@@ -1,12 +1,12 @@
 {
   "schemaVersion": "1.0",
-  "contentVersion": "27bdbfbf0416db2e",
-  "generatedAt": "2026-12-18T00:00:00.000Z",
+  "contentVersion": "ec8120e0e8df366c",
+  "generatedAt": "2026-12-28T00:00:00.000Z",
   "artifacts": [
     {
       "path": "content/public/anish-content.public.v1.json",
-      "bytes": 911752,
-      "sha256": "07e311856d4ea1691c282aa6d040a1fff58c67d86be71f8a3a7149afb3234b2a"
+      "bytes": 881912,
+      "sha256": "cf3065696da945e2a96198ae26101bfff92f10942ab937721d71f3b01946ef99"
     },
     {
       "path": "content/schema/anish-content.schema.json",
@@ -20,8 +20,8 @@
     },
     {
       "path": "content/curation/content-v1.1.json",
-      "bytes": 18088,
-      "sha256": "53b881caf509e6561724591f36b26d2649dc5a08f522af7a494696a096648401"
+      "bytes": 14070,
+      "sha256": "7c396eb5b2e77a537ea0e5de3f7caa8a013cd51b03785bcc5875481d18600319"
     },
     {
       "path": "content/curation/public-claim-upgrades.v1.json",
@@ -30,8 +30,8 @@
     },
     {
       "path": "content/curation/work-groups.v1.json",
-      "bytes": 19786,
-      "sha256": "fc0fc50a1fca97aed09889a3affd728fba20c0b0d739404eb1fd3395d8b53c6c"
+      "bytes": 16366,
+      "sha256": "38d9e7b74d128ddd05f776aa60290e538fbfedd15af8f7f0137f1a0979677f8d"
     },
     {
       "path": "content/curation/portfolio-updates.v1.json",
@@ -80,18 +80,18 @@
     },
     {
       "path": "content/presentation/career.v1.json",
-      "bytes": 918,
-      "sha256": "a61b636e010d3b60c56cf5480904fb43cdbdfc6e2367151a2881a0352e220296"
+      "bytes": 1087,
+      "sha256": "35207d142c34652a63c3955a95f60ed708da55cdf1f8ceb04abfbcf7b549abdf"
     },
     {
       "path": "content/presentation/speaker-profile.v1.json",
-      "bytes": 161,
-      "sha256": "100017695e6d214a9902e4de5ff2ed5322199bc07fbef4457f5bcdaaab4aa9d5"
+      "bytes": 192,
+      "sha256": "29e36ab299aefcb51e771c62b9e72e11114d45c1a2cffe3fd3b41543807122ce"
     },
     {
       "path": "content/presentation/work-organizations.v1.json",
-      "bytes": 20151,
-      "sha256": "26e909fca27622894f13bb1f1c72535e1e51f1e3b359ed4a7590fda7f47dccad"
+      "bytes": 19041,
+      "sha256": "98169d1c5a0a96645880a8dab5f4f90275c5e518d2b27060bc73f3a2ec8864cc"
     },
     {
       "path": "content/presentation/brand-assets.v1.json",
@@ -126,16 +126,16 @@
   ],
   "generator": {
     "moduleCount": 13,
-    "sha256": "29b2ada89e1d8ece0948369cd25dc40704a9fae3c2b74203f218ee45a9ee306e"
+    "sha256": "92124b98cc4f837d8542746ba251babf1b90195441353d6435df7b85a355875f"
   },
   "counts": {
-    "items": 259,
-    "entities": 193,
-    "workGroups": 113,
+    "items": 250,
+    "entities": 186,
+    "workGroups": 108,
     "metrics": 19,
     "metricGroups": 4,
-    "evidence": 246,
-    "relations": 69,
+    "evidence": 237,
+    "relations": 67,
     "collections": 9,
     "narratives": 5,
     "sourceSnapshots": 3
@@ -143,10 +143,10 @@
   "sourceSummary": {
     "footprintRows": 184,
     "impactRows": 95,
-    "supplementalArtifacts": 75,
-    "publicItems": 259,
+    "supplementalArtifacts": 74,
+    "publicItems": 250,
     "approvedMetricCount": 19,
-    "footprintBackedUniqueWorks": 99,
+    "footprintBackedUniqueWorks": 92,
     "supplementalUniqueWorks": 57
   }
 }

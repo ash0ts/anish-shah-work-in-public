@@ -1,19 +1,16 @@
 <!-- copy-record: group:writing:automated-pdf-summarization -->
 
 ## display-title
-arXiv paper summarization with Claude and Weave
+Summarizing arXiv papers with Claude and Weave
 
 ## short-title
-Claude and Weave summarization
+Summarizing arXiv papers with Claude
 
 ## summary
-Claude 3.5 Sonnet and Weave summarize arXiv papers in an article and cookbook implementation.
+An article and cookbook that summarize arXiv papers with Claude 3.5 Sonnet and W&B Weave.
 
 ## role-summary
-Wrote the article and contributed the cookbook implementation
-
-## work-done-1
-Wrote the article and contributed the cookbook implementation.
+Article and cookbook author
 
 ## skill-1
 Claude

@@ -4,10 +4,10 @@
 Optimizing AI evaluations
 
 ## short-title
-AI evaluations
+Optimizing AI evaluations
 
 ## summary
-Methods for improving evaluation workflows for AI applications.
+Ways to improve how teams evaluate AI applications.
 
 ## role-summary
 Meetup speaker

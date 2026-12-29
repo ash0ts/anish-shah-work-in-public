@@ -26,8 +26,8 @@ const newSlugs = [
 ];
 
 test("portfolio reviews add thirty-one projects without duplicating observations", () => {
-  assert.equal(bundle.workGroups.length, 113);
-  assert.equal(bundle.items.length, 259);
+  assert.equal(bundle.workGroups.length, 108);
+  assert.equal(bundle.items.length, 250);
   assert.deepEqual(
     bundle.workGroups.filter(({ id }) => id.startsWith("group:portfolio:")).map(({ slug }) => slug).sort(),
     [...newSlugs].sort(),
@@ -63,15 +63,15 @@ test("the Weave pull request counts once and the Groq recording is a video", () 
 
 test("the corrected inventory retains the original canonical IDs and route slugs", () => {
   assert.equal(hash(bundle.items.filter(({ id }) => !id.startsWith("item:up-"))),
-    "ed463ed60596f17121af6ac3244648b1d180fcf4aaa3d12be12a8ac5265f8066");
+    "ce91b9c85a94b9c4f524883abd5299481c2f39d860399604f50ab6f62daba536");
   assert.equal(hash(bundle.workGroups.filter(({ id }) => !id.startsWith("group:portfolio:")).map(({ id, slug }) => [id, slug]).sort()),
-    "9c712129f4773d551e5956291b4a3fa638e66e51275095b36fc7241a7c45f195");
+    "a1e5789f8ce7966b82bbdfb97bb63f4b698a514a8fd00527c376c5c92f0fe946");
   assert.equal(hash(bundle.entities.filter(({ id }) => !id.includes("-up-")).map(({ id, slug, primaryItemId }) => [id, slug, primaryItemId]).sort()),
-    "40ca2f32abed28486a7c417b5fe0056394c75e827c4dc77ccccfc25e388dc773");
+    "c388e8af91bcba46ee2cc85dc83982c2b06f61e3ab726134943bfd06cc40c342");
   assert.equal(bundle.workGroups.find(({ slug }) => slug === "wandb-mcp-server").period.start, "2026-05-21");
   const originalEvidence = bundle.evidence.filter(({ capturedAt, id }) => !["2026-10-22", updates.reviewedAt].includes(capturedAt) && id !== "evidence:methodology:owner-reported-metrics");
-  assert.equal(originalEvidence.length, 198);
-  assert.equal(hash(originalEvidence), "51c07b15c83fbc969cc827dc4200d8e0a7aa7f46c326050eec90550f4ed1865c");
+  assert.equal(originalEvidence.length, 189);
+  assert.equal(hash(originalEvidence), "35deb711d84e8e7be6967efef29a2e6f490bd5cdffdf2c1f6b8ffd3978eab6c7");
 });
 
 test("nonpublic materials have owner-reviewed provenance, no private link, and an honest status", () => {
@@ -100,7 +100,7 @@ test("merge and article-update dates never masquerade as publication or delivery
     assert.match(item(id).status, /updated|merged/i);
   }
   assert.equal(item("item:up-0008").date.precision, "year");
-  assert.equal(bundle.generatedAt, "2026-12-18T00:00:00.000Z");
+  assert.equal(bundle.generatedAt, "2026-12-28T00:00:00.000Z");
   assert.equal(updates.reviewedAt, "2026-12-18");
   assert.equal(bundle.sourceSnapshots.find(({ id }) => id === "snapshot:public-claims-review").capturedAt, "2026-11-15");
   const previousEvidence = new Set(item("item:up-0002").evidenceIds);
@@ -156,7 +156,7 @@ test("November milestones replace only active claims and keep units, limits, and
 
 test("reviewed update input is additive and rejects ambiguous dates, links, and identities", () => {
   const original = JSON.stringify([curation, groups]);
-  assert.equal(applyPortfolioUpdates(curation, groups, updates).curation.supplementalItems.length, 75);
+  assert.equal(applyPortfolioUpdates(curation, groups, updates).curation.supplementalItems.length, 74);
   assert.equal(JSON.stringify([curation, groups]), original);
   for (const change of [
     (value) => { value.schemaVersion = "2.0"; },

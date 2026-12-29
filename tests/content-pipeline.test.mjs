@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { withoutWithdrawnItems } from "../scripts/content/inventory.mjs";
 import { parseCsv } from "../scripts/lib/csv.mjs";
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -22,6 +23,9 @@ const FOOTPRINT_PATH = path.join(
 const IMPACT_PATH = path.join(SOURCE_ROOT, "anish_shah_impact_metrics_2021-2026.csv");
 
 const publicBundle = JSON.parse(readFileSync(PUBLIC_PATH, "utf8"));
+const curation = JSON.parse(
+  readFileSync(path.join(PROJECT_ROOT, "content/curation/content-v1.1.json"), "utf8"),
+);
 
 test("safe CSV parser handles quotes, escaped quotes, CRLF, and multiline fields", () => {
   const input =
@@ -48,31 +52,31 @@ test(
   },
 );
 
-test("public bundle preserves the complete footprint inventory", () => {
+test("public bundle holds every footprint row except the ones the owner withdrew", () => {
   assert.equal(publicBundle.schemaVersion, "1.2");
   assert.match(publicBundle.contentVersion, /^[a-f0-9]{16}$/);
   assert.deepEqual(publicBundle.sourceSummary, {
     footprintRows: 184,
     impactRows: 95,
-    supplementalArtifacts: 75,
-    publicItems: 259,
+    supplementalArtifacts: 74,
+    publicItems: 250,
     approvedMetricCount: 19,
-    footprintBackedUniqueWorks: 99,
+    footprintBackedUniqueWorks: 92,
     supplementalUniqueWorks: 57,
   });
-  assert.equal(publicBundle.items.length, 259);
+  assert.equal(publicBundle.items.length, 250);
   assert.equal(
     publicBundle.items.filter((item) => item.id.startsWith("item:fp-")).length,
-    184,
+    184 - curation.withdrawnItems.length,
   );
   assert.equal(
     publicBundle.items.filter((item) => item.id.startsWith("item:md-")).length,
-    2,
+    1,
   );
   assert.equal(publicBundle.metrics.length, 19);
-  assert.equal(publicBundle.workGroups.length, 113);
+  assert.equal(publicBundle.workGroups.length, 108);
   assert.equal(publicBundle.metricGroups.length, 4);
-  assert.equal(publicBundle.evidence.length, 246);
+  assert.equal(publicBundle.evidence.length, 237);
 
   const expectedCategories = {
     article: 21,
@@ -80,7 +84,7 @@ test("public bundle preserves the complete footprint inventory", () => {
     event: 82,
     external_reference: 24,
     mirror: 12,
-    open_source_pr: 38,
+    open_source_pr: 29,
     open_source_repo: 11,
     producer_credit: 4,
     profile: 6,
@@ -103,30 +107,41 @@ test("public bundle preserves the complete footprint inventory", () => {
   );
 });
 
+test("withdrawn rows need a known ID, a review date and a reason, and leave nothing behind", () => {
+  const items = [{ id: "item:fp-0001" }, { id: "item:fp-0002" }];
+  const entry = { itemId: "item:fp-0002", reviewedAt: "2026-12-28", reason: "Never merged." };
+  assert.deepEqual(withoutWithdrawnItems(items, [entry]), [items[0]]);
+  for (const invalid of [
+    [{ ...entry, itemId: "item:fp-9999" }],
+    [entry, entry],
+    [{ ...entry, reviewedAt: "December 2026" }],
+    [{ ...entry, reason: " " }],
+  ]) assert.throws(() => withoutWithdrawnItems(items, invalid), /Withdrawn item/u);
+
+  const serialized = JSON.stringify(publicBundle);
+  assert.equal(curation.withdrawnItems.length, 8);
+  for (const { itemId } of curation.withdrawnItems) {
+    assert(!serialized.includes(itemId), itemId);
+  }
+  const usedOrganizations = new Set(publicBundle.items.flatMap((item) => item.organizationIds));
+  assert.deepEqual(
+    publicBundle.organizations.filter(({ id }) => !usedOrganizations.has(id)),
+    [],
+  );
+});
+
 test("curated GitHub publication dates resolve every WorkGroup period", () => {
   const expectedDates = new Map([
     ["open_source_repo:undated:fugue", "2026-07-08"],
     ["open_source_repo:undated:wandb-skills", "2026-03-03"],
     ["open_source_repo:undated:groq-webinar-codegen-testing", "2024-08-01"],
     ["open_source_pr:undated:pii-safeguards-6", "2024-12-02"],
-    [
-      "open_source_pr:undated:diffusers-w-and-b-integration-1209",
-      "2022-11-09",
-    ],
-    [
-      "open_source_pr:undated:diffusers-w-and-b-integration-1245",
-      "2022-11-10",
-    ],
-    ["open_source_pr:undated:openai-cookbook-419", "2023-05-12"],
-    ["open_source_pr:undated:openai-cookbook-420", "2023-05-12"],
-    ["open_source_pr:undated:open-interpreter-390", "2023-09-15"],
     ["open_source_pr:undated:gpt-engineer-701", "2023-09-15"],
     ["open_source_pr:undated:gpt-engineer-752", "2023-10-02"],
     [
       "open_source_pr:undated:google-cloud-generative-ai-1807",
       "2025-03-07",
     ],
-    ["open_source_pr:undated:nvidia-data-flywheel-11", "2025-06-03"],
   ]);
 
   for (const [legacyId, date] of expectedDates) {
@@ -312,17 +327,6 @@ test("v1.1 relations and canonical group corrections are explicit", () => {
         relation.toId === fugue.id,
     ),
   );
-
-  const ptl19297 = publicBundle.items.find((item) => item.id === "item:md-0001");
-  assert.equal(
-    ptl19297?.urls[0]?.url,
-    "https://github.com/Lightning-AI/pytorch-lightning/pull/19297",
-  );
-  assert.equal(ptl19297?.canonicalEntityId, "entity:wk-0002");
-  assert.deepEqual(
-    publicBundle.entities.find((entity) => entity.id === "entity:wk-0002")?.childCounts,
-    { items: 3, occurrences: 0, artifacts: 3 },
-  );
 });
 
 test("public metrics have explicit scope and never imply collection inheritance", () => {
@@ -374,12 +378,12 @@ test("known public URL correction is present and superseded Play narrative is ab
 
 test("owner bundle retains source accounting when available", { skip: !existsSync(OWNER_PATH) }, () => {
   const ownerBundle = JSON.parse(readFileSync(OWNER_PATH, "utf8"));
-  assert.equal(ownerBundle.items.length, 259);
+  assert.equal(ownerBundle.items.length, 250);
   assert.equal(
     ownerBundle.items.filter(
       (item) => item.sourceRecord?.snapshotId === "snapshot:public-footprint-csv",
     ).length,
-    184,
+    184 - curation.withdrawnItems.length,
   );
   assert.equal(
     ownerBundle.metrics.filter((metric) => Object.hasOwn(metric, "sourceRecord")).length,

@@ -4,16 +4,13 @@
 Tracing Azure OpenAI with W&B Weave
 
 ## short-title
-Azure OpenAI with Weave
+Tracing Azure OpenAI with Weave
 
 ## summary
-Azure OpenAI and Azure AI Studio traces flow into W&B Weave.
+How to trace Azure OpenAI and Azure AI Studio applications in W&B Weave.
 
 ## role-summary
 Cookbook author
-
-## work-done-1
-Wrote a cookbook for tracing Azure OpenAI applications with Weave.
 
 ## skill-1
 Azure OpenAI

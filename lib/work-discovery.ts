@@ -17,14 +17,8 @@ const related: Readonly<Record<string, readonly string[]>> = {
   [lab]: [lens, fugue],
 };
 
-export function visibleDiscoveryLinks(
-  bundle: AnishContentBundle,
-  surface: "about" | "sources" | "related",
-  slug = "",
-) {
-  const slugs = surface === "about"
-    ? [mcp, aria, lab]
-    : surface === "sources" ? [mcp, aria, fugue, lens, lab] : related[slug] ?? [];
+export function relatedProjectLinks(bundle: AnishContentBundle, slug: string) {
+  const slugs = related[slug] ?? [];
   if (slugs.length === 0) return [];
   const visible = new Map(publicWorkGroupsFrom(bundle).map((group) => [group.slug, group]));
   return slugs.flatMap((key) => {

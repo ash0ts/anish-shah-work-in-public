@@ -269,7 +269,7 @@ test("Work keeps the four-line calendar primary and paginates canonical work", a
     markup,
     /<details\b(?=[^>]*id="work-organizations")(?![^>]*\bopen(?:=|\s|>))[^>]*>/i,
   );
-  assert.match(markup, />Organizations<[\s\S]{0,160}>45</i);
+  assert.match(markup, />Organizations<[\s\S]{0,160}>42</i);
   assert.doesNotMatch(
     markup,
     /id="work-context-organizations-title"|Organizations in this view/i,
@@ -277,7 +277,7 @@ test("Work keeps the four-line calendar primary and paginates canonical work", a
   assert.equal(
     (markup.match(/href="\/work\?organization=[^"]+#work-index"/gi) ?? [])
       .length,
-    45,
+    42,
   );
   assert.equal((calendarBody.match(/<tr\b/g) ?? []).length, 4);
   assert.equal((calendarBody.match(/<td\b/g) ?? []).length, 24);
@@ -378,7 +378,7 @@ test("Work keeps the four-line calendar primary and paginates canonical work", a
   );
   assert.match(
     topicMarkup,
-    /id="work-index-title"[^>]*>Agent systems projects</i,
+    /id="work-index-title"[^>]*>AI agents projects</i,
   );
   assert.match(topicMarkup, /data-work-line=/i);
 
@@ -389,7 +389,7 @@ test("Work keeps the four-line calendar primary and paginates canonical work", a
   );
   assert.match(
     combinedMarkup,
-    /id="work-index-title"[^>]*>Agent systems · Software &amp; tools</i,
+    /id="work-index-title"[^>]*>AI agents · Software &amp; tools</i,
   );
   assert.doesNotMatch(combinedMarkup, /data-work-line=|data-work-body=/i);
 
@@ -562,6 +562,9 @@ test("repeat appearances display the full program period and credit each deliver
   assert.match(nj, /Nov 12\s*–\s*Dec 15, 2026/);
   const teaching = await pageText("guest-ml-teaching");
   assert.equal(occurrences(teaching, "Feb 15, 2024 · Guest instructor"), 2);
+  // Nothing from these classes is public, so the list is not called recordings or code.
+  assert.match(teaching, /\bSessions\b/);
+  assert.doesNotMatch(teaching, /Talks, recordings, and code/);
   assert.match(await pageText("snowflake-build-code-llama"), /Watch recording/);
 });
 
@@ -803,7 +806,7 @@ test("Home stays concise while About owns the bounded career chronology", async 
   const homeText = textFromMarkup(documentMarkup(await renderHtml("/")));
   assert.match(
     homeText,
-    /I build the systems that make AI agents useful after the demo/i,
+    /I build AI systems and teach people to build their own/i,
   );
   assert.doesNotMatch(
     homeText,
@@ -813,7 +816,8 @@ test("Home stays concise while About owns the bounded career chronology", async 
   const response = await fetch(`${BASE_URL}/about`, { redirect: "manual" });
   assert.equal(response.status, 200);
   const about = textFromMarkup(documentMarkup(await response.text()));
-  assert.match(about, /How the work developed/i);
+  assert.match(about, /Teaching/i);
+  assert.match(about, /Experience/i);
   assert.match(about, /2021–Now/i);
   assert.match(about, /2017–2021/i);
   assert.match(about, /2016–2019/i);

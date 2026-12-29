@@ -403,9 +403,11 @@ Work keeps Search and Topic visible, with Work type and Format on demand.
 Calendar year headings filter the existing scope; mobile year pagers only change
 which column is visible. The calendar, overview, search, and organizations all
 lead to one conditional, flat Project index. Existing query IDs remain stable.
-About keeps the personal narrative and chronology visible, with the reusable
-speaker bio and themes in a native disclosure. Copy and contact actions remain
-visible, and the speaker anchor expands the material after hydration.
+A project page lists each session once and keeps sources, materials, and related
+work in closed disclosures. Older session links still land on that session.
+About keeps the introduction, four teaching topics, and chronology visible, with
+the reusable speaker bio in a native disclosure. Copy and contact actions remain
+visible, and the speaker anchor expands the bio after hydration.
 
 The organization resolver remains a reviewed presentation layer rather than a
 relationship inference engine: hidden or empty work is removed before counts

@@ -29,7 +29,7 @@ const expectedDefinitionCounts = {
 };
 
 test("presentation facets use the compact reviewed vocabularies", () => {
-  assert.equal(records.length, 113);
+  assert.equal(records.length, 108);
   assert.equal(themeFacetDefinitions.length, expectedDefinitionCounts.theme);
   assert.equal(mediaFacetDefinitions.length, expectedDefinitionCounts.media);
   assert.equal(
@@ -93,8 +93,8 @@ test("facet counts are stable, multi-mapped, and select-ready", () => {
 
   assert.deepEqual(optionCounts("theme"), {
     "foundation-models": 42,
-    "ml-systems-infrastructure": 36,
-    "open-source-ecosystems": 23,
+    "ml-systems-infrastructure": 35,
+    "open-source-ecosystems": 18,
     "evaluation-observability": 38,
     "agent-systems": 28,
     "education-community": 28,
@@ -105,24 +105,24 @@ test("facet counts are stable, multi-mapped, and select-ready", () => {
     "live-session": 57,
     publication: 32,
     "recorded-media": 27,
-    software: 27,
+    software: 22,
     course: 6,
   });
   assert.deepEqual(optionCounts("ecosystem"), {
     "weights-biases": 68,
-    "open-source": 23,
+    "open-source": 18,
     "events-communities": 22,
     "learning-media": 12,
     google: 7,
     microsoft: 7,
     "mlops-community": 5,
-    nvidia: 5,
+    nvidia: 4,
     "data-compute-platforms": 20,
   });
   assert.deepEqual(optionCounts("contribution"), {
     "speaker-presenter": 37,
     "author-coauthor": 27,
-    "builder-contributor": 23,
+    "builder-contributor": 18,
     "instructor-educator": 18,
     "producer-reviewer": 4,
     "host-organizer": 4,

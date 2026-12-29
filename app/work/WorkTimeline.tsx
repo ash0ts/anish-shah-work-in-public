@@ -51,12 +51,7 @@ export function WorkTimeline({ query, records }: WorkTimelineProps) {
       id="work-calendar"
     >
       <header className={styles.header}>
-        <div>
-          <p>{SITE_COPY.work["timeline-eyebrow"]}</p>
-          <h2 id="work-timeline-title">
-            {SITE_COPY.work["timeline-title"]}
-          </h2>
-        </div>
+        <h2 id="work-timeline-title">{SITE_COPY.work["timeline-title"]}</h2>
         <p>{SITE_COPY.work["timeline-summary"]}</p>
       </header>
 

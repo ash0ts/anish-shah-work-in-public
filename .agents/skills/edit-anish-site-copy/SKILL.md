@@ -63,8 +63,9 @@ unrelated editorial field.
 - Home: show the requested measures with precise labels and a brief explanation.
   Full definitions and historical observations belong in Sources. Essential
   provenance stays visible; incomplete definitions are not invented.
-- About: preserve the approved personal story. The copyable speaker bio stays
-  third person and fact-checked; don't shorten it merely to match card copy.
+- About: a general résumé in three parts—current work, teaching, experience.
+  Name subjects, not individual products or recent projects. The copyable speaker
+  bio stays third person and fact-checked; don't shorten it to match card copy.
 - Play: keep personality, literal object navigation, attribution, consent,
   update dates, and useful recovery.
 - Privacy/Studio: simplify duplication without changing legal, retention,

@@ -82,49 +82,63 @@ test("the About copy deck carries one bounded, copyable speaker profile", async 
   );
   assert.match(
     source,
-    /## speaker-bio\nAnish Shah builds agent infrastructure and evaluation workflows at Weights & Biases, part of CoreWeave\. His engineering contributions span the W&B MCP Server's deployment and reliability, ARIA's streaming and recovery, and controlled studies of agent behavior\. His talks use that work to explain how to trace failures, test tool interfaces, and decide what the evidence supports\.\n\nHis path spans programming education, computer-vision research, analytics, recommendation systems, and production ML\. He develops hands-on curricula and co-taught Fully Connected's Your Agent Learned to Cheat lab, where participants traced reward shortcuts and repaired the tests that missed them\. He brings concrete implementations, experimental limits, and the engineering decisions behind them into each session\.(?:\n|$)/u,
+    /## speaker-bio\nAnish Shah builds AI systems and teaches people how to build, test, and run their own\. He works at Weights & Biases, part of CoreWeave, on tools for AI agents and ways to evaluate them\.\n\nHe has taught courses on prompting, evaluation, and agent engineering, and given guest lectures at UC Berkeley, Georgetown, NYU, and Columbia\. He also leads workshops for developers, students, and executives\. Before W&B, he worked on analytics, recommendation systems, and production machine learning at SAP\. He started out teaching programming at Temple University\.(?:\n|$)/u,
   );
   assert.match(
     source,
-    /## speaker-topic-agent-systems\nAgent systems & tool interfaces/u,
+    /## speaker-topic-agent-systems\nAI agents/u,
   );
   assert.match(
     source,
-    /## speaker-topic-agent-systems-description\nBuilding tool interfaces and recoverable conversations, with examples from MCP and ARIA\.(?:\n|$)/u,
+    /## speaker-topic-agent-systems-description\nTools, MCP, multi-step workflows, and the ways agents fail\.(?:\n|$)/u,
   );
   assert.match(
     source,
-    /## speaker-topic-evaluation-observability\nEvaluation & observability/u,
+    /## speaker-topic-evaluation-observability\nEvaluation & tracing/u,
   );
   assert.match(
     source,
-    /## speaker-topic-evaluation-observability-description\nTracing failures, testing judges, and checking what an agent evaluation can establish\.(?:\n|$)/u,
+    /## speaker-topic-evaluation-observability-description\nTest sets, LLM judges, human review, and traces that show why a run failed\.(?:\n|$)/u,
   );
   assert.match(
     source,
-    /## speaker-topic-education-community\nTechnical education & workshops/u,
+    /## speaker-topic-foundation-models\nLLMs & fine-tuning/u,
   );
   assert.match(
     source,
-    /## speaker-topic-education-community-description\nHands-on labs in reward shortcuts, fine-tuning, and traced experiment loops\.(?:\n|$)/u,
+    /## speaker-topic-foundation-models-description\nPrompting, retrieval, and fine-tuning open and hosted models\.(?:\n|$)/u,
+  );
+  assert.match(
+    source,
+    /## speaker-topic-ml-systems-infrastructure\nMLOps/u,
+  );
+  assert.match(
+    source,
+    /## speaker-topic-ml-systems-infrastructure-description\nExperiment tracking, reproducible training, model management, and deployment\.(?:\n|$)/u,
   );
   assert.match(source, /## speaker-copy-cta\nCopy speaker profile/u);
   assert.match(source, /## speaker-work-cta\nBrowse talks and workshops/u);
   assert.match(source, /## speaker-linkedin-cta\nContact on LinkedIn/u);
 });
 
-test("the About narrative keeps the approved career progression", async () => {
+test("About reads as a general introduction: present work, teaching, then career", async () => {
   const source = await readFile(
     new URL("../content/copy/pages/about.md", import.meta.url),
     "utf8",
   );
   assert.match(
     source,
-    /## body\nTeaching programming and working in computer-vision research came first\. That led into analytics, data science, recommendation systems, and production ML at SAP\. The path wasn’t especially tidy, but the same problem kept showing up: making complex technical systems easier to inspect, improve, and use\./u,
+    /## body\nAt Weights & Biases, part of CoreWeave, I work on AI agents, evaluation, fine-tuning, and MLOps\. Since 2021 I’ve taught machine learning and AI to engineers, students, and executives\.(?:\n|$)/u,
   );
   assert.match(
     source,
-    /## current-focus\nAt Weights & Biases, part of CoreWeave, I contribute to MCP deployment and reliability, ARIA's streaming and recovery, and evaluations that inspect agent behavior\. Lessons from that work become open-source tools, articles, courses, and hands-on workshops\.(?:\n|$)/u,
+    /## teaching-summary\nOnline courses, guest lectures at UC Berkeley, Georgetown, NYU, and Columbia, and hands-on workshops at conferences and community events\.(?:\n|$)/u,
   );
-  assert.match(source, /## career-heading\nHow the work developed\./u);
+  assert.match(source, /## career-heading\nExperience/u);
+  assert.match(
+    source,
+    /## career-summary\nThe path wasn’t especially tidy, but the same problem kept showing up: making complex technical systems easier to inspect, improve, and use\.(?:\n|$)/u,
+  );
+  // Individual products belong in Work. About names the subjects, not the releases.
+  assert.doesNotMatch(source, /ARIA|Fugue|Agent Lens|Learned to Cheat|MCP Server/u);
 });

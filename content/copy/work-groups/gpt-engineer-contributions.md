@@ -1,13 +1,13 @@
 <!-- copy-record: group:products:gpt-engineer -->
 
 ## display-title
-GPT Engineer upstream contributions
+W&B tracing guide for GPT Engineer
 
 ## short-title
-GPT Engineer contributions
+GPT Engineer tracing guide
 
 ## summary
-The GPT Engineer contribution consists of two pull requests.
+A user guide that shows how to trace and debug GPT Engineer runs in W&B.
 
 ## role-summary
-Contributed both upstream pull requests
+Open-source contributor

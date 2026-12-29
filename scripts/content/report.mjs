@@ -67,6 +67,7 @@ export function buildQualityReport({
     (item) => item.sourceRecord?.snapshotId === "snapshot:public-footprint-csv",
   ).length;
   const supplementalItemCount = ownerBundle.items.length - footprintItemCount;
+  const withdrawnItemCount = footprintRows.length - footprintItemCount;
   const entityCounts = [...countBy(ownerBundle.entities, (entity) => entity.kind).entries()]
     .sort((left, right) => left[0].localeCompare(right[0]))
     .map(([kind, count]) => `${kind} ${count}`)
@@ -95,7 +96,7 @@ Generated from four immutable source files plus reviewed canonical and presentat
 
 | Source | Plan baseline | Current parsed | Accounted |
 |---|---:|---:|---:|
-| Public footprint CSV | ${expectedFootprintRows} | ${footprintRows.length} | ${footprintItemCount} |
+| Public footprint CSV | ${expectedFootprintRows} | ${footprintRows.length} | ${footprintItemCount} published, ${withdrawnItemCount} withdrawn |
 | Impact metrics CSV | ${planBaselineImpactRows} | ${legacyMetricCount} | ${legacyMetricCount} |
 | Reviewed metric additions | — | ${reviewedMetricCount} | ${reviewedMetricCount} |
 | Public footprint Markdown | — | ${footprintSections.length} level-two sections | ${footprintSections.length} owner narrative blocks |
@@ -103,7 +104,7 @@ Generated from four immutable source files plus reviewed canonical and presentat
 
 The impact CSV has **${legacyMetricCount - planBaselineImpactRows} more rows** than the plan baseline. The importer preserves those immutable observations; separately reviewed aggregate additions do not rewrite the CSV.
 
-The canonical bundle also contains **${supplementalItemCount} reviewed supplemental records** from the supplied Markdown and versioned portfolio updates. Owner-reviewed descriptions may have no public materials; they never expose private links or masquerade as public code. Original footprint observations are unchanged.
+The canonical bundle also contains **${supplementalItemCount} reviewed supplemental records** from the supplied Markdown and versioned portfolio updates. Owner-reviewed descriptions may have no public materials; they never expose private links or masquerade as public code. Original footprint observations are unchanged; withdrawn rows stay in the CSV and are listed with a reason in the canonical curation.
 
 ## Footprint inventory
 
@@ -167,7 +168,7 @@ Completion floors, paid-organization associations, aggregate course-campaign lea
 - Stable opaque source-observation IDs are unique across all ${ownerBundle.items.length} items; legacy IDs and old route slugs remain aliases.
 - Every organization, entity, evidence, relation, collection, and metric subject reference resolves.
 - Every WorkGroup member, context entity, item, organization, and metric presentation reference resolves.
-- All ${footprintRows.length} footprint rows and ${impactRows.length} impact rows retain source-row fingerprints in the owner bundle.
+- All ${footprintItemCount} published footprint rows and ${impactRows.length} impact rows retain source-row fingerprints in the owner bundle.
 - Tool-call display values are validated against currency prefixes.
 - Item-detail metrics require an explicit item or canonical-entity subject; collection metrics are never inherited implicitly.
 - The public projection contains only \`public\` publication states and \`public_web\` evidence.

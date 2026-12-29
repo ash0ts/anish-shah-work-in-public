@@ -4,10 +4,10 @@
 MLOps with W&B and Microsoft Phi-2
 
 ## short-title
-MLOps with Phi-2
+MLOps with Microsoft Phi-2
 
 ## summary
-MLOps workflows for Microsoft Phi-2 using W&B experiment tooling.
+How to track and manage Phi-2 experiments with W&B.
 
 ## role-summary
 Session presenter

@@ -13,16 +13,16 @@ Executives built an AI agent and inspected traces to evaluate its decisions.
 Curriculum contributor and lab instructor
 
 ## detail-note
-Lorenzo taught the September 3 session. The December cohort used the Pending, Inc. exercise.
+Lorenzo Balderrama Porras taught the September 3 session.
 
 ## work-done-1
-Developed September’s PatchPilot material with Lorenzo Balderrama Porras and joined office hours on September 8.
+Developed the September material with Lorenzo Balderrama Porras and co-taught office hours on September 8.
 
 ## work-done-2
 Led the December 3 lab on building and evaluating an office agent.
 
 ## work-done-3
-Returned for office hours on December 8.
+Held office hours again on December 8.
 
 ## skill-1
 Curriculum design

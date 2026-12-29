@@ -7,13 +7,13 @@ Demo-generation tooling
 Demo-generation tooling
 
 ## summary
-An internal editor supports slide editing, rendering, and PDF export.
+An internal W&B tool for building demo slides and exporting them to PDF.
 
 ## role-summary
-Internal tooling contributor; implementation merged
+Internal tooling contributor
 
 ## detail-note
-The internal implementation merged in March. It includes slide editing, rendering, and PDF export. Merge is evidence of completed implementation, not proof of a public service launch.
+Merged in March for internal use.
 
 ## work-done-1
 Implemented slide editing, rendering, and PDF export.

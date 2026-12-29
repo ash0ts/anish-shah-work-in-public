@@ -198,16 +198,6 @@
   text-underline-offset: 0.2em;
 }
 
-.figure figcaption {
-  margin-top: 0.85rem;
-  color: var(--ink-muted);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
-  text-align: center;
-  text-transform: uppercase;
-}
-
 .supporting {
   padding: 0.8rem 0.2rem;
   font-size: 0.85rem;
@@ -274,11 +264,6 @@
     width: 2.3rem;
     height: 1px;
   }
-
-  .figure figcaption {
-    text-align: left;
-    padding-left: 3.7rem;
-  }
 }
 
 @media (forced-colors: active) {
@@ -305,9 +290,5 @@
 
   .figure {
     padding-top: 0;
-  }
-
-  .figure figcaption {
-    padding-left: 0;
   }
 }

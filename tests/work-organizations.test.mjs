@@ -11,6 +11,7 @@ import manifest from "../content/presentation/work-organizations.v1.json" with {
 const {
   contextualWorkOrganizationMarksFrom,
   parseWorkOrganizationManifest,
+  partnerNamesFrom,
   validateWorkOrganizationManifest,
   workOrganizationLabelForId,
   workOrganizationMarksFrom,
@@ -31,14 +32,14 @@ test("the curated organization contract resolves the reviewed employers, contrib
   const resolved = workOrganizationMarksFrom(publicBundle);
   const sections = workOrganizationSectionsFrom(publicBundle);
 
-  assert.equal(parsed.marks.length, 45);
+  assert.equal(parsed.marks.length, 42);
   assert.equal(resolved.length, parsed.marks.length);
   assert.deepEqual(
     sections.map(({ id, marks }) => [id, marks.length]),
     [
       ["built-at", 2],
-      ["contributed-to", 8],
-      ["presented-with-or-at", 35],
+      ["contributed-to", 3],
+      ["presented-with-or-at", 37],
     ],
   );
   assert(resolved.every(({ projectCount }) => projectCount > 0));
@@ -53,9 +54,9 @@ test("the curated organization contract resolves the reviewed employers, contrib
     ],
   );
   assert.equal(
-    resolved.find(({ id }) => id === "openai")?.logo,
+    resolved.find(({ id }) => id === "langchain")?.logo,
     null,
-    "A brand-page control without a verifiable raw asset keeps the fallback",
+    "A mark without a verifiable raw asset keeps the fallback",
   );
   assert.equal(
     resolved.find(({ id }) => id === "weights-biases")?.projectCount,
@@ -88,7 +89,7 @@ test("every declared project intersects the mark's reviewed source organizations
 test("strict validation rejects missing evidence and duplicate presentation identity", () => {
   const unsupported = structuredClone(manifest);
   unsupported.marks.find(({ id }) => id === "langchain").workGroupIds = [
-    "group:products:openai-cookbook",
+    "group:products:gpt-engineer",
   ];
   assert.throws(
     () => validateWorkOrganizationManifest(publicBundle, unsupported),
@@ -267,4 +268,38 @@ test("curated organization IDs produce reviewed human-readable labels", () => {
     "Org:Google Cloud Github",
   );
   assert.equal(workOrganizationLabelForId("github"), undefined);
+});
+
+test("project pages name each partner once and in full", () => {
+  assert.deepEqual(
+    partnerNamesFrom([
+      "Class Central",
+      "Fully Connected / W&B",
+      "Google Cloud + W&B",
+      "Weights & Biases",
+    ]),
+    ["Fully Connected", "Weights & Biases", "Google Cloud"],
+  );
+  assert.deepEqual(
+    partnerNamesFrom(["Weights & Biases", "Weights & Biases / GitHub"]),
+    ["Weights & Biases"],
+  );
+  // A pull request to another company's repository is not a partnership.
+  assert.deepEqual(partnerNamesFrom(["OpenAI / GitHub"]), ["OpenAI on GitHub"]);
+  assert.deepEqual(partnerNamesFrom(["GitHub"]), ["GitHub"]);
+  assert.deepEqual(partnerNamesFrom([]), []);
+
+  const names = new Map(
+    publicBundle.organizations.map(({ id, name }) => [id, name]),
+  );
+  for (const group of publicBundle.workGroups) {
+    const partners = partnerNamesFrom(
+      group.organizationIds.map((id) => names.get(id)),
+    );
+    assert.ok(partners.length, group.slug);
+    assert.equal(new Set(partners).size, partners.length, group.slug);
+    for (const partner of partners) {
+      assert.doesNotMatch(partner, / [/+] |\bW&B\b/, group.slug);
+    }
+  }
 });

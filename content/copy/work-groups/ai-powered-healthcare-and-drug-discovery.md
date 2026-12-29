@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:oc-fp-0022 -->
 
 ## display-title
-AI applications in healthcare and drug discovery
+AI in healthcare and drug discovery
 
 ## short-title
-Healthcare and drug-discovery AI
+AI in healthcare and drug discovery
 
 ## summary
-AI applications in healthcare and drug discovery, presented at a focused meetup.
+Uses of AI in healthcare and drug discovery, presented at a W&B meetup.
 
 ## role-summary
-Presented the meetup session
+Meetup speaker

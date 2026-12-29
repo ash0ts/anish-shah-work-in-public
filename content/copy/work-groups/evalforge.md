@@ -1,19 +1,16 @@
 <!-- copy-record: group:products:evalforge -->
 
 ## display-title
-EvalForge: generating aligned evaluation criteria
+EvalForge: generating evaluation criteria
 
 ## short-title
-EvalForge criteria generation
+EvalForge
 
 ## summary
-EvalForge implements EvalGen to generate and align evaluation criteria.
+EvalForge implements EvalGen, a method for generating evaluation criteria and aligning them with human judgment.
 
 ## role-summary
-Created the implementation
-
-## work-done-1
-Implemented EvalGen for generating and aligning evaluation criteria.
+Project creator
 
 ## skill-1
 EvalGen

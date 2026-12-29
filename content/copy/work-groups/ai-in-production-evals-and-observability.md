@@ -1,10 +1,10 @@
 <!-- copy-record: group:standalone:oc-fp-0033 -->
 
 ## display-title
-Production AI evaluation and observability
+AI in production: evals and observability
 
 ## short-title
-Evaluating production AI
+AI in production: evals and observability
 
 ## summary
 AI Tinkerers participants traced LLM calls in Weave, built evaluation datasets from logs and compared automated scores with human judgments.

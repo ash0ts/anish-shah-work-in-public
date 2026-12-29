@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:oc-fp-0026 -->
 
 ## display-title
-LLM judge construction with W&B
+Building an LLM judge with W&B
 
 ## short-title
-W&B LLM judge
+Building an LLM judge
 
 ## summary
-LLM judge construction demonstrated with W&B.
+How to build an LLM that grades another model’s output, shown at Microsoft Reactor.
 
 ## role-summary
-Presented the session
+Session presenter

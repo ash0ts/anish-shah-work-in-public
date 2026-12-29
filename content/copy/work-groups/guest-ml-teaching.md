@@ -1,13 +1,13 @@
 <!-- copy-record: group:portfolio:guest-ml-teaching -->
 
 ## display-title
-Guest teaching in ML and experiment tracking
+Guest lectures in machine learning
 
 ## short-title
-Guest lectures in ML
+Guest lectures in machine learning
 
 ## summary
-Nine guest sessions brought experiment tracking into machine learning courses at five schools.
+Nine guest lectures on experiment tracking at five schools.
 
 ## role-summary
 Guest instructor
@@ -16,13 +16,13 @@ Guest instructor
 UC Berkeley hosted four sessions in 2023 and 2024. Both New York classes took place on February 15, 2024. NorQuest College hosted sessions in September 2024 and January 2025.
 
 ## work-done-1
-Taught repeat sessions in UC Berkeley’s MIDS program and presented in Georgetown’s DSAN 6700 course.
+Gave four lectures in UC Berkeley’s data science master’s program (MIDS) and one at Georgetown (DSAN 6700).
 
 ## work-done-2
-Joined IBM for high-performance machine learning classes at NYU and Columbia University.
+Taught one class each at NYU and Columbia University, on high-performance machine learning with IBM.
 
 ## work-done-3
-Returned to NorQuest College’s AI Talks series for a second cohort.
+Spoke twice in NorQuest College’s AI Talks series.
 
 ## skill-1
 Experiment tracking

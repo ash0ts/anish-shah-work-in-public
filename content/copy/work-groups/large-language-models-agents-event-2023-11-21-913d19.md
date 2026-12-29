@@ -7,7 +7,7 @@ Large language model agents
 LLM agents
 
 ## summary
-Large language model agents are covered in a webinar and recording.
+A DataTalksClub webinar introducing agents built on large language models.
 
 ## role-summary
 Webinar speaker

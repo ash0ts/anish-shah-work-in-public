@@ -6,23 +6,14 @@ type FacetDefinition<Id extends string> = {
 };
 
 export const themeFacetDefinitions = [
-  { id: "foundation-models", label: "Foundation models" },
-  {
-    id: "ml-systems-infrastructure",
-    label: "ML systems & infrastructure",
-  },
-  { id: "open-source-ecosystems", label: "Open-source ecosystems" },
-  {
-    id: "evaluation-observability",
-    label: "Evaluation & observability",
-  },
-  { id: "agent-systems", label: "Agent systems" },
-  { id: "education-community", label: "Education & community" },
-  {
-    id: "retrieval-knowledge-systems",
-    label: "Retrieval & knowledge systems",
-  },
-  { id: "applied-ml", label: "Applied ML" },
+  { id: "foundation-models", label: "LLMs & fine-tuning" },
+  { id: "ml-systems-infrastructure", label: "MLOps" },
+  { id: "open-source-ecosystems", label: "Open source" },
+  { id: "evaluation-observability", label: "Evaluation & tracing" },
+  { id: "agent-systems", label: "AI agents" },
+  { id: "education-community", label: "Teaching & community" },
+  { id: "retrieval-knowledge-systems", label: "RAG & retrieval" },
+  { id: "applied-ml", label: "Health care" },
 ] as const satisfies readonly FacetDefinition<string>[];
 
 export const mediaFacetDefinitions = [

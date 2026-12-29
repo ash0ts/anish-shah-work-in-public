@@ -7,7 +7,7 @@ RAG systems from prototype to production
 Production RAG systems
 
 ## summary
-A webinar and recording cover production-ready RAG systems.
+What it takes to make a retrieval-augmented generation (RAG) system ready for production.
 
 ## role-summary
-Presented the webinar
+Webinar presenter

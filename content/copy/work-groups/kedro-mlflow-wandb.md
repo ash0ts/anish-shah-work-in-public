@@ -4,16 +4,13 @@
 Comparing Kedro, MLflow, and W&B
 
 ## short-title
-Kedro, MLflow, and W&B
+Comparing Kedro, MLflow, and W&B
 
 ## summary
-Kedro, MLflow, and W&B are compared through a Spotify MLOps project.
+A comparison of three MLOps tools on one Spotify recommendation project.
 
 ## role-summary
 Report author
-
-## work-done-1
-Compared MLOps tools through a Spotify recommendation project.
 
 ## skill-1
 Kedro

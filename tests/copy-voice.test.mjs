@@ -136,7 +136,7 @@ test("the complete deck obeys public first-person and density budgets", async ()
   assert.deepEqual(report.errors, []);
 
   const summaries = Object.values(deck.workGroups).map((group) => group.summary);
-  assert.equal(summaries.length, 113);
+  assert.equal(summaries.length, 108);
   assert(
     summaries.every(
       (summary) =>
@@ -217,9 +217,9 @@ test("surface budgets reject first-person drift and dense page copy", () => {
       value: Array.from({ length: 50 }, () => "systems").join(" "),
     }),
     entry({
-      key: "about.current-focus",
+      key: "about.teaching-summary",
       surface: "about",
-      field: "current-focus",
+      field: "teaching-summary",
       value: Array.from({ length: 51 }, () => "evaluation").join(" "),
     }),
   ]);
@@ -404,6 +404,11 @@ test("duplicate narrative sentences fail across public surfaces", () => {
     }),
   ]);
   assert(!rules(metadataRepeat).includes("duplicate-sentence"));
+
+  const about = (field) => entry({ key: `about.${field}`, surface: "about", field, value: repeated });
+  const home = entry({ key: "home.profile-headline", field: "profile-headline", value: repeated });
+  assert(!rules(auditCopyVoice([home, about("headline")])).includes("duplicate-sentence"));
+  assert(rules(auditCopyVoice([home, about("description")])).includes("duplicate-sentence"));
 });
 
 test("Play titles use the literal object names associated with each category", () => {

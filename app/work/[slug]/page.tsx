@@ -8,6 +8,7 @@ import { SupportingDisclosureBehavior } from "@/components/SupportingDisclosureB
 import { isKnownUnavailablePublicUrl } from "@/lib/public-url-health";
 import {
   findWorkGroupBySlugFrom,
+  publicWorkGroupsFrom,
   workBuckets,
   workGroupForEntityFrom,
   workGroupPeriodLabel,
@@ -28,7 +29,8 @@ import {
   workThemeFacetLabel,
 } from "@/lib/work-facets";
 import { workArchiveRecordsFrom } from "@/lib/work-index";
-import { visibleDiscoveryLinks } from "@/lib/work-discovery";
+import { relatedProjectLinks } from "@/lib/work-discovery";
+import { partnerNamesFrom } from "@/lib/work-organizations";
 import { requestCspNonce } from "@/lib/server/csp";
 import {
   absoluteSiteUrl,
@@ -39,6 +41,7 @@ import {
 } from "@/lib/seo";
 import type {
   AnishContentBundle,
+  CanonicalEntity,
   ContentDate,
   EvidenceSource,
   PortfolioItem,
@@ -169,13 +172,14 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
       : undefined) ?? items[0]!;
   const memberEntities = group.memberEntityIds
     .map((id) => entityById.get(id))
-    .filter((entity) => Boolean(entity));
+    .filter((entity) => entity !== undefined);
   const evidence = evidenceForItems(bundle, items);
   const presentation = workGroupCopyFor(group.id);
   const detailNote = presentation?.detailNote;
-  const primaryArtifact = [primary, ...items].find((item) =>
-    item.urls.some(({ url }) => !isKnownUnavailablePublicUrl(url)),
-  ) ?? primary;
+  const primaryArtifact =
+    [primary, ...items].find((item) => publicArtifactUrl(item)) ?? primary;
+  // The header already says when nothing is public, so the list need not repeat it.
+  const hasPublicArtifact = Boolean(publicArtifactUrl(primaryArtifact));
   const ownerReviewed = primary.evidenceIds.includes("evidence:methodology:owner-reviewed-work");
   const directSubjects = new Set([
     group.id,
@@ -185,7 +189,7 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
   const contextSubjects = new Set([
     ...group.programEntityIds,
     ...group.contextEntityIds,
-    ...memberEntities.flatMap((entity) => entity?.parentEntityIds ?? []),
+    ...memberEntities.flatMap((entity) => entity.parentEntityIds),
   ]);
   const outcomes = publicMetricsFrom(bundle).filter(
     (metric) =>
@@ -197,20 +201,14 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
       contextSubjects.has(metric.subjectId) &&
       metric.displaySurfaces.includes("collection"),
   );
-  const organizationCandidates = group.organizationIds
-    .map(
-      (id) =>
-        bundle.organizations.find((organization) => organization.id === id)
-          ?.name,
-    )
-    .filter((name): name is string => Boolean(name))
-    .map((name) => name.replace(" / GitHub", " · GitHub"));
-  const organizations = [...new Set(organizationCandidates)].filter(
-    (name, _index, all) =>
-      !all.some(
-        (candidate) =>
-          candidate !== name && candidate.startsWith(`${name} ·`),
-      ),
+  const organizations = partnerNamesFrom(
+    group.organizationIds
+      .map(
+        (id) =>
+          bundle.organizations.find((organization) => organization.id === id)
+            ?.name,
+      )
+      .filter((name): name is string => Boolean(name)),
   );
   const bucket =
     workBuckets.find((candidate) => candidate.id === group.bucket)?.title ??
@@ -224,13 +222,26 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
   const topicFacets = archiveRecord
     ? workFacetsForRecord(archiveRecord).theme.slice(0, 3)
     : [];
-  const additionalItems = items.filter((item) => item.id !== primary.id);
-  const relatedProjects = visibleDiscoveryLinks(bundle, "related", group.slug);
+  // A project with several sessions lists all of them. A project with one
+  // session lists only its other forms, because the header already names it.
+  const hasSeveralParts = memberEntities.length > 1 && items.length > 1;
+  const listedItems = hasSeveralParts
+    ? items
+    : items.filter((item) => item.id !== primary.id);
+  const entityAnchors = entityAnchorsFor(
+    memberEntities,
+    listedItems,
+    primary.id,
+  );
+  const relatedProjects = relatedProjectLinks(bundle, group.slug);
+  const itemsWithTheirOwnProject = new Set(
+    publicWorkGroupsFrom(bundle).flatMap((candidate) => candidate.itemIds),
+  );
   const relatedContextItems = [
     ...new Map(
       [...group.programEntityIds, ...group.contextEntityIds]
         .flatMap((entityId) => entityById.get(entityId)?.itemIds ?? [])
-        .filter((itemId) => !group.itemIds.includes(itemId))
+        .filter((itemId) => !itemsWithTheirOwnProject.has(itemId))
         .map((itemId) => itemById.get(itemId))
         .filter(
           (item): item is PortfolioItem =>
@@ -291,7 +302,6 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
     presentation?.workDone?.length || presentation?.impact?.length || presentation?.skills?.length ||
     topicFacets.length ||
       outcomes.length ||
-      memberEntities.length > 1 ||
       context.length,
   );
 
@@ -314,6 +324,9 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
             <span>{workGroupPeriodLabel(group)}</span>
           </div>
         </div>
+        {hasSeveralParts
+          ? null
+          : entityAnchors.get(primary.id)?.map((id) => <span id={id} key={id} />)}
         <h1>{group.title}</h1>
         <div className={styles.intro}>
           <p>{group.summary}</p>
@@ -330,7 +343,7 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
         />
         <Fact
           label={SITE_COPY.work["detail-organization"]}
-          value={organizations.join(" / ") || "Independent"}
+          value={organizations.join(", ") || "Independent"}
         />
       </dl>
 
@@ -381,32 +394,6 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
               </section>
             ) : null}
 
-            {memberEntities.length > 1 ? (
-              <section
-                className={styles.members}
-                aria-labelledby="members-title"
-              >
-                <details className={styles.supportingDisclosure} data-supporting-disclosure>
-                <summary><strong id="members-title">{SITE_COPY.work["detail-included"]}</strong></summary>
-                <ol>
-                  {memberEntities.map((entity) =>
-                    entity ? (
-                      <li id={entity.id} key={entity.id}>
-                        <span>
-                          {formatDate(entity.representativeDate)} · {entity.role}
-                        </span>
-                        <h3>{entity.displayTitle}</h3>
-                        {entity.summary && entity.summary !== group.summary && entity.summary !== entity.displayTitle ? (
-                          <p>{entity.summary}</p>
-                        ) : null}
-                      </li>
-                    ) : null,
-                  )}
-                </ol>
-                </details>
-              </section>
-            ) : null}
-
             {context.length ? (
               <section
                 className={styles.context}
@@ -430,7 +417,6 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
                 data-supporting-disclosure
               >
                 <summary>
-                  <span className={styles.sectionLabel}>Sources</span>
                   <strong aria-level={2} id="evidence-title" role="heading">
                     {SITE_COPY.work["detail-sources"]}
                   </strong>
@@ -466,76 +452,84 @@ export default async function WorkDetailPage({ params }: WorkDetailProps) {
         </div>
       ) : null}
 
-      {additionalItems.length ? (
-        <section
-          className={styles.appearances}
-          aria-labelledby="appearances-title"
-        >
-          <details
-            className={styles.supportingDisclosure}
-            data-supporting-disclosure
-          >
-            <summary>
-              <span className={styles.sectionLabel}>More from this project</span>
-              <strong aria-level={2} id="appearances-title" role="heading">
-                {SITE_COPY.work["detail-materials"]}
-              </strong>
-              <i aria-hidden="true">{additionalItems.length}</i>
-            </summary>
-            <ol>
-              {additionalItems.map((item) => (
-                <li id={item.id} key={item.id}>
-                  <div className={styles.formMeta}>
-                    <span>{formatDate(item.date)}</span>
-                    <span>{humanizeWorkFilter(item.entityRole)}</span>
-                  </div>
-                  <h3>{appearanceTitle(item, group, primary)}</h3>
-                  <p>{item.role}</p>
-                  <PublicArtifactLink item={item} />
-                </li>
-              ))}
-            </ol>
-          </details>
-        </section>
-      ) : null}
+      {listedItems.length || relatedContextItems.length || relatedProjects.length ? (
+        <div className={styles.more}>
+          {listedItems.length ? (
+            <section aria-labelledby="appearances-title">
+              <details
+                className={styles.supportingDisclosure}
+                data-supporting-disclosure
+              >
+                <summary>
+                  <strong aria-level={2} id="appearances-title" role="heading">
+                    {hasSeveralParts && !hasPublicArtifact
+                      ? SITE_COPY.work["detail-sessions"]
+                      : SITE_COPY.work["detail-materials"]}
+                  </strong>
+                  <i aria-hidden="true">{listedItems.length}</i>
+                </summary>
+                <ol>
+                  {listedItems.map((item) => {
+                    const anchors = entityAnchors.get(item.id) ?? [];
+                    const isPrimary = item.id === primary.id;
+                    return (
+                      <li id={isPrimary ? anchors[0] : item.id} key={item.id}>
+                        {(isPrimary ? anchors.slice(1) : anchors).map((id) => (
+                          <span id={id} key={id} />
+                        ))}
+                        <p className={styles.formMeta}>
+                          {formatDate(item.date)} · {item.role}
+                        </p>
+                        <h3>{appearanceTitle(item, group)}</h3>
+                        {hasPublicArtifact ? <PublicArtifactLink item={item} /> : null}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </details>
+            </section>
+          ) : null}
 
-      {relatedContextItems.length || relatedProjects.length ? (
-        <section
-          className={styles.appearances}
-          aria-labelledby="related-context-title"
-        >
-          <details
-            className={styles.supportingDisclosure}
-            data-supporting-disclosure
-          >
-            <summary>
-              <span className={styles.sectionLabel}>Related work</span>
-              <strong aria-level={2} id="related-context-title" role="heading">
-                {SITE_COPY.work["detail-related"]}
-              </strong>
-              <i aria-hidden="true">{relatedContextItems.length + relatedProjects.length}</i>
-            </summary>
-            <ol>
-              {relatedProjects.map(({ href, title }) => (
-                <li key={href}><Link href={href} prefetch={false}>{title}</Link></li>
-              ))}
-              {relatedContextItems.map((item) => (
-                <li id={item.id} key={item.id}>
-                  <div className={styles.formMeta}>
-                    <span>{formatDate(item.date)}</span>
-                    <span>{humanizeWorkFilter(item.type)}</span>
-                  </div>
-                  <h3>{item.displayTitle}</h3>
-                  <p>
-                    Related context only. It is not another version of this
-                    project.
-                  </p>
-                  <PublicArtifactLink item={item} />
-                </li>
-              ))}
-            </ol>
-          </details>
-        </section>
+          {relatedContextItems.length || relatedProjects.length ? (
+            <section aria-labelledby="related-context-title">
+              <details
+                className={styles.supportingDisclosure}
+                data-supporting-disclosure
+              >
+                <summary>
+                  <strong
+                    aria-level={2}
+                    id="related-context-title"
+                    role="heading"
+                  >
+                    {SITE_COPY.work["detail-related"]}
+                  </strong>
+                  <i aria-hidden="true">
+                    {relatedContextItems.length + relatedProjects.length}
+                  </i>
+                </summary>
+                <ol>
+                  {relatedProjects.map(({ href, title }) => (
+                    <li key={href}>
+                      <h3>
+                        <Link href={href} prefetch={false}>{title}</Link>
+                      </h3>
+                    </li>
+                  ))}
+                  {relatedContextItems.map((item) => (
+                    <li id={item.id} key={item.id}>
+                      <p className={styles.formMeta}>
+                        {formatDate(item.date)} · {humanizeWorkFilter(item.type)}
+                      </p>
+                      <h3>{item.displayTitle}</h3>
+                      <PublicArtifactLink item={item} />
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            </section>
+          ) : null}
+        </div>
       ) : null}
     </main>
   );
@@ -586,16 +580,29 @@ function WorkBullets({ title, values }: { title: string; values?: readonly strin
   </section>;
 }
 
-function appearanceTitle(
-  item: PortfolioItem,
-  group: WorkGroup,
-  primary: PortfolioItem,
+function appearanceTitle(item: PortfolioItem, group: WorkGroup) {
+  return item.displayTitle === group.title
+    ? humanizeWorkFilter(item.type)
+    : item.displayTitle;
+}
+
+/**
+ * Older links point at a session's entity ID. Each one lands on that session's
+ * entry, or on the page header when the session has no entry of its own.
+ */
+function entityAnchorsFor(
+  entities: readonly CanonicalEntity[],
+  listedItems: readonly PortfolioItem[],
+  headerId: string,
 ) {
-  const title =
-    item.displayTitle === group.title
-      ? humanizeWorkFilter(item.type)
-      : item.displayTitle;
-  return item.id === primary.id ? `${title} · primary form` : title;
+  const anchors = new Map<string, string[]>();
+  if (entities.length < 2) return anchors;
+  for (const entity of entities) {
+    const targetId =
+      listedItems.find(({ id }) => entity.itemIds.includes(id))?.id ?? headerId;
+    anchors.set(targetId, [...(anchors.get(targetId) ?? []), entity.id]);
+  }
+  return anchors;
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -650,6 +657,10 @@ function formatDate(date: ContentDate) {
   }).format(new Date(`${normalized}T00:00:00Z`));
 }
 
+function publicArtifactUrl(item: PortfolioItem) {
+  return item.urls.find(({ url }) => !isKnownUnavailablePublicUrl(url));
+}
+
 function PublicArtifactLink({
   item,
   primary = false,
@@ -657,9 +668,7 @@ function PublicArtifactLink({
   item: PortfolioItem;
   primary?: boolean;
 }) {
-  const url = item.urls.find(({ url: candidate }) =>
-    !isKnownUnavailablePublicUrl(candidate),
-  );
+  const url = publicArtifactUrl(item);
   if (!url) {
     return (
       <span className={styles.historicalLink}>

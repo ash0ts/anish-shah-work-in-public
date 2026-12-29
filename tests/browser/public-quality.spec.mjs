@@ -40,13 +40,13 @@ test("clearer signals and project notes retain keyboard, source and history acce
   await signals.first().getByRole("link", {name:/Source & definition/}).click();
   await expect(page.getByRole("heading", {level:1})).toBeVisible();
   await page.goto("/work/wandb-mcp-server");
-  for (const title of ["Work done", "Impact", "Skills / tools"]) {
+  for (const title of ["Work done", "Skills / tools"]) {
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
   }
   await expect(page.getByText("5,000+", {exact:true})).toBeVisible();
   await expect(page.getByText("WREUs", {exact:true})).toBeVisible();
   await expect(page.getByText("≈4,800", {exact:true})).not.toBeVisible();
-  await page.getByText("Earlier observations", {exact:true}).click();
+  await page.getByText("Earlier figures", {exact:true}).click();
   await expect(page.getByText("≈4,800", {exact:true})).toBeVisible();
   for (const width of [320,390,768,1024,1440,1920]) {
     await page.setViewportSize({width,height:900});
@@ -56,7 +56,7 @@ test("clearer signals and project notes retain keyboard, source and history acce
   // Chromium can switch the background before repainting the disclosure labels.
   // Verify both labels adopted the system text color before the full Axe scan.
   const labels = page.locator(
-    'section:is([aria-labelledby="appearances-title"], [aria-labelledby="related-context-title"]) > details > summary > span',
+    'section:is([aria-labelledby="appearances-title"], [aria-labelledby="related-context-title"]) > details > summary > i',
   );
   await expect(labels).toHaveCount(2);
   await expect.poll(() => labels.evaluateAll(nodes =>
@@ -78,7 +78,7 @@ test("clearer disclosures remain usable without JavaScript", async ({browser}) =
   await page.locator("[data-signal-circuit] summary").first().click();
   await expect(page.getByText("Tool calls through the W&B MCP Server.", {exact:true})).toBeVisible();
   await page.goto("/work/wandb-mcp-server");
-  await page.getByText("Earlier observations", {exact:true}).click();
+  await page.getByText("Earlier figures", {exact:true}).click();
   await expect(page.getByText("≈4,800", {exact:true})).toBeVisible();
   expect((await pageOverflow(page)).documentWidth).toBeLessThanOrEqual(321);
   await context.close();
@@ -91,11 +91,11 @@ test("October projects retain semantic evidence and honest nonpublic-material st
   const auditContext = await browser.newContext();
   const auditPage = await auditContext.newPage();
   const projects = [
-    ["aria", "ARIA: durable conversations and evaluation", false],
+    ["aria", "ARIA, the research agent inside Weights & Biases", false],
     ["agent-lens-evaluation", "Agent Lens: failure analysis and judge evaluation", false],
     ["your-agent-learned-to-cheat", "Your Agent Learned to Cheat", false],
     ["autoresearch-labs", "AutoResearch labs", true],
-    ["rl-fine-tuning-workshop", "RL fine-tuning workshop", true],
+    ["rl-fine-tuning-workshop", "Reinforcement learning fine-tuning workshop", true],
     ["demo-generation-tooling", "Demo-generation tooling", true],
   ];
   for (const [slug, title, nonpublic] of projects) {
@@ -120,10 +120,10 @@ test("October projects retain semantic evidence and honest nonpublic-material st
   }
   await page.goto("/work/agent-lens-evaluation");
   await page.locator("details > summary").filter({ hasText: "Sources" }).click();
-  await expect(page.getByText(/Thresholds and output formats differ/)).toBeVisible();
+  await expect(page.getByText(/neither ranks the models in general/)).toBeVisible();
   await page.goto("/sources#owner-reviewed-work");
   await page.locator("#owner-reviewed-work > summary").click();
-  await expect(page.getByText(/not independently inspectable source code/)).toBeVisible();
+  await expect(page.getByText(/materials are not public, so readers can’t inspect them/)).toBeVisible();
   await context.close();
   await auditContext.close();
 });
@@ -208,9 +208,9 @@ test("About and Work load only approved first-party brand artwork", async ({
   }
 
   await page.locator("#work-organizations > summary").click();
-  const openAiFallback = page.getByRole("link", { name: /^OpenAI:/u });
-  await expect(openAiFallback.getByText("OpenAI", { exact: true })).toBeVisible();
-  await expect(openAiFallback.locator("img")).toHaveCount(0);
+  const textFallback = page.getByRole("link", { name: /^LangChain:/u });
+  await expect(textFallback.getByText("LangChain", { exact: true })).toBeVisible();
+  await expect(textFallback.locator("img")).toHaveCount(0);
   expect(remoteImageRequests).toEqual([]);
 });
 
@@ -246,19 +246,22 @@ test("the About speaker profile copies bounded visible text and preserves focus"
     () => globalThis.__copiedSpeakerProfile,
   );
   expect(copied).toContain(
-    "Anish Shah builds agent infrastructure and evaluation workflows",
+    "Anish Shah builds AI systems and teaches people how to build, test, and run their own.",
   );
   expect(copied).toContain(
-    "His path spans programming education, computer-vision research, analytics, recommendation systems, and production ML.",
+    "Before W&B, he worked on analytics, recommendation systems, and production machine learning at SAP.",
   );
   expect(copied).toContain(
-    "• Agent systems & tool interfaces — Building tool interfaces and recoverable conversations, with examples from MCP and ARIA.",
+    "• AI agents — Tools, MCP, multi-step workflows, and the ways agents fail.",
   );
   expect(copied).toContain(
-    "• Evaluation & observability — Tracing failures, testing judges, and checking what an agent evaluation can establish.",
+    "• Evaluation & tracing — Test sets, LLM judges, human review, and traces that show why a run failed.",
   );
   expect(copied).toContain(
-    "• Technical education & workshops — Hands-on labs in reward shortcuts, fine-tuning, and traced experiment loops.",
+    "• LLMs & fine-tuning — Prompting, retrieval, and fine-tuning open and hosted models.",
+  );
+  expect(copied).toContain(
+    "• MLOps — Experiment tracking, reproducible training, model management, and deployment.",
   );
   expect(copied).toMatch(
     /Contact on LinkedIn: https:\/\/www\.linkedin\.com\/in\/anish-shah\/?/u,
@@ -300,12 +303,12 @@ test("the About speaker profile copies bounded visible text and preserves focus"
   );
   await expect(
     failurePage.getByText(
-      /Anish Shah builds agent infrastructure and evaluation workflows/,
+      /Anish Shah builds AI systems and teaches people how to build/,
     ),
   ).toBeVisible();
   await expect(
     failurePage.getByText(
-      "Building tool interfaces and recoverable conversations, with examples from MCP and ARIA.",
+      "Tools, MCP, multi-step workflows, and the ways agents fail.",
       { exact: true },
     ),
   ).toBeVisible();
@@ -763,7 +766,7 @@ test("mobile Work keeps primary filter actions readable at 320px", async ({
   await expect(organizationLens).toHaveAttribute("open", "");
   await expect(
     organizationLens.locator('[data-variant="directory"]:visible'),
-  ).toHaveCount(45);
+  ).toHaveCount(42);
   const employer = organizationLens.getByRole("link", { name: /^CoreWeave:/ });
   await expect(employer.locator('[data-relationship="built-at"]')).toBeVisible();
   await expect(employer.locator('[data-relationship="presented-with-or-at"]')).toBeVisible();
@@ -1115,12 +1118,12 @@ test("public routes retain semantic fallbacks without JavaScript", async ({ brow
   await page.locator("#speaker-profile > summary").click();
   await expect(
     page.getByText(
-      /Anish Shah builds agent infrastructure and evaluation workflows/,
+      /Anish Shah builds AI systems and teaches people how to build/,
     ),
   ).toBeVisible();
   await expect(
     page.getByText(
-      "Tracing failures, testing judges, and checking what an agent evaluation can establish.",
+      "Test sets, LLM judges, human review, and traces that show why a run failed.",
       { exact: true },
     ),
   ).toBeVisible();
@@ -1141,7 +1144,7 @@ test("public routes retain semantic fallbacks without JavaScript", async ({ brow
   await expect(organizations).toHaveAttribute("open", "");
   await expect(
     organizations.locator('[data-variant="directory"]'),
-  ).toHaveCount(45);
+  ).toHaveCount(42);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(391);

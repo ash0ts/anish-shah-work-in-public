@@ -1,28 +1,28 @@
 <!-- copy-record: group:portfolio:aria -->
 
 ## display-title
-ARIA: durable conversations and evaluation
+ARIA, the research agent inside Weights & Biases
 
 ## short-title
 ARIA
 
 ## summary
-Durable streaming, recovery, and conversation state for agent workflows, with production-aligned evaluations.
+An AI agent that investigates machine learning experiments for W&B users.
 
 ## role-summary
-Streaming, recovery, and conversation-state contributor
+Engineering contributor and article author
 
 ## detail-note
-The engineering contribution covers streaming, recovery, cross-tab chat state, and conversation history. The architecture article carries The CoreWeave Team byline; the benchmark article is by Anish. These sources do not imply sole ownership of ARIA.
+ARIA is a team project. Anish wrote the benchmark article and contributed to the architecture article, published under The CoreWeave Team.
 
 ## work-done-1
-Implemented durable streaming and recovery across the backend and frontend.
+Made ARIA’s replies resume after a dropped connection, in both the backend and the frontend.
 
 ## work-done-2
-Improved cross-tab chat state and conversation history.
+Improved conversation history and kept chats in sync across browser tabs.
 
 ## work-done-3
-Contributed production-aligned evaluations and technical writing.
+Helped build its evaluations and wrote about how they work.
 
 ## skill-1
 Streaming

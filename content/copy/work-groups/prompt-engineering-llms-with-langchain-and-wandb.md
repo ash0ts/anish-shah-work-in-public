@@ -7,13 +7,10 @@ Prompt engineering with LangChain and W&B
 Prompt engineering with LangChain
 
 ## summary
-The guide instruments LangChain prompt workflows with W&B tracking.
+How to write and track LangChain prompts with W&B.
 
 ## role-summary
 Guide author
-
-## work-done-1
-Wrote a guide to instrumenting LangChain prompt workflows.
 
 ## skill-1
 LangChain

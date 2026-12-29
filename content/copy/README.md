@@ -5,9 +5,9 @@ It cannot change facts, IDs, routes, URLs, metrics, evidence, relationships,
 visibility, ordering, connector policy, privacy language, or application
 behavior.
 
-`pages/about.md` owns the About biography, speaker-profile prose, headings,
-and calls to action. Biography, speaker bio, and speaker topic labels and
-descriptions require owner fact-checking. The reviewed career presentation manifest—not the copy
+`pages/about.md` owns the About introduction, teaching summary and topics,
+speaker-profile prose, headings, and calls to action. The introduction, speaker
+bio, and topic labels and descriptions require owner fact-checking. The reviewed career presentation manifest—not the copy
 deck—owns chronology periods, organizations, trajectory labels, and brand
 provenance. The speaker bio is the one deliberate third-person exception to
 the site's personal narrative voice because event organizers need copy that

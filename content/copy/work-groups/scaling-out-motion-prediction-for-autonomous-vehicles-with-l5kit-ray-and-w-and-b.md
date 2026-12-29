@@ -4,16 +4,13 @@
 Scaling motion prediction with L5Kit, Ray, and W&B
 
 ## short-title
-Autonomous vehicle motion prediction
+Motion prediction for autonomous vehicles
 
 ## summary
-L5Kit, Ray, and W&B scale motion-prediction experiments across an article and demo.
+How to scale out motion-prediction training for autonomous vehicles with L5Kit and Ray.
 
 ## role-summary
 Article author and demo repository owner
-
-## work-done-1
-Authored the article and supporting motion-prediction demo.
 
 ## skill-1
 L5Kit

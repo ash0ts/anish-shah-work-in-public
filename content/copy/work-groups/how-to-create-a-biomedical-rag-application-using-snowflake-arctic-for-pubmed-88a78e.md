@@ -4,16 +4,13 @@
 PubMed RAG with Snowflake Arctic and Weave
 
 ## short-title
-Snowflake Arctic for PubMed RAG
+PubMed RAG with Snowflake Arctic
 
 ## summary
-Snowflake Arctic and Weave implement PubMed RAG across an article and demo.
+A guide and demo that search PubMed papers and answer questions with Snowflake Arctic and Weave.
 
 ## role-summary
-Wrote the guide and owns the demo repository
-
-## work-done-1
-Authored the guide and supporting PubMed RAG demo.
+Guide and demo author
 
 ## skill-1
 Snowflake Arctic

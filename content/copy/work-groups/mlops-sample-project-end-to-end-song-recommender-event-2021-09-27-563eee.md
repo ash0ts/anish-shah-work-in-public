@@ -7,13 +7,10 @@ End-to-end MLOps song recommender
 MLOps song recommender
 
 ## summary
-Song recommendation anchors an end-to-end MLOps capstone and presentation.
+An end-to-end MLOps project that recommends songs, built as a FourthBrain capstone.
 
 ## role-summary
 Project author and capstone presenter
-
-## work-done-1
-Built and presented an end-to-end song-recommendation capstone.
 
 ## skill-1
 Recommendation systems

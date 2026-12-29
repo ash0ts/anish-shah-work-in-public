@@ -7,7 +7,7 @@ Evaluating production RAG with Gemini and Weave
 Production RAG with Gemini
 
 ## summary
-Production-ready RAG iterations pair Gemini with W&B Weave evaluation.
+How to improve a RAG application step by step with Gemini and Weave evaluations.
 
 ## role-summary
 Meetup workshop presenter

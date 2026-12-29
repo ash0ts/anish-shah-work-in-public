@@ -4,16 +4,13 @@
 Saving and reloading scikit-learn classifiers
 
 ## short-title
-Persisting scikit-learn classifiers
+Saving scikit-learn classifiers
 
 ## summary
-Classifier persistence and reloading with scikit-learn.
+How to save a trained scikit-learn classifier to disk and load it again.
 
 ## role-summary
 Guide author
-
-## work-done-1
-Documented classifier persistence and reloading.
 
 ## skill-1
 scikit-learn

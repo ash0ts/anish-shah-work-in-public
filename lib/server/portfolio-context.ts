@@ -3,7 +3,7 @@ import { projectGroups, studyCopy } from "../play-project-copy";
 import { SITE_COPY, workGroupCopyFor } from "../copy";
 import { SIDE_PROJECTS, studyHref, type SideProject } from "../play-side-projects";
 import { isKnownUnavailablePublicUrl } from "../public-url-health";
-import { themeFacetDefinitions, workThemesForTopics } from "../work-facets";
+import { themeFacetDefinitions, workThemesForTopics, type ThemeFacetId } from "../work-facets";
 import { publicWorkGroupsFrom } from "../work-groups";
 import { validatePublicProjection } from "./editorial-policy";
 
@@ -70,9 +70,22 @@ function publicArtifact(source: EvidenceSource) {
   return host.includes(".") && !/\.(?:\d+|local|internal|localhost|ts\.net)$/i.test(host);
 }
 
+// Topic names from before the labels were simplified. Agents may still send them.
+const formerTopicNames: Record<ThemeFacetId, string> = {
+  "foundation-models": "foundation models",
+  "ml-systems-infrastructure": "ml systems & infrastructure",
+  "open-source-ecosystems": "open-source ecosystems",
+  "evaluation-observability": "evaluation & observability",
+  "agent-systems": "agent systems",
+  "education-community": "education & community",
+  "retrieval-knowledge-systems": "retrieval & knowledge systems",
+  "applied-ml": "applied ml",
+};
+
 function workCandidates(bundle: AnishContentBundle, selector: Selector) {
   const theme = "topic" in selector && themeFacetDefinitions.find(
-    ({ id, label }) => id === selector.topic || label.toLowerCase() === selector.topic,
+    ({ id, label }) => id === selector.topic || label.toLowerCase() === selector.topic ||
+      formerTopicNames[id] === selector.topic,
   );
   const evidence = new Set(bundle.evidence.filter(publicArtifact).map(source => source.id));
   const supported = new Set(bundle.items.filter(item =>

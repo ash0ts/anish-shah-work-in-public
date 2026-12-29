@@ -166,15 +166,18 @@ test("homepage renders four illustrated work types and one qualified signal circ
 
   assert.match(
     html,
-    /<title>Agent systems that hold up after the demo — Anish Shah<\/title>/i,
+    /<title>AI agents, evaluation, and teaching — Anish Shah<\/title>/i,
   );
   assert.match(markup, />Anish</);
   assert.match(markup, />Shah</);
   assert.match(
     text,
-    /I build the systems that make AI agents useful after the demo/i,
+    /I build AI systems and teach people to build their own/i,
   );
-  assert.match(text, /Building tools, investigating agent behavior/i);
+  assert.match(
+    text,
+    /Courses, talks, open-source tools, and research on AI agents, evaluation, fine-tuning, and MLOps\./i,
+  );
   for (const line of [
     "Software & tools",
     "Courses & labs",
@@ -206,12 +209,8 @@ test("homepage renders four illustrated work types and one qualified signal circ
       new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
     );
   }
-  assert.match(text, /Three signals\. One method\./i);
-  assert.match(
-    text,
-    /Independent measures; no shared scale\./i,
-  );
-  assert.match(text, /Method/i);
+  assert.match(text, /The numbers so far\./i);
+  assert.match(text, /Sources/i);
   assert.doesNotMatch(text, /What happened after the work shipped/i);
   assert.equal((markup.match(/data-impact-track=/g) ?? []).length, 3);
   assert.equal((markup.match(/data-signal-circuit/g) ?? []).length, 1);
@@ -260,21 +259,24 @@ test("all public routes expose useful server-rendered content", async () => {
     {
       path: "/about",
       required: [
-        /About · ML systems/i,
-        /turn traces, evaluations, and tools into clearer next actions/i,
-        /How the work developed/i,
+        /I build AI systems and teach people to build their own\./i,
+        />Teaching</i,
+        /guest lectures at UC Berkeley, Georgetown, NYU, and Columbia/i,
+        />Experience</i,
         /2021–Now/i,
         /Weights &amp; Biases/i,
         /SAP &amp; Brilliant Hire by SAP/i,
         /Temple University/i,
         /Speaker profile/i,
         /For event organizers/i,
-        /Agent systems &amp; tool interfaces/i,
-        /Evaluation &amp; observability/i,
-        /Technical education &amp; workshops/i,
-        /Building tool interfaces and recoverable conversations, with examples from MCP and ARIA/i,
-        /Tracing failures, testing judges, and checking what an agent evaluation can establish/i,
-        /Hands-on labs in reward shortcuts, fine-tuning, and traced experiment loops/i,
+        />AI agents</i,
+        />Evaluation &amp; tracing</i,
+        />LLMs &amp; fine-tuning</i,
+        />MLOps</i,
+        /Tools, MCP, multi-step workflows, and the ways agents fail/i,
+        /Test sets, LLM judges, human review, and traces that show why a run failed/i,
+        /Prompting, retrieval, and fine-tuning open and hosted models/i,
+        /Experiment tracking, reproducible training, model management, and deployment/i,
         /Copy speaker profile/i,
         /Browse talks and workshops/i,
         /href="https:\/\/www\.linkedin\.com\/in\/anish-shah\/?"/i,
@@ -285,7 +287,7 @@ test("all public routes expose useful server-rendered content", async () => {
       required: [
         /Built, taught, tested\./i,
         /Work over time\./i,
-        /One project per record\. Talks, code, and recordings stay attached\./i,
+        /Courses, workshops, talks, software, and research on machine learning and AI agents\./i,
         /Search projects/i,
         /name="bucket"/i,
         /name="topic"/i,
@@ -328,7 +330,7 @@ test("all public routes expose useful server-rendered content", async () => {
         /What the numbers mean/i,
         /id="public-footprint"/i,
         /id="internal-analytics"/i,
-        /19(?:\s|<!--.*?-->)*claims, each with its limit/i,
+        /19(?:\s|<!--.*?-->)*numbers\./i,
         /Count each project once/i,
         /id="bibliography"/i,
       ],
@@ -524,11 +526,11 @@ test("About publishes a bounded career profile without resume-level private deta
   assert.match(main, /Contact on LinkedIn/i);
   assert.match(
     main,
-    /Anish Shah builds agent infrastructure and evaluation workflows at Weights &amp; Biases, part of CoreWeave\./i,
+    /Anish Shah builds AI systems and teaches people how to build, test, and run their own\./i,
   );
   assert.match(
     main,
-    /His path spans programming education, computer-vision research, analytics, recommendation systems, and production ML\./i,
+    /Before W&amp;B, he worked on analytics, recommendation systems, and production machine learning at SAP\./i,
   );
   assert.match(main, />https:\/\/www\.linkedin\.com\/in\/anish-shah<\/span>/i);
   assert.match(main, /<button\b[^>]*\bhidden(?:="")?[^>]*>\s*Copy speaker profile/i);
@@ -543,9 +545,9 @@ test("Sources paginates the complete searchable bibliography 24 rows at a time",
   const compactMarkup = documentMarkup(compactHtml);
   const sourceText = visibleText(compactHtml);
   for (const value of [
-    "259",
-    "113",
-    "246",
+    "250",
+    "108",
+    "237",
     "13",
     "Claims",
     "Method",
@@ -571,7 +573,7 @@ test("Sources paginates the complete searchable bibliography 24 rows at a time",
     "the default bibliography should render its first 24 rows",
   );
   assert.match(compactIndex, /1—24 shown/i);
-  assert.match(compactIndex, /Page 1 of 11/i);
+  assert.match(compactIndex, /Page 1 of 10/i);
   assert.match(
     compactIndex,
     /<form\b[^>]*action="\/sources#bibliography"[^>]*method="get"/i,
@@ -592,7 +594,7 @@ test("Sources paginates the complete searchable bibliography 24 rows at a time",
     )?.[0] ?? "";
   assert.equal((secondIndex.match(/<li\b/g) ?? []).length, 24);
   assert.match(secondIndex, /25—48 shown/i);
-  assert.match(secondIndex, /Page 2 of 11/i);
+  assert.match(secondIndex, /Page 2 of 10/i);
   assert.doesNotMatch(secondIndex, /Browse all|Show the first/i);
 
   const searchHtml = await renderHtml("/sources?q=MCP");
@@ -658,7 +660,7 @@ test("legacy context routes land on a real nested anchor or a useful search", as
     `${relatedLocation.pathname}${relatedLocation.hash}`,
   );
   assert.match(relatedHtml, /id="item:fp-0100"/i);
-  assert.match(relatedHtml, /Related context/i);
+  assert.match(relatedHtml, /Related work/i);
 
   const unassociated = await fetch(
     `${BASE_URL}/work/fourthbrain-graduate-testimonial`,
@@ -923,14 +925,14 @@ test("public pages expose canonical, social, and structured metadata", async () 
   assert.match(work, /"@type":"CreativeWork"/);
   assert.match(work, /"@type":"BreadcrumbList"/);
   const conciseWorkSummary =
-    "Agent access to experiments and traces, with hosted deployment support, compatibility fixes, and usage instrumentation.";
+    "A Model Context Protocol server that lets AI agents query experiments and traces stored in W&B.";
   const workDescription = work.match(
     /<meta\b(?=[^>]*\bname="description")(?=[^>]*\bcontent="([^"]+)")[^>]*>/i,
   )?.[1];
-  assert.equal(workDescription, conciseWorkSummary);
-  assert.match(
-    work,
-    /"description":"Agent access to experiments and traces, with hosted deployment support, compatibility fixes, and usage instrumentation\."/,
+  assert.equal(decodeHtml(workDescription), conciseWorkSummary);
+  assert.equal(
+    structuredFrom(work)["@graph"].find((entry) => entry["@type"] === "CreativeWork").description,
+    conciseWorkSummary,
   );
 });
 

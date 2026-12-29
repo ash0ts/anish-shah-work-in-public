@@ -13,6 +13,11 @@
 
 Do not hand-edit generated bundles, schemas, attestations, or reports. Complete regeneration requires owner-held inputs; a clean clone can build the site but cannot truthfully recreate source migration history.
 
+To take a CSV row off the site, list its item ID in `withdrawnItems` in
+`content-v1.1.json` with a review date and reason, then remove the groups,
+entities, relations, organization marks, and copy file that used it. The CSV
+keeps the row and its ID is never reused. Old project URLs return 404.
+
 Use `content/curation/portfolio-updates.v1.json` for reviewed additions after
 the original migration. Preserve existing IDs, slugs, aliases, and dated
 observations. Declare the review date, source/date basis, status, and optional

@@ -92,12 +92,12 @@ test("the archive indexes public WorkGroups while keeping context-only observati
   );
   const residual = publicItems.filter((item) => !nestedItemIds.has(item.id));
 
-  assert.equal(records.length, 113);
+  assert.equal(records.length, 108);
   assert.deepEqual(
     new Set(records.map((record) => record.id)),
     new Set(publicBundle.workGroups.map((group) => group.id)),
   );
-  assert.equal(nestedItemIds.size, 230);
+  assert.equal(nestedItemIds.size, 221);
   assert.equal(residual.length, 29);
   assert.deepEqual(
     Object.fromEntries(
@@ -133,7 +133,7 @@ test("archive rows expose the curated short title independently of the detail ti
     (record) => record.id === "group:standalone:wk-fp-0161",
   );
   assert(fugue);
-  assert.equal(fugue.title, "Fugue: governed AI-agent experiments");
+  assert.equal(fugue.title, "Fugue: controlled experiments for AI agents");
   assert.equal(fugue.shortTitle, "Fugue");
 });
 
@@ -394,7 +394,7 @@ test("the archive paginates exactly 24 canonical works while preserving order", 
 test("the color calendar has four semantic rows, six years, and exact archive counts", () => {
   const years = [2021, 2022, 2023, 2024, 2025, 2026];
   const expected = {
-    "products-open-source": [0, 1, 5, 4, 2, 6],
+    "products-open-source": [0, 0, 3, 3, 1, 6],
     "courses-learning": [1, 1, 2, 4, 4, 4],
     "writing-research": [1, 4, 9, 7, 0, 6],
     "talks-programs": [2, 7, 12, 20, 12, 5],
@@ -431,7 +431,7 @@ test("the color calendar has four semantic rows, six years, and exact archive co
       ]),
     ),
     {
-      "products-open-source": [0, 2, 3, 3, 2, 3],
+      "products-open-source": [0, 0, 2, 2, 2, 3],
       "courses-learning": [2, 2, 2, 3, 3, 3],
       "writing-research": [2, 3, 4, 3, 0, 3],
       "talks-programs": [2, 3, 4, 5, 4, 3],

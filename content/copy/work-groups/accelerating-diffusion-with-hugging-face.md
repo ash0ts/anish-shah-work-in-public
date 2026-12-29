@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:oc-fp-0069 -->
 
 ## display-title
-Faster diffusion workflows with Hugging Face
+Faster diffusion models with Hugging Face
 
 ## short-title
-Hugging Face diffusion workflows
+Faster diffusion models with Hugging Face
 
 ## summary
-The December 15, 2022 webinar covered faster diffusion with Hugging Face. The recording followed on January 13, 2023.
+How to make diffusion models run faster with Hugging Face. The recording followed in January 2023.
 
 ## role-summary
-Co-presented with Zach Mueller and Suraj Patil
+Co-presenter with Zach Mueller and Suraj Patil

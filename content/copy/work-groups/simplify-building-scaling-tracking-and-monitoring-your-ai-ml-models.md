@@ -4,10 +4,10 @@
 Building, scaling, tracking, and monitoring AI/ML models
 
 ## short-title
-AI/ML model operations
+Scaling and monitoring ML models
 
 ## summary
-Model development workflows combine scaling, experiment tracking, and monitoring.
+An Anyscale webinar on scaling model training, tracking experiments, and monitoring models.
 
 ## role-summary
 Webinar speaker

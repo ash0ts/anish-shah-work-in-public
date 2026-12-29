@@ -1,13 +1,13 @@
 <!-- copy-record: group:standalone:oc-fp-0025 -->
 
 ## display-title
-Practical evaluation for LLM applications
+How do we actually evaluate LLM apps?
 
 ## short-title
-LLM application checks
+How do we actually evaluate LLM apps?
 
 ## summary
-Practical evaluation methods for checking LLM application behavior.
+An AI Tinkerers NYC talk on checking whether an LLM application works.
 
 ## role-summary
-Presented the session
+Meetup presenter

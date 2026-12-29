@@ -19,6 +19,8 @@ const METRIC_LIMIT = /\b(?:internal\s+analytics|about|approximately|rounded|supp
 const MEANINGLESS_SUMMARY = /^(?:(?:article\s+)?author|(?:webinar|workshop|conference|meetup)?\s*speaker|presenter|co-presenter|contributor|repository\s+owner|host|judge)\.?$|^(?:\d{1,2}:\d{2}\s*(?:AM|PM)?|in-person\s+at|recording\s+uploaded|scheduled\s+event|exact\s+session\s+slot|no\s+replay\b)|\b(?:registration\s+record\s+retained|editorial\s+item)\b/iu;
 const REPEATED_CORPUS_WORDS = new Set(["public", "technical", "work"]);
 const DUPLICATE_SENTENCE_FIELDS = /(?:^|[-.])(?:body|description|fallback|headline|nonclaim-\d+|statement|summary)$/u;
+// Home and About open with one headline by owner choice; no other pair may repeat.
+const SHARED_HEADLINE_KEYS = new Set(["home.profile-headline", "about.headline"]);
 const FIRST_PERSON_OPENING = /^(?:I|My)\b/u;
 const FIRST_PERSON_TOKEN = /\b(?:I|me|my|mine|myself)\b/giu;
 const ROLE_OVERLAP_STOPWORDS = new Set([
@@ -313,6 +315,7 @@ function validateDuplicateSentences(entries, errors) {
       if (countCopyWords(sentence) < 6) continue;
       const normalized = normalizedSentence(sentence);
       const earlier = seen.get(normalized);
+      if (SHARED_HEADLINE_KEYS.has(entry.key) && SHARED_HEADLINE_KEYS.has(earlier)) continue;
       if (earlier) {
         errors.push(
           issue(
@@ -482,7 +485,7 @@ function validatePublicSurfaceBudgets(entries, errors) {
       entries: entriesForSurface(
         entries,
         "about",
-        (field) => field === "body" || field === "current-focus",
+        (field) => field === "body" || field === "teaching-summary" || field === "career-summary",
       ),
     },
     {
